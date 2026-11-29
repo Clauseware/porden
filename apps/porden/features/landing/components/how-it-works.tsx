@@ -1,7 +1,7 @@
-import { Reveal } from "@/components/reveal";
-import { steps } from "../content";
-import { Illo } from "./illo";
-import { StepCard } from "./step-card";
+import { Reveal } from '@/components/reveal';
+import { steps } from '../content';
+import { Illo } from './illo';
+import { StepCard } from './step-card';
 
 /** The four steps, under their heading. Each card shows the illustration for its step. */
 export function HowItWorks() {
@@ -10,12 +10,9 @@ export function HowItWorks() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-14 px-4 py-28 sm:px-6 lg:py-36">
         <div className="grid gap-6 lg:grid-cols-2 lg:items-end">
           <div className="flex flex-col gap-4">
-            <span className="sx-rise text-sm text-muted-foreground">
-              How it works
-            </span>
+            <span className="sx-rise text-sm text-muted-foreground">How it works</span>
             <h2 className="sx-rise font-heading text-4xl leading-[1.02] font-medium tracking-[-0.045em] text-balance sm:text-6xl">
-              Four steps.{" "}
-              <span className="thread-text">Nothing extra crosses.</span>
+              Four steps. <span className="thread-text">Nothing extra crosses.</span>
             </h2>
           </div>
         </div>
