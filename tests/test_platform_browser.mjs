@@ -241,9 +241,10 @@ try{
     const switcher=await dashboardA.context().newPage();switcher.setDefaultTimeout(20000);
     await switcher.goto(origins.dashboard);
     const switched=await switcher.request.post(origins.dashboard+'/api/v2/session',{headers:{Origin:origins.dashboard},data:{login:'c.approver',password}});assert.equal(switched.status(),200);
-    await dashboardA.getByRole('heading',{name:'Sign in to Porden',exact:true}).waitFor();
+    // The dashboard notices the other account and reloads; the proxy lands it on that session, so Company A's data is gone.
+    await dashboardA.getByText('Unrelated approver · approver',{exact:true}).waitFor();
     assert.equal(await dashboardA.getByRole('table').count(),0);
-    await dashboardA.getByRole('alert').filter({hasText:'The signed-in account changed.'}).waitFor();
+    await dashboardA.getByRole('button',{name:'Sign out',exact:true}).click();await dashboardA.getByRole('heading',{name:'Sign in to Porden',exact:true}).waitFor();
     await dashboardA.getByLabel('Login',{exact:true}).fill('a.approver');await dashboardA.getByLabel('Password',{exact:true}).fill(password);await dashboardA.getByRole('button',{name:'Sign in',exact:true}).click();await dashboardA.getByRole('button',{name:'Sign out',exact:true}).waitFor();await switcher.close();
   });
   await run('mobile layouts, keyboard controls and browser errors',async()=>{

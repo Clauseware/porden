@@ -75,7 +75,7 @@ import {
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@/components/ui/tabs';
 import { describeResolution, readClaim } from '../claim';
 import { HandoffDetail, type Decision } from './handoff-detail';
-import { SignIn } from '@/features/auth/components/sign-in';
+import { signInPath, signInUrl } from '@/features/auth/redirect';
 import { StatusBadge } from './status-badge';
 
 const client = createHandoffClient();
@@ -159,8 +159,9 @@ export default function Dashboard({ initialId }: { initialId?: string }) {
           setPending(sessionStorage.getItem(`porden-pending:${session.principal.id}`) || undefined);
         }
       } catch (cause) {
-        if (active && !(cause instanceof PordenError && cause.status === 401))
-          setError(getErrorMessage(cause));
+        if (!active) return;
+        if (cause instanceof PordenError && cause.status === 401) leaveForSignIn();
+        else setError(getErrorMessage(cause));
       } finally {
         if (active) setLoading(false);
       }
@@ -202,18 +203,16 @@ export default function Dashboard({ initialId }: { initialId?: string }) {
           }
         }
       } catch (cause) {
-        if (active) {
-          setError(getErrorMessage(cause));
-          setList(undefined);
-          setApprovals([]);
-          setDetail(undefined);
-          setHistory([]);
-          if (cause instanceof PordenError && cause.status === 401) {
-            setPrincipal(undefined);
-            setPending(undefined);
-            setNotice('');
-          }
+        if (!active) return;
+        if (cause instanceof PordenError && cause.status === 401) {
+          leaveForSignIn();
+          return;
         }
+        setError(getErrorMessage(cause));
+        setList(undefined);
+        setApprovals([]);
+        setDetail(undefined);
+        setHistory([]);
       } finally {
         if (active) setLoading(false);
       }
@@ -226,24 +225,9 @@ export default function Dashboard({ initialId }: { initialId?: string }) {
     };
   }, [principal, canApprove, page, status, direction, initialId]);
 
-  async function signIn(form: FormData) {
-    setBusy(true);
-    setError('');
-    setNotice('');
-    try {
-      const session = await client.signIn({
-        login: String(form.get('login')),
-        password: String(form.get('password')),
-      });
-      const directory = await client.organizations();
-      setPrincipal(session.principal);
-      setOrganizations(directory.items);
-      setPending(sessionStorage.getItem(`porden-pending:${session.principal.id}`) || undefined);
-    } catch (cause) {
-      setError(getErrorMessage(cause));
-    } finally {
-      setBusy(false);
-    }
+  /** The session ended or changed: the proxy sends this page to sign-in, or to the new session. */
+  function leaveForSignIn() {
+    window.location.assign(signInUrl(`${window.location.pathname}${window.location.search}`));
   }
   function clearPending() {
     if (principal) sessionStorage.removeItem(`porden-pending:${principal.id}`);
@@ -273,12 +257,8 @@ export default function Dashboard({ initialId }: { initialId?: string }) {
       );
     } catch (cause) {
       if (!(cause instanceof HandoffWriteUnknown)) clearPending();
-      setError(getErrorMessage(cause));
-      if (cause instanceof PordenError && cause.status === 401) {
-        setPrincipal(undefined);
-        setDetail(undefined);
-        setHistory([]);
-      }
+      if (cause instanceof PordenError && cause.status === 401) leaveForSignIn();
+      else setError(getErrorMessage(cause));
     } finally {
       setBusy(false);
     }
@@ -322,19 +302,12 @@ export default function Dashboard({ initialId }: { initialId?: string }) {
     setError('');
     try {
       await client.signOut();
-      setPrincipal(undefined);
-      setDetail(undefined);
-      setHistory([]);
-      setList(undefined);
-      setApprovals([]);
-      setPending(undefined);
-      setTab('handoffs');
-      setNotice('');
     } catch (cause) {
       setError(getErrorMessage(cause));
-    } finally {
       setBusy(false);
+      return;
     }
+    window.location.assign(signInPath);
   }
   const ownSender = principal?.organizationId === detail?.senderOrganizationId;
   const organizationName = organizations.find(
@@ -353,7 +326,11 @@ export default function Dashboard({ initialId }: { initialId?: string }) {
             Checking your session…
           </p>
         ) : (
-          <SignIn busy={busy} error={error} onSubmit={signIn} />
+          <Alert variant="error" role="alert" className="my-auto">
+            <CircleAlert aria-hidden="true" />
+            <AlertTitle>The dashboard could not load</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
         )
       ) : (
         <>
