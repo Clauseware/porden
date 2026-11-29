@@ -1,6 +1,15 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  CircleAlert,
+  CircleCheck,
+  Inbox,
+  LogOut,
+  TriangleAlert,
+} from 'lucide-react';
 import PordenSymbol from '../../logo';
 import {
   createHandoffClient,
@@ -11,16 +20,114 @@ import {
 import {
   HandoffStatus,
   type Principal,
-  type HandoffDetail,
+  type HandoffDetail as Detail,
   type HandoffMutation,
   type HandoffList,
   type Organization,
 } from '@porden/contracts';
 import type { z } from 'zod';
-import { Terms } from './terms';
+import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
+import { Button } from '@/components/ui/button';
+import { Card, CardDescription, CardHeader, CardPanel, CardTitle } from '@/components/ui/card';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
+import { Field, FieldLabel } from '@/components/ui/field';
+import { Frame, FrameFooter } from '@/components/ui/frame';
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination';
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Spinner } from '@/components/ui/spinner';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Tabs, TabsList, TabsPanel, TabsTab } from '@/components/ui/tabs';
+import { describeResolution, readClaim } from './claim';
+import { HandoffDetail, type Decision } from './handoff-detail';
+import { SignIn } from './sign-in';
+import { StatusBadge } from './status';
 
 const client = createHandoffClient();
 type OrganizationValue = z.infer<typeof Organization>;
+type Tab = 'approvals' | 'handoffs';
+
+const statusItems = [
+  { label: 'All statuses', value: '' },
+  ...HandoffStatus.options.map((value) => ({ label: value.replaceAll('_', ' '), value })),
+];
+const directionItems = [
+  { label: 'Sent and received', value: '' },
+  { label: 'Sent', value: 'sent' },
+  { label: 'Received', value: 'received' },
+];
+
+/** Row ranges of the server-side pages, for the "Viewing 1–10 of N" selector. */
+function pageRanges(total: number, limit: number) {
+  return Array.from({ length: Math.max(1, Math.ceil(total / limit)) }, (_, index) => ({
+    label: `${index * limit + 1}–${Math.min((index + 1) * limit, total)}`,
+    value: index + 1,
+  }));
+}
+
+/** One line an approver can scan in the inbox: the claim change, or the generic request kind. */
+function approvalSummary(item: Detail) {
+  const revision = item.revisions.find((entry) => entry.id === item.pendingRevisionId);
+  const current = item.versions.find((entry) => entry.version === item.currentVersion);
+  const proposed = item.versions.find((entry) => entry.version === revision?.proposedVersion);
+  const before = current ? readClaim(current.terms) : undefined;
+  const after = proposed ? readClaim(proposed.terms) : undefined;
+  if (before?.kind === 'claim') {
+    const title = `Order ${before.parameters.claim.orderReference}`;
+    if (after?.kind === 'claim')
+      return {
+        title: `${title} · ${item.receiverName} counter-offer`,
+        change: `${describeResolution(before.parameters.resolution)} → ${describeResolution(after.parameters.resolution)}`,
+      };
+    if (!revision)
+      return {
+        title: `${title} · new claim`,
+        change: describeResolution(before.parameters.resolution),
+      };
+  }
+  return {
+    title: item.goal,
+    change: revision
+      ? 'Changed terms awaiting authorization'
+      : 'Original terms awaiting authorization',
+  };
+}
+
 export default function Dashboard({ initialId }: { initialId?: string }) {
   const [principal, setPrincipal] = useState<Principal>();
   const [organizations, setOrganizations] = useState<OrganizationValue[]>([]);
@@ -28,16 +135,15 @@ export default function Dashboard({ initialId }: { initialId?: string }) {
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [notice, setNotice] = useState('');
-  const [tab, setTab] = useState<'handoffs' | 'approvals'>('handoffs');
+  const [tab, setTab] = useState<Tab>('handoffs');
   const [list, setList] = useState<z.infer<typeof HandoffList>>(),
-    [approvals, setApprovals] = useState<HandoffDetail[]>([]);
-  const [loadedDetail, setDetail] = useState<HandoffDetail>(),
-    [history, setHistory] = useState<HandoffDetail[]>([]);
+    [approvals, setApprovals] = useState<Detail[]>([]);
+  const [loadedDetail, setDetail] = useState<Detail>(),
+    [history, setHistory] = useState<Detail[]>([]);
   const [status, setStatus] = useState(''),
     [direction, setDirection] = useState(''),
     [page, setPage] = useState(1);
-  const [pending, setPending] = useState<string>(),
-    [reviewed, setReviewed] = useState('');
+  const [pending, setPending] = useState<string>();
   const canApprove = principal?.kind === 'human' && principal.role === 'approver';
   const detail = loadedDetail?.id === initialId ? loadedDetail : undefined;
 
@@ -165,7 +271,6 @@ export default function Dashboard({ initialId }: { initialId?: string }) {
       setNotice(
         `Saved ${result.receipt.action} for version ${result.receipt.version}. Receipt ${result.receipt.receiptId}.`,
       );
-      setReviewed('');
     } catch (cause) {
       if (!(cause instanceof HandoffWriteUnknown)) clearPending();
       setError(getErrorMessage(cause));
@@ -177,6 +282,21 @@ export default function Dashboard({ initialId }: { initialId?: string }) {
     } finally {
       setBusy(false);
     }
+  }
+  function decide(decision: Decision) {
+    if (!detail) return;
+    const revision = detail.revisions.find((item) => item.id === detail.pendingRevisionId);
+    void perform((requestId) => {
+      if (decision === 'cancel' || (decision === 'reject' && !revision))
+        return client.cancelHandoff(detail.id, { requestId, version: detail.currentVersion });
+      if (revision)
+        return client.decideRevision(detail.id, revision.id, {
+          requestId,
+          version: revision.proposedVersion,
+          decision: decision === 'approve' ? 'approved' : 'rejected',
+        });
+      return client.approveHandoff(detail.id, { requestId, version: detail.currentVersion });
+    });
   }
   async function reconcile() {
     if (!pending) return;
@@ -208,7 +328,7 @@ export default function Dashboard({ initialId }: { initialId?: string }) {
       setList(undefined);
       setApprovals([]);
       setPending(undefined);
-      setReviewed('');
+      setTab('handoffs');
       setNotice('');
     } catch (cause) {
       setError(getErrorMessage(cause));
@@ -216,381 +336,395 @@ export default function Dashboard({ initialId }: { initialId?: string }) {
       setBusy(false);
     }
   }
-  const revision = detail?.revisions.find((item) => item.id === detail.pendingRevisionId);
-  const current = detail?.versions.find((item) => item.version === detail.currentVersion);
-  const proposed = detail?.versions.find((item) => item.version === revision?.proposedVersion);
-  const reviewKey = detail
-    ? `${detail.id}:${revision?.proposedVersion || detail.currentVersion}:${revision?.id || 'original'}`
-    : '';
   const ownSender = principal?.organizationId === detail?.senderOrganizationId;
   const organizationName = organizations.find(
     (item) => item.id === principal?.organizationId,
   )?.name;
+
   return (
     <>
-      <header>
-        <Link className="brand" href="/">
-          <PordenSymbol />
-          porden
-        </Link>
-        <span>Handoffs with accountable decisions</span>
-        {principal && (
-          <button disabled={busy} onClick={() => void signOut()}>
-            Sign out
-          </button>
-        )}
-      </header>
-      <h1>{detail ? 'Handoff detail' : 'Organization handoffs'}</h1>
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="notice">
-          {notice}
-        </p>
-      )}
-      {pending && (
-        <section className="notice" aria-label="Uncertain operation">
-          <h2>Check the existing operation</h2>
-          <p>Operation {pending}. New decisions are paused until its outcome is known.</p>
-          <button disabled={busy} onClick={() => void reconcile()}>
-            Check operation receipt
-          </button>
-        </section>
-      )}
       {!principal ? (
         loading ? (
-          <p role="status">Checking your session…</p>
+          <p
+            role="status"
+            className="flex flex-1 items-center justify-center gap-2 text-muted-foreground"
+          >
+            <Spinner />
+            Checking your session…
+          </p>
         ) : (
-          <form action={signIn} className="panel">
-            <h2>Sign in to Porden</h2>
-            <label>
-              Login
-              <input name="login" autoComplete="username" required maxLength={200} />
-            </label>
-            <label>
-              Password
-              <input
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                maxLength={256}
-              />
-            </label>
-            <button disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-          </form>
+          <SignIn busy={busy} error={error} onSubmit={signIn} />
         )
       ) : (
         <>
-          <p>
-            Organization: <strong>{organizationName}</strong> · {principal.name} · {principal.role}
-          </p>
-          <nav aria-label="Dashboard">
-            <Link href="/">All handoffs</Link>
-            <button aria-pressed={tab === 'handoffs'} onClick={() => setTab('handoffs')}>
-              Handoffs
-            </button>
-            {canApprove && (
-              <button aria-pressed={tab === 'approvals'} onClick={() => setTab('approvals')}>
-                Approvals ({approvals.length})
-              </button>
+          <header className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b pb-4">
+            <Link
+              className="inline-flex items-center gap-2 font-bold text-2xl tracking-tight"
+              href="/"
+            >
+              <PordenSymbol />
+              porden
+            </Link>
+            <span className="text-muted-foreground text-sm">
+              Handoffs with accountable decisions
+            </span>
+            <div className="ms-auto flex items-center gap-3">
+              <p className="text-right text-sm leading-tight">
+                <span className="block font-medium">{organizationName}</span>
+                <span className="text-muted-foreground">
+                  {principal.name} · {principal.role}
+                </span>
+              </p>
+              <Button variant="ghost" size="sm" disabled={busy} onClick={() => void signOut()}>
+                <LogOut aria-hidden="true" />
+                Sign out
+              </Button>
+            </div>
+          </header>
+
+          <div className="flex-1 space-y-6 py-6">
+            {error && (
+              <Alert variant="error" role="alert">
+                <CircleAlert aria-hidden="true" />
+                <AlertTitle>Something went wrong</AlertTitle>
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
             )}
-          </nav>
-          {loading && <p role="status">Loading handoffs…</p>}
-          {!initialId && tab === 'handoffs' && (
-            <>
-              <div className="filters">
-                <label>
-                  Status
-                  <select
-                    aria-label="Status"
-                    value={status}
-                    onChange={(event) => {
-                      setStatus(event.target.value);
-                      setPage(1);
-                    }}
+            {notice && (
+              <Alert variant="success" role="status">
+                <CircleCheck aria-hidden="true" />
+                <AlertTitle>Saved</AlertTitle>
+                <AlertDescription>{notice}</AlertDescription>
+              </Alert>
+            )}
+            {pending && (
+              <Alert variant="warning" role="status" aria-label="Uncertain operation">
+                <TriangleAlert aria-hidden="true" />
+                <AlertTitle>Checking an earlier decision</AlertTitle>
+                <AlertDescription>
+                  Its outcome is unknown, so new decisions are paused until it is confirmed. Nothing
+                  is resubmitted automatically.
+                </AlertDescription>
+                <AlertAction>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    loading={busy}
+                    onClick={() => void reconcile()}
                   >
-                    <option value="">All statuses</option>
-                    {HandoffStatus.options.map((value) => (
-                      <option key={value} value={value}>
-                        {value.replaceAll('_', ' ')}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Direction
-                  <select
-                    aria-label="Direction"
-                    value={direction}
-                    onChange={(event) => {
-                      setDirection(event.target.value);
-                      setPage(1);
-                    }}
-                  >
-                    <option value="">Sent and received</option>
-                    <option value="sent">Sent</option>
-                    <option value="received">Received</option>
-                  </select>
-                </label>
-              </div>
-              {list && (
-                <>
-                  <div className="table-scroll">
-                    <table>
-                      <caption>Handoffs visible to your organization</caption>
-                      <thead>
-                        <tr>
-                          <th>Task</th>
-                          <th>Direction / counterparty</th>
-                          <th>Status</th>
-                          <th>Version</th>
-                          <th>Updated</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {list.items.map((item) => (
-                          <tr key={item.id}>
-                            <td>
-                              <Link href={`/handoffs/${item.id}`}>{item.goal}</Link>
-                            </td>
-                            <td>
-                              {item.senderOrganizationId === principal.organizationId
-                                ? `Sent to ${item.receiverName}`
-                                : `Received from ${item.senderName}`}
-                            </td>
-                            <td>{item.status.replaceAll('_', ' ')}</td>
-                            <td>{item.currentVersion}</td>
-                            <td>{new Date(item.updatedAt).toLocaleString()}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  {list.total === 0 && <p>No handoffs match these filters.</p>}
-                  <div className="actions">
-                    <button disabled={page === 1 || loading} onClick={() => setPage(page - 1)}>
-                      Previous page
-                    </button>
-                    <span>
-                      Page {page} · {list.total} handoffs
-                    </span>
-                    <button
-                      disabled={page * list.limit >= list.total || loading}
-                      onClick={() => setPage(page + 1)}
-                    >
-                      Next page
-                    </button>
-                  </div>
-                </>
-              )}
-            </>
-          )}
-          {tab === 'approvals' && canApprove && (
-            <section>
-              <h2>Approval inbox</h2>
-              <p>Only requests your organization is authorized to decide appear here.</p>
-              {!loading && !approvals.length && <p>No pending approvals.</p>}
-              {approvals.map((item) => (
-                <article key={item.id} className="panel">
-                  <Link href={`/handoffs/${item.id}`}>{item.goal}</Link>
-                  <p>
-                    {item.pendingRevisionId
-                      ? 'Changed terms awaiting authorization'
-                      : 'Original terms awaiting authorization'}{' '}
-                    · {item.senderName} → {item.receiverName}
-                  </p>
-                </article>
-              ))}
-            </section>
-          )}
-          {detail && current && (
-            <>
-              <section className="panel">
-                <h2>
-                  {detail.senderName} → {detail.receiverName}
-                </h2>
-                <p>
-                  Handoff <code>{detail.id}</code>
-                </p>
-                <p>
-                  Status: <strong>{detail.status.replaceAll('_', ' ')}</strong> · Current version{' '}
-                  {detail.currentVersion} · Approved version {detail.approvedVersion ?? 'none'} ·
-                  Accepted version {detail.acceptedVersion ?? 'none'}
-                </p>
-                <p>
-                  {detail.status === 'awaiting_approval'
-                    ? 'Execution authorization is blocked while the revision is pending.'
-                    : detail.status === 'accepted'
-                      ? 'The accepted current version is authorized at the Porden API boundary.'
-                      : 'This handoff is not currently eligible for execution.'}
-                </p>
-              </section>
-              <div className="comparison">
-                <section className="panel">
-                  <h2>
-                    {proposed ? 'Previously authorized terms' : 'Current terms'} · version{' '}
-                    {current.version}
-                  </h2>
-                  <Terms terms={current.terms} />
-                  <p className="digest">Digest: {current.termsSha256}</p>
-                </section>
-                {proposed && revision && (
-                  <section className="panel">
-                    <h2>Proposed terms · version {proposed.version}</h2>
-                    <p>Reason: {revision.reason}</p>
-                    <p>
-                      Proposed by {revision.proposerId} at{' '}
-                      {new Date(revision.createdAt).toLocaleString()}
+                    Check operation receipt
+                  </Button>
+                </AlertAction>
+              </Alert>
+            )}
+
+            {initialId ? (
+              <>
+                <Breadcrumb>
+                  <BreadcrumbList>
+                    <BreadcrumbItem>
+                      <BreadcrumbLink render={<Link href="/" />}>
+                        {canApprove ? 'Approvals' : 'Handoffs'}
+                      </BreadcrumbLink>
+                    </BreadcrumbItem>
+                    <BreadcrumbSeparator />
+                    <BreadcrumbItem>
+                      <BreadcrumbPage>Handoff</BreadcrumbPage>
+                    </BreadcrumbItem>
+                  </BreadcrumbList>
+                </Breadcrumb>
+                {detail ? (
+                  <HandoffDetail
+                    detail={detail}
+                    history={history}
+                    canDecide={ownSender && canApprove}
+                    canCancel={
+                      ownSender &&
+                      ['draft', 'approved', 'accepted', 'awaiting_approval'].includes(detail.status)
+                    }
+                    busy={busy}
+                    blocked={Boolean(pending)}
+                    onDecision={decide}
+                  />
+                ) : (
+                  loading && (
+                    <div role="status" className="space-y-4">
+                      <span className="sr-only">Loading handoff…</span>
+                      <Skeleton className="h-8 w-2/3" />
+                      <Skeleton className="h-64 w-full" />
+                    </div>
+                  )
+                )}
+              </>
+            ) : (
+              <Tabs value={tab} onValueChange={(value: Tab) => setTab(value)}>
+                <TabsList>
+                  <TabsTab value="handoffs">Handoffs</TabsTab>
+                  {canApprove && (
+                    <TabsTab value="approvals">
+                      Approvals
+                      {approvals.length > 0 && <Badge variant="warning">{approvals.length}</Badge>}
+                    </TabsTab>
+                  )}
+                </TabsList>
+
+                {canApprove && (
+                  <TabsPanel value="approvals" className="space-y-4 pt-4">
+                    <p className="text-muted-foreground text-sm">
+                      Only requests your organization is authorized to decide appear here.
                     </p>
-                    <Terms terms={proposed.terms} />
-                    <p className="digest">Digest: {proposed.termsSha256}</p>
-                  </section>
+                    {loading ? (
+                      <div role="status" className="space-y-3">
+                        <span className="sr-only">Loading approvals…</span>
+                        <Skeleton className="h-20 w-full" />
+                        <Skeleton className="h-20 w-full" />
+                      </div>
+                    ) : approvals.length ? (
+                      <ul className="space-y-3">
+                        {approvals.map((item) => {
+                          const summary = approvalSummary(item);
+                          return (
+                            <li key={item.id}>
+                              <Card className="relative">
+                                <CardHeader>
+                                  <CardTitle render={<h2 />}>
+                                    <Link
+                                      className="underline-offset-4 after:absolute after:inset-0 hover:underline"
+                                      href={`/handoffs/${item.id}`}
+                                    >
+                                      {summary.title}
+                                    </Link>
+                                  </CardTitle>
+                                  <CardDescription>
+                                    {item.senderName} → {item.receiverName} · updated{' '}
+                                    {new Date(item.updatedAt).toLocaleString()}
+                                  </CardDescription>
+                                </CardHeader>
+                                <CardPanel className="flex flex-wrap items-center justify-between gap-3">
+                                  <p className="font-medium">{summary.change}</p>
+                                  <StatusBadge status={item.status} />
+                                </CardPanel>
+                              </Card>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : (
+                      <Empty>
+                        <EmptyHeader>
+                          <EmptyMedia variant="icon">
+                            <Inbox aria-hidden="true" />
+                          </EmptyMedia>
+                          <EmptyTitle>No pending approvals</EmptyTitle>
+                          <EmptyDescription>
+                            Counter-offers and new requests that need your decision appear here.
+                          </EmptyDescription>
+                        </EmptyHeader>
+                      </Empty>
+                    )}
+                  </TabsPanel>
                 )}
-              </div>
-              {ownSender && canApprove && (detail.status === 'draft' || revision) && (
-                <section className="panel">
-                  <h2>Decide exact terms</h2>
-                  <label className="checkbox">
-                    <input
-                      type="checkbox"
-                      checked={reviewed === reviewKey}
-                      onChange={(event) => setReviewed(event.target.checked ? reviewKey : '')}
-                    />
-                    I reviewed version {revision?.proposedVersion || detail.currentVersion}, its
-                    constraints, acceptance criteria and evidence.
-                  </label>
-                  <div className="actions">
-                    <button
-                      disabled={busy || Boolean(pending) || reviewed !== reviewKey}
-                      onClick={() =>
-                        void perform((requestId) =>
-                          revision
-                            ? client.decideRevision(detail.id, revision.id, {
-                                requestId,
-                                version: revision.proposedVersion,
-                                decision: 'approved',
-                              })
-                            : client.approveHandoff(detail.id, {
-                                requestId,
-                                version: detail.currentVersion,
-                              }),
-                        )
-                      }
-                    >
-                      Approve version {revision?.proposedVersion || detail.currentVersion}
-                    </button>
-                    <button
-                      className="secondary"
-                      disabled={busy || Boolean(pending) || reviewed !== reviewKey}
-                      onClick={() =>
-                        void perform((requestId) =>
-                          revision
-                            ? client.decideRevision(detail.id, revision.id, {
-                                requestId,
-                                version: revision.proposedVersion,
-                                decision: 'rejected',
-                              })
-                            : client.cancelHandoff(detail.id, {
-                                requestId,
-                                version: detail.currentVersion,
-                              }),
-                        )
-                      }
-                    >
-                      {revision ? 'Reject revision' : 'Decline original request'}
-                    </button>
+
+                <TabsPanel value="handoffs" className="space-y-4 pt-4">
+                  <div className="flex flex-wrap gap-4">
+                    <Field className="w-52">
+                      <FieldLabel>Status</FieldLabel>
+                      <Select
+                        items={statusItems}
+                        value={status}
+                        onValueChange={(value) => {
+                          setStatus(value ?? '');
+                          setPage(1);
+                        }}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectPopup>
+                          {statusItems.map((item) => (
+                            <SelectItem key={item.value} value={item.value}>
+                              {item.label}
+                            </SelectItem>
+                          ))}
+                        </SelectPopup>
+                      </Select>
+                    </Field>
+                    <Field className="w-52">
+                      <FieldLabel>Direction</FieldLabel>
+                      <Select
+                        items={directionItems}
+                        value={direction}
+                        onValueChange={(value) => {
+                          setDirection(value ?? '');
+                          setPage(1);
+                        }}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectPopup>
+                          {directionItems.map((item) => (
+                            <SelectItem key={item.value} value={item.value}>
+                              {item.label}
+                            </SelectItem>
+                          ))}
+                        </SelectPopup>
+                      </Select>
+                    </Field>
                   </div>
-                </section>
-              )}
-              {ownSender &&
-                ['draft', 'approved', 'accepted', 'awaiting_approval'].includes(detail.status) && (
-                  <button
-                    className="secondary"
-                    disabled={busy || Boolean(pending)}
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          'Cancel this handoff and block further execution authorization?',
-                        )
-                      )
-                        void perform((requestId) =>
-                          client.cancelHandoff(detail.id, {
-                            requestId,
-                            version: detail.currentVersion,
-                          }),
-                        );
-                    }}
-                  >
-                    Cancel handoff
-                  </button>
-                )}
-              <section className="panel">
-                <h2>Version history</h2>
-                {detail.versions.map((item) => (
-                  <details key={item.version}>
-                    <summary>
-                      Version {item.version} · {new Date(item.createdAt).toLocaleString()} ·{' '}
-                      {item.createdBy}
-                    </summary>
-                    <Terms terms={item.terms} />
-                    <p className="digest">Digest: {item.termsSha256}</p>
-                  </details>
-                ))}
-                {detail.revisions.map((item) => (
-                  <p key={item.id}>
-                    Revision {item.proposedVersion}: {item.status}
-                    {item.decidedBy
-                      ? ` by ${item.decidedBy} at ${new Date(item.decidedAt!).toLocaleString()}`
-                      : ''}
-                  </p>
-                ))}
-              </section>
-              <section className="panel">
-                <h2>Receipts and audit history</h2>
-                <ol>
-                  {detail.receipts.map((receipt) => (
-                    <li key={receipt.receiptId}>
-                      <strong>{receipt.action.replaceAll('_', ' ')}</strong> · version{' '}
-                      {receipt.version} · {new Date(receipt.occurredAt).toLocaleString()}
-                      <p>
-                        {receipt.principalKind} {receipt.principalId} · organization{' '}
-                        {receipt.organizationId}
-                      </p>
-                      {receipt.note && <p>{receipt.note}</p>}
-                      <details>
-                        <summary>Signed receipt {receipt.receiptId}</summary>
-                        <p className="digest">Terms digest: {receipt.termsSha256}</p>
-                        <code className="token">{receipt.signedReceipt}</code>
-                      </details>
-                    </li>
-                  ))}
-                </ol>
-              </section>
-              <section className="panel">
-                <h2>Linked workflow</h2>
-                <p>
-                  <code>{detail.workflowId}</code>
-                </p>
-                <ol>
-                  {history.map((item) => (
-                    <li key={item.id}>
-                      <Link href={`/handoffs/${item.id}`}>
-                        {item.senderName} → {item.receiverName}: {item.goal}
-                      </Link>{' '}
-                      · {item.status} · {new Date(item.createdAt).toLocaleString()}
-                    </li>
-                  ))}
-                </ol>
-              </section>
-            </>
-          )}
+                  {!list ? (
+                    loading && (
+                      <div role="status" className="space-y-2">
+                        <span className="sr-only">Loading handoffs…</span>
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-10 w-full" />
+                      </div>
+                    )
+                  ) : list.total === 0 ? (
+                    <Empty>
+                      <EmptyHeader>
+                        <EmptyTitle>No handoffs match these filters.</EmptyTitle>
+                        <EmptyDescription>
+                          Change the status or direction to see more.
+                        </EmptyDescription>
+                      </EmptyHeader>
+                    </Empty>
+                  ) : (
+                    <Frame className="w-full">
+                      <div className="overflow-x-auto">
+                        <Table variant="card" className="min-w-2xl table-fixed">
+                          <TableCaption className="sr-only">
+                            Handoffs visible to your organization
+                          </TableCaption>
+                          <TableHeader>
+                            <TableRow className="hover:bg-transparent">
+                              <TableHead>Task</TableHead>
+                              <TableHead className="w-52">Counterparty</TableHead>
+                              <TableHead className="w-56">Status</TableHead>
+                              <TableHead className="w-20">Version</TableHead>
+                              <TableHead className="w-44">Updated</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {list.items.map((item) => {
+                              const sent = item.senderOrganizationId === principal.organizationId;
+                              return (
+                                <TableRow key={item.id}>
+                                  <TableCell className="truncate font-medium">
+                                    <Link
+                                      className="underline-offset-4 hover:text-primary hover:underline"
+                                      href={`/handoffs/${item.id}`}
+                                      title={item.goal}
+                                    >
+                                      {item.goal}
+                                    </Link>
+                                  </TableCell>
+                                  <TableCell>
+                                    <Badge className="font-normal" size="lg" variant="outline">
+                                      {sent ? (
+                                        <ArrowUpRight aria-hidden="true" />
+                                      ) : (
+                                        <ArrowDownLeft aria-hidden="true" />
+                                      )}
+                                      <span className="truncate">
+                                        {sent
+                                          ? `Sent to ${item.receiverName}`
+                                          : `Received from ${item.senderName}`}
+                                      </span>
+                                    </Badge>
+                                  </TableCell>
+                                  <TableCell>
+                                    <StatusBadge status={item.status} />
+                                  </TableCell>
+                                  <TableCell className="font-mono text-muted-foreground tabular-nums">
+                                    v{item.currentVersion}
+                                  </TableCell>
+                                  <TableCell className="text-muted-foreground tabular-nums">
+                                    {new Date(item.updatedAt).toLocaleString()}
+                                  </TableCell>
+                                </TableRow>
+                              );
+                            })}
+                          </TableBody>
+                        </Table>
+                      </div>
+                      <FrameFooter className="p-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 whitespace-nowrap">
+                            <p className="text-muted-foreground text-sm">Viewing</p>
+                            <Select
+                              items={pageRanges(list.total, list.limit)}
+                              value={page}
+                              onValueChange={(value) => {
+                                if (value !== null) setPage(value);
+                              }}
+                            >
+                              <SelectTrigger
+                                aria-label="Result range"
+                                className="w-fit min-w-none"
+                                size="sm"
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectPopup>
+                                {pageRanges(list.total, list.limit).map((range) => (
+                                  <SelectItem key={range.value} value={range.value}>
+                                    {range.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectPopup>
+                            </Select>
+                            <p className="text-muted-foreground text-sm">
+                              of{' '}
+                              <strong className="font-medium text-foreground">{list.total}</strong>{' '}
+                              results
+                            </p>
+                          </div>
+                          <Pagination className="mx-0 w-auto justify-end">
+                            <PaginationContent>
+                              <PaginationItem>
+                                <PaginationPrevious
+                                  aria-label="Previous page"
+                                  className="sm:*:[svg]:hidden"
+                                  render={
+                                    <Button
+                                      disabled={page === 1 || loading}
+                                      onClick={() => setPage(page - 1)}
+                                      size="sm"
+                                      variant="outline"
+                                    />
+                                  }
+                                />
+                              </PaginationItem>
+                              <PaginationItem>
+                                <PaginationNext
+                                  aria-label="Next page"
+                                  className="sm:*:[svg]:hidden"
+                                  render={
+                                    <Button
+                                      disabled={page * list.limit >= list.total || loading}
+                                      onClick={() => setPage(page + 1)}
+                                      size="sm"
+                                      variant="outline"
+                                    />
+                                  }
+                                />
+                              </PaginationItem>
+                            </PaginationContent>
+                          </Pagination>
+                        </div>
+                      </FrameFooter>
+                    </Frame>
+                  )}
+                </TabsPanel>
+              </Tabs>
+            )}
+          </div>
         </>
       )}
-      <footer>
+
+      <footer className="border-t pt-4 text-muted-foreground text-xs">
         Porden records authorization and provenance. External agents remain responsible for actions
         outside its API boundary.
       </footer>

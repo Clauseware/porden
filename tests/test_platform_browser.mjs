@@ -50,6 +50,7 @@ async function consumerLogin(page,company,login){await page.goto(origins[company
 async function dashboardLogin(page,login,id){await page.goto(origins.dashboard+(id?'/handoffs/'+id:''));await page.getByLabel('Login',{exact:true}).fill(login);await page.getByLabel('Password',{exact:true}).fill(password);await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.getByRole('button',{name:'Sign out',exact:true}).waitFor();}
 async function selectTask(page,goal){await page.getByRole('button',{name:goal,exact:true}).click();await page.getByRole('region',{name:'Selected task'}).waitFor();}
 async function status(page,value){await page.getByTestId('task-status').filter({hasText:new RegExp('^'+value+'$')}).waitFor();}
+async function choose(page,label,option){await page.getByLabel(label,{exact:true}).click();await page.getByRole('option',{name:option,exact:true}).click();}
 async function decide(page,id,version,approve=true){
   await page.goto(origins.dashboard+'/handoffs/'+id);
   const review=page.getByRole('checkbox',{name:new RegExp('I reviewed version '+version+',')});await review.check();
@@ -226,11 +227,11 @@ try{
   });
   await run('dashboard filters, pagination, empty and transport error states use real contracts',async()=>{
     for(let i=0;i<11;i++)await agentA.createHandoff({...key(),receiverOrganizationId:orgB,terms:{...terms,goal:'Page task '+i}});
-    await dashboardA.goto(origins.dashboard);await dashboardA.getByRole('button',{name:'Next page',exact:true}).click();await dashboardA.getByText(/Page 2 ·/).waitFor();
-    await dashboardA.getByLabel('Status',{exact:true}).selectOption('completed');await dashboardA.getByText(/Page 1 · 2 handoffs/).waitFor();
-    await dashboardA.getByLabel('Direction',{exact:true}).selectOption('received');await dashboardA.getByText(/Page 1 · 1 handoffs/).waitFor();
+    await dashboardA.goto(origins.dashboard);await dashboardA.getByRole('button',{name:'Next page',exact:true}).click();await dashboardA.getByRole('button',{name:'Previous page',exact:true,disabled:false}).waitFor();
+    await choose(dashboardA,'Status','completed');await dashboardA.getByText(/of 2 results/).waitFor();
+    await choose(dashboardA,'Direction','Received');await dashboardA.getByText(/of 1 results/).waitFor();
     await dashboardA.route('**/api/v2/handoffs?**',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:{code:'DATABASE_UNAVAILABLE',message:'private diagnostic should never appear'}})}));
-    await dashboardA.getByLabel('Status',{exact:true}).selectOption('draft');await dashboardA.getByRole('alert').filter({hasText:'Case storage is unavailable.'}).waitFor();assert.equal(await dashboardA.getByText('private diagnostic should never appear').count(),0);await dashboardA.unroute('**/api/v2/handoffs?**');
+    await choose(dashboardA,'Status','draft');await dashboardA.getByRole('alert').filter({hasText:'Case storage is unavailable.'}).waitFor();assert.equal(await dashboardA.getByText('private diagnostic should never appear').count(),0);await dashboardA.unroute('**/api/v2/handoffs?**');
   });
   await run('session expiry clears private task state and shows sign-in',async()=>{
     await database`UPDATE platform_sessions SET expires_at=now()-interval '1 second' WHERE principal_id IN (SELECT id FROM principals WHERE login='b.member')`;

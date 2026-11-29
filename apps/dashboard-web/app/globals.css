@@ -1,223 +1,238 @@
-* {
-  box-sizing: border-box;
-}
-main {
-  max-width: 1200px;
-  margin: auto;
-  padding: 24px;
-}
-header {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  flex-wrap: wrap;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 16px;
-}
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 30px;
-  font-weight: 750;
-  letter-spacing: -1.2px;
-  text-decoration: none;
-  color: var(--text);
-}
-header button {
-  margin-left: auto;
-}
-h1,
-h2,
-h3 {
-  color: var(--text);
-  line-height: 1.25;
-}
-h1 {
-  font-size: 40px;
-  letter-spacing: -1px;
-}
-a {
-  color: var(--lavender);
-  overflow-wrap: anywhere;
-}
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
-button {
-  border: 1px solid var(--lavender);
-  border-radius: 8px;
-  padding: 8px 16px;
-  background: var(--lavender);
-  color: var(--on-lavender);
-  font-weight: 600;
-  cursor: pointer;
-}
-button:hover {
-  background: var(--lavender-hover);
-}
-button.secondary,
-nav button {
-  background: transparent;
-  color: var(--lavender);
-}
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-input,
-select,
-textarea {
-  width: 100%;
-  border: 1px solid var(--field-border);
-  padding: 9px;
-  background: var(--bg);
-  color: var(--text);
-  border-radius: 8px;
-}
-label {
-  display: block;
-  margin: 12px 0;
-}
-label input {
-  display: block;
-}
-label.checkbox {
-  display: flex;
-  gap: 12px;
-  align-items: start;
-}
-.checkbox input {
-  width: auto;
-  margin-top: 6px;
-  accent-color: var(--lavender);
-}
-form {
-  max-width: 500px;
-}
-.panel {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  padding: 22px;
-  margin: 20px 0;
-  border-radius: 12px;
-  min-width: 0;
-}
-.comparison {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
-  gap: 20px;
-}
-.comparison .panel {
-  margin: 0;
-}
-.error {
-  background: var(--danger-surface);
-  border-left: 4px solid var(--danger);
-  padding: 16px;
-  overflow-wrap: anywhere;
-}
-.notice {
-  background: var(--surface-raised);
-  border-left: 4px solid var(--lavender);
-  padding: 16px;
-  overflow-wrap: anywhere;
-}
-.muted {
-  color: var(--muted);
-}
-.actions,
-.filters,
-nav {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  flex-wrap: wrap;
-  margin: 16px 0;
-}
-.filters label {
-  min-width: 200px;
-}
-.table-scroll {
-  overflow-x: auto;
-}
-table {
-  border-collapse: collapse;
-  width: 100%;
-  background: var(--surface);
-}
-caption {
-  text-align: left;
-  padding: 10px;
-}
-th,
-td {
-  border-bottom: 1px solid var(--border);
-  text-align: left;
-  padding: 12px;
-  vertical-align: top;
-}
-details {
-  margin: 16px 0;
-}
-summary {
-  cursor: pointer;
-  color: var(--lavender);
-  overflow-wrap: anywhere;
-}
-.digest,
-.token,
-code {
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-.digest {
-  font-size: 12px;
-}
-.token {
-  display: block;
-  font-size: 12px;
-}
-li {
-  margin-bottom: 12px;
-}
-.evidence {
-  border-left: 3px solid var(--lavender);
-  padding-left: 16px;
-}
-blockquote {
-  white-space: pre-wrap;
-  margin: 10px 0;
-  overflow-wrap: anywhere;
-}
-footer {
-  border-top: 1px solid var(--border);
-  margin-top: 40px;
-  padding-top: 20px;
-  color: var(--muted);
-  font-size: 14px;
-}
-:focus-visible {
-  outline: 2px solid var(--lavender);
-  outline-offset: 3px;
-}
-@media (max-width: 600px) {
-  main {
-    padding: 16px;
+@import 'tailwindcss';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --animate-skeleton: skeleton 2s -1s infinite linear;
+  --animate-caret-blink: 1s ease-out infinite caret-blink;
+  --animate-toast-success-odd: toast-success-odd 0.32s cubic-bezier(0.5, 1, 0.89, 1);
+  --animate-toast-success-even: toast-success-even 0.32s cubic-bezier(0.5, 1, 0.89, 1);
+  --animate-toast-error-odd: toast-error-odd 0.28s cubic-bezier(0.5, 1, 0.89, 1);
+  --animate-toast-error-even: toast-error-even 0.28s cubic-bezier(0.5, 1, 0.89, 1);
+  --font-heading: var(--font-heading);
+  --font-mono: var(--font-mono);
+  --font-sans: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar: var(--sidebar);
+  --color-code-highlight: var(--code-highlight);
+  --code-foreground: var(--code-foreground);
+  --color-code: var(--code);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-ring: var(--ring);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-input: var(--input);
+  --color-foreground: var(--foreground);
+  --color-destructive: var(--destructive);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-border: var(--border);
+  --color-background: var(--background);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning: var(--warning);
+  --color-success-foreground: var(--success-foreground);
+  --color-success: var(--success);
+  --color-info-foreground: var(--info-foreground);
+  --color-info: var(--info);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  @keyframes skeleton {
+    to {
+      background-position: -200% 0;
+    }
   }
-  h1 {
-    font-size: 30px;
+  @keyframes caret-blink {
+    0%,
+    70%,
+    to {
+      opacity: 1;
+    }
+    20%,
+    50% {
+      opacity: 0;
+    }
   }
-  header {
-    gap: 12px;
+  @keyframes toast-success-odd {
+    0% {
+      scale: 1;
+    }
+    30% {
+      scale: 1.025;
+    }
+    60% {
+      scale: 0.99;
+    }
+    100% {
+      scale: 1;
+    }
   }
-  .panel {
-    padding: 16px;
+  @keyframes toast-error-odd {
+    0% {
+      translate: 0 0;
+    }
+    25% {
+      translate: -3px 0;
+    }
+    50% {
+      translate: 3px 0;
+    }
+    75% {
+      translate: -3px 0;
+    }
+    100% {
+      translate: 0 0;
+    }
   }
-  .actions button {
-    width: 100%;
+  @keyframes toast-success-even {
+    0% {
+      scale: 1;
+    }
+    30% {
+      scale: 1.025;
+    }
+    60% {
+      scale: 0.99;
+    }
+    100% {
+      scale: 1;
+    }
+  }
+  @keyframes toast-error-even {
+    0% {
+      translate: 0 0;
+    }
+    25% {
+      translate: -3px 0;
+    }
+    50% {
+      translate: 3px 0;
+    }
+    75% {
+      translate: -3px 0;
+    }
+    100% {
+      translate: 0 0;
+    }
+  }
+}
+/* coss theme tokens mapped onto the shared Porden brand tokens in apps/brand.css (dark only).
+   brand.css also defines --border, --muted and --success; the coss values below replace them in
+   this app, so those three brand names are not referenced here. */
+:root,
+.dark {
+  color-scheme: dark;
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--text);
+  --primary: var(--lavender);
+  --primary-foreground: var(--on-lavender);
+  --secondary: --alpha(var(--color-white) / 6%);
+  --secondary-foreground: var(--text);
+  --muted: --alpha(var(--color-white) / 4%);
+  --muted-foreground: color-mix(in srgb, var(--text) 62%, var(--bg));
+  --accent: --alpha(var(--color-white) / 4%);
+  --accent-foreground: var(--text);
+  --border: --alpha(var(--color-white) / 8%);
+  --input: --alpha(var(--color-white) / 10%);
+  --ring: var(--lavender);
+  --destructive: color-mix(in srgb, var(--color-red-500) 90%, var(--color-white));
+  --destructive-foreground: var(--danger);
+  --info: var(--color-blue-500);
+  --info-foreground: var(--color-blue-400);
+  --success: var(--color-emerald-500);
+  --success-foreground: var(--color-emerald-400);
+  --warning: var(--color-amber-500);
+  --warning-foreground: var(--color-amber-400);
+  --chart-1: var(--lavender);
+  --chart-2: var(--color-emerald-500);
+  --chart-3: var(--color-amber-500);
+  --chart-4: var(--color-purple-500);
+  --chart-5: var(--color-rose-500);
+  --code: var(--surface);
+  --code-foreground: var(--text);
+  --code-highlight: --alpha(var(--color-white) / 4%);
+  --radius: 0.625rem;
+  --sidebar: var(--surface);
+  --sidebar-accent: --alpha(var(--color-white) / 4%);
+  --sidebar-accent-foreground: var(--text);
+  --sidebar-border: --alpha(var(--color-white) / 6%);
+  --sidebar-foreground: color-mix(in srgb, var(--text) 64%, var(--surface));
+  --sidebar-primary: var(--lavender);
+  --sidebar-primary-foreground: var(--on-lavender);
+  --sidebar-ring: var(--lavender);
+}
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--font-mono);
+  }
+}
+/* Sign-in entrance: the two halves of the Porden mark join, then the form fades up. */
+.seal-piece-a,
+.seal-piece-b {
+  animation: seal-join 560ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+.seal-piece-a {
+  --seal-from: translate(10px, -10px);
+}
+.seal-piece-b {
+  --seal-from: translate(-10px, 10px);
+  animation-delay: 60ms;
+}
+.seal-copy {
+  animation: seal-copy 320ms cubic-bezier(0.23, 1, 0.32, 1) 260ms both;
+}
+@keyframes seal-join {
+  from {
+    transform: var(--seal-from);
+    opacity: 0;
+  }
+}
+@keyframes seal-copy {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seal-piece-a,
+  .seal-piece-b,
+  .seal-copy {
+    animation: none;
   }
 }
