@@ -1,19 +1,14 @@
+'use client';
 import { CircleAlert } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { useSignIn } from '../hooks/use-sign-in';
 
 /** Signed-out page: the two halves of the Porden mark join on load above a single centred form. */
-export function SignIn({
-  busy,
-  error,
-  onSubmit,
-}: {
-  busy: boolean;
-  error: string;
-  onSubmit: (form: FormData) => void;
-}) {
+export function SignIn({ next }: { next: string }) {
+  const { busy, error, submit } = useSignIn(next);
   return (
     <main className="flex flex-1 items-center justify-center py-12">
       <div className="w-full max-w-sm">
@@ -36,7 +31,7 @@ export function SignIn({
           <p className="mt-3 text-center text-muted-foreground">
             Review and decide your organization&apos;s handoffs.
           </p>
-          <form action={onSubmit} className="mt-10 space-y-5">
+          <form action={submit} className="mt-10 space-y-5">
             {error && (
               <Alert variant="error" role="alert">
                 <CircleAlert aria-hidden="true" />

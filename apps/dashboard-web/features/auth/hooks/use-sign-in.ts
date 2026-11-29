@@ -1,12 +1,10 @@
 'use client';
 import { useState } from 'react';
-import { createHandoffClient, getErrorMessage } from '@porden/sdk';
-import { SignIn } from './sign-in';
+import { getErrorMessage } from '@porden/sdk';
+import { apiClient } from '@/lib/api-client';
 
-const client = createHandoffClient();
-
-/** Signs in, then opens the page the visitor was sent here from. */
-export function SignInPage({ next }: { next: string }) {
+/** Signs in, then opens `next` with a full navigation so the proxy sees the new session. */
+export function useSignIn(next: string) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -14,7 +12,7 @@ export function SignInPage({ next }: { next: string }) {
     setBusy(true);
     setError('');
     try {
-      await client.signIn({
+      await apiClient.signIn({
         login: String(form.get('login')),
         password: String(form.get('password')),
       });
@@ -23,9 +21,8 @@ export function SignInPage({ next }: { next: string }) {
       setBusy(false);
       return;
     }
-    // A full navigation, so the proxy sees the new session cookie.
     window.location.assign(next);
   }
 
-  return <SignIn busy={busy} error={error} onSubmit={submit} />;
+  return { busy, error, submit };
 }
