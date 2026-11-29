@@ -1,13 +1,8 @@
-import { Bricolage_Grotesque } from 'next/font/google';
 import { CircleAlert } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
-
-/** The landing site's display face, used only for the sign-in heading. */
-const display = Bricolage_Grotesque({ subsets: ['latin'], weight: ['700'] });
 
 /** Signed-out page: the two halves of the Porden mark join on load above a single centred form. */
 export function SignIn({
@@ -23,24 +18,19 @@ export function SignIn({
     <main className="flex flex-1 items-center justify-center py-12">
       <div className="w-full max-w-sm">
         <svg
-          className="mx-auto h-20 w-auto text-primary"
-          viewBox="0 0 64 60"
+          className="mx-auto size-20 text-primary"
+          viewBox="0 0 32 32"
           fill="currentColor"
           aria-hidden="true"
         >
-          <path className="seal-piece-a" d="M33 0H45A19 19 0 0 1 45 38H43V14H33Z" />
+          <path className="seal-piece-b" d="M2 30V20A10 10 0 0 1 12 10H14V20H10V30Z" />
           <path
-            className="seal-piece-b"
-            d="M0 31A14 14 0 0 1 14 17H39V38H20V56A4 4 0 0 1 16 60H4A4 4 0 0 1 0 56Z"
+            className="seal-piece-a"
+            d="M14 2H20A10 10 0 0 1 30 12A10 10 0 0 1 20 22H14V17H20V10H14Z"
           />
         </svg>
         <div className="seal-copy">
-          <h1
-            className={cn(
-              display.className,
-              'mt-8 text-balance text-center font-bold text-4xl tracking-tight',
-            )}
-          >
+          <h1 className="font-heading mt-8 text-balance text-center font-bold text-4xl tracking-tight">
             Sign in to Porden
           </h1>
           <p className="mt-3 text-center text-muted-foreground">

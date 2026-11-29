@@ -10,7 +10,6 @@ import {
   LogOut,
   TriangleAlert,
 } from 'lucide-react';
-import PordenSymbol from '../../../../logo';
 import {
   createHandoffClient,
   getErrorMessage,
@@ -26,6 +25,7 @@ import {
   type Organization,
 } from '@porden/contracts';
 import type { z } from 'zod';
+import { Logo } from '@/components/brand/logo';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -335,12 +335,8 @@ export default function Dashboard({ initialId }: { initialId?: string }) {
       ) : (
         <>
           <header className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b pb-4">
-            <Link
-              className="inline-flex items-center gap-2 font-bold text-2xl tracking-tight"
-              href="/"
-            >
-              <PordenSymbol />
-              porden
+            <Link href="/">
+              <Logo />
             </Link>
             <span className="text-muted-foreground text-sm">
               Handoffs with accountable decisions
