@@ -32,8 +32,8 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { ClaimComparison } from './claim-comparison';
-import { readClaim } from './claim';
-import { StatusBadge } from './status';
+import { readClaim } from '../claim';
+import { StatusBadge } from './status-badge';
 import { Terms } from './terms';
 
 export type Decision = 'approve' | 'reject' | 'cancel';

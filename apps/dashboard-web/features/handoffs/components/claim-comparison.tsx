@@ -17,7 +17,7 @@ import {
   refundChange,
   remedyLabel,
   resolutionAmount,
-} from './claim';
+} from '../claim';
 
 type ClaimVersion = { version: number; parameters: ClaimParameters };
 

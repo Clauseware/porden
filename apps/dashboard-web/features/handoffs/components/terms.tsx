@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { TaskTerms } from '@porden/contracts';
-import { claimParametersPrefix } from './claim';
+import { claimParametersPrefix } from '../claim';
 
 function List({ title, items }: { title: string; items: string[] }) {
   return (

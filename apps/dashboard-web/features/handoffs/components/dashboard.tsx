@@ -10,7 +10,7 @@ import {
   LogOut,
   TriangleAlert,
 } from 'lucide-react';
-import PordenSymbol from '../../logo';
+import PordenSymbol from '../../../../logo';
 import {
   createHandoffClient,
   getErrorMessage,
@@ -73,10 +73,10 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@/components/ui/tabs';
-import { describeResolution, readClaim } from './claim';
+import { describeResolution, readClaim } from '../claim';
 import { HandoffDetail, type Decision } from './handoff-detail';
-import { SignIn } from './sign-in';
-import { StatusBadge } from './status';
+import { SignIn } from '@/features/auth/components/sign-in';
+import { StatusBadge } from './status-badge';
 
 const client = createHandoffClient();
 type OrganizationValue = z.infer<typeof Organization>;
