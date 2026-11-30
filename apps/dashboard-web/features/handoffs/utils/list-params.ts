@@ -1,5 +1,6 @@
 import { HandoffStatus } from '@porden/contracts';
 import type { z } from 'zod';
+import type { ApprovalSort } from './approval-rows';
 
 export type Tab = 'approvals' | 'handoffs';
 export type StatusFilter = '' | z.infer<typeof HandoffStatus>;
@@ -10,6 +11,8 @@ export type ListParams = {
   status: StatusFilter;
   direction: DirectionFilter;
   page: number;
+  /** Order of the approval inbox. */
+  sort: ApprovalSort;
 };
 
 export function parseStatus(value: string | null): StatusFilter {
@@ -32,6 +35,10 @@ export function readListParams(params: URLSearchParams): ListParams {
     status: parseStatus(params.get('status')),
     direction: parseDirection(params.get('direction')),
     page: Number.isInteger(page) && page >= 1 ? page : 1,
+    sort: {
+      by: params.get('sort') === 'difference' ? 'difference' : 'waiting',
+      ascending: params.get('order') === 'asc',
+    },
   };
 }
 
@@ -42,6 +49,8 @@ export function writeListParams(view: ListParams) {
   if (view.status) params.set('status', view.status);
   if (view.direction) params.set('direction', view.direction);
   if (view.page !== 1) params.set('page', String(view.page));
+  if (view.sort.by !== 'waiting') params.set('sort', view.sort.by);
+  if (view.sort.ascending) params.set('order', 'asc');
   const query = params.toString();
   return query ? `?${query}` : '';
 }

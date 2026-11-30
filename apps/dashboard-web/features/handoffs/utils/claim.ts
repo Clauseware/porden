@@ -46,12 +46,17 @@ export function describeResolution(resolution: Resolution) {
 }
 
 /** Signed difference between two refunds in the same currency, or undefined when not comparable. */
-export function refundChange(before: Resolution, after: Resolution) {
+export function refundDelta(before: Resolution, after: Resolution): MoneyDelta | undefined {
   if (before.remedy === 'reship' || after.remedy === 'reship') return undefined;
   if (before.currency !== after.currency) return undefined;
-  const delta = after.amountMinor - before.amountMinor;
-  if (delta === 0) return undefined;
-  return `${delta > 0 ? '+' : '−'}${money(Math.abs(delta), after.currency)}`;
+  const minor = after.amountMinor - before.amountMinor;
+  return minor === 0 ? undefined : { minor, currency: after.currency };
+}
+
+export type MoneyDelta = { minor: number; currency: string };
+
+export function signedMoney({ minor, currency }: MoneyDelta) {
+  return `${minor > 0 ? '+' : '−'}${money(Math.abs(minor), currency)}`;
 }
 
 export const parcelClassLabel: Record<ClaimParameters['claim']['parcelClass'], string> = {

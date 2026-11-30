@@ -39,7 +39,7 @@ export function DecisionPanel({
 }) {
   const review = useReview(decision.reviewKey, locked);
   return (
-    <aside className="space-y-4 lg:sticky lg:top-6" aria-label="Decision">
+    <aside className="space-y-4 lg:sticky lg:top-17" aria-label="Decision">
       <Card>
         <CardHeader>
           <CardTitle render={<h2 />}>{decision.title}</CardTitle>
@@ -47,6 +47,8 @@ export function DecisionPanel({
         </CardHeader>
         <CardPanel>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            <dt className="text-muted-foreground">Status:</dt>
+            <dd>{decision.status}</dd>
             <dt className="text-muted-foreground">Current version</dt>
             <dd>{decision.currentVersion}</dd>
             <dt className="text-muted-foreground">Approved version</dt>

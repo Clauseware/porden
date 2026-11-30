@@ -6,7 +6,6 @@ import {
   readListParams,
   writeListParams,
   type ListParams,
-  type Tab,
 } from '../utils/list-params';
 
 /** The list view (tab, filters, page) lives in the URL, so it survives reloads and can be shared. */
@@ -20,11 +19,13 @@ export function useListParams() {
   }
 
   return {
-    ...view,
-    setTab: (tab: Tab) => update({ tab }),
+    view,
     // A new filter starts again from the first page.
     setStatus: (value: string | null) => update({ status: parseStatus(value), page: 1 }),
     setDirection: (value: string | null) => update({ direction: parseDirection(value), page: 1 }),
+    /** Sorting by the active column again turns it around. */
+    sortBy: (by: ListParams['sort']['by']) =>
+      update({ sort: { by, ascending: by === view.sort.by && !view.sort.ascending } }),
     setPage: (page: number | null) => {
       if (page !== null) update({ page });
     },

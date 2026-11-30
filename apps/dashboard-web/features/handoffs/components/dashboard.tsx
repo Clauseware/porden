@@ -1,26 +1,14 @@
 'use client';
-import Link from 'next/link';
-import { CircleAlert, CircleCheck, LogOut, TriangleAlert } from 'lucide-react';
-import { Logo } from '@/components/brand/logo';
+import { CircleAlert, CircleCheck, TriangleAlert } from 'lucide-react';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
-import { Tabs, TabsList, TabsPanel, TabsTab } from '@/components/ui/tabs';
 import { useDashboard } from '../hooks/use-dashboard';
-import type { Tab } from '../utils/list-params';
-import { ApprovalInbox } from './approval-inbox';
+import { ApprovalTable } from './approval-table';
 import { HandoffDetail } from './handoff-detail';
 import { HandoffList } from './handoff-list';
+import { Navbar } from './navbar';
 
 export default function Dashboard({ initialId }: { initialId?: string }) {
   const dashboard = useDashboard(initialId);
@@ -38,7 +26,7 @@ export default function Dashboard({ initialId }: { initialId?: string }) {
             Checking your session…
           </p>
         ) : (
-          <Alert variant="error" role="alert" className="my-auto">
+          <Alert variant="error" role="alert" className="mx-auto my-auto w-full max-w-lg">
             <CircleAlert aria-hidden="true" />
             <AlertTitle>The dashboard could not load</AlertTitle>
             <AlertDescription>{dashboard.error}</AlertDescription>
@@ -46,31 +34,15 @@ export default function Dashboard({ initialId }: { initialId?: string }) {
         )
       ) : (
         <>
-          <header className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b pb-4">
-            <Link href="/">
-              <Logo />
-            </Link>
-            <span className="text-muted-foreground text-sm">
-              Handoffs with accountable decisions
-            </span>
-            <div className="ms-auto flex items-center gap-3">
-              <p className="text-right text-sm leading-tight">
-                <span className="block font-medium">{account.organizationName}</span>
-                <span className="text-muted-foreground">{account.label}</span>
-              </p>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={dashboard.busy}
-                onClick={dashboard.signOut}
-              >
-                <LogOut aria-hidden="true" />
-                Sign out
-              </Button>
-            </div>
-          </header>
+          <Navbar
+            account={account}
+            sections={dashboard.sections}
+            title={dashboard.detail?.kind === 'ready' ? dashboard.detail.title : undefined}
+            busy={dashboard.busy}
+            onSignOut={dashboard.signOut}
+          />
 
-          <div className="flex-1 space-y-6 py-6">
+          <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 sm:px-6">
             {dashboard.error && (
               <Alert variant="error" role="alert">
                 <CircleAlert aria-hidden="true" />
@@ -107,69 +79,46 @@ export default function Dashboard({ initialId }: { initialId?: string }) {
             )}
 
             {initialId ? (
-              <>
-                <Breadcrumb>
-                  <BreadcrumbList>
-                    <BreadcrumbItem>
-                      <BreadcrumbLink render={<Link href="/" />}>
-                        {account.homeLabel}
-                      </BreadcrumbLink>
-                    </BreadcrumbItem>
-                    <BreadcrumbSeparator />
-                    <BreadcrumbItem>
-                      <BreadcrumbPage>Handoff</BreadcrumbPage>
-                    </BreadcrumbItem>
-                  </BreadcrumbList>
-                </Breadcrumb>
-                {dashboard.detail ? (
-                  <HandoffDetail
-                    view={dashboard.detail}
-                    busy={dashboard.busy}
-                    locked={dashboard.locked}
-                    onDecision={dashboard.decide}
-                  />
-                ) : (
-                  dashboard.loading && (
-                    <div role="status" className="space-y-4">
-                      <span className="sr-only">Loading handoff…</span>
-                      <Skeleton className="h-8 w-2/3" />
-                      <Skeleton className="h-64 w-full" />
-                    </div>
-                  )
-                )}
-              </>
+              dashboard.detail ? (
+                <HandoffDetail
+                  view={dashboard.detail}
+                  busy={dashboard.busy}
+                  locked={dashboard.locked}
+                  onDecision={dashboard.decide}
+                />
+              ) : (
+                dashboard.loading && (
+                  <div role="status" className="space-y-4">
+                    <span className="sr-only">Loading handoff…</span>
+                    <Skeleton className="h-8 w-2/3" />
+                    <Skeleton className="h-64 w-full" />
+                  </div>
+                )
+              )
+            ) : dashboard.tab === 'approvals' ? (
+              <section className="space-y-4">
+                <h1 className="font-heading font-semibold text-2xl tracking-tight">
+                  Approval inbox
+                </h1>
+                <ApprovalTable loading={dashboard.loading} inbox={dashboard.inbox} />
+              </section>
             ) : (
-              <Tabs value={dashboard.tab} onValueChange={(value: Tab) => dashboard.setTab(value)}>
-                <TabsList>
-                  <TabsTab value="handoffs">Handoffs</TabsTab>
-                  {account.canApprove && (
-                    <TabsTab value="approvals">
-                      Approvals
-                      {dashboard.approvals.length > 0 && (
-                        <Badge variant="warning">{dashboard.approvals.length}</Badge>
-                      )}
-                    </TabsTab>
-                  )}
-                </TabsList>
-                {account.canApprove && (
-                  <TabsPanel value="approvals" className="space-y-4 pt-4">
-                    <ApprovalInbox loading={dashboard.loading} cards={dashboard.approvals} />
-                  </TabsPanel>
-                )}
-                <TabsPanel value="handoffs" className="space-y-4 pt-4">
-                  <HandoffList
-                    loading={dashboard.loading}
-                    filters={dashboard.filters}
-                    list={dashboard.list}
-                  />
-                </TabsPanel>
-              </Tabs>
+              <section className="space-y-4">
+                <h1 className="font-heading font-semibold text-2xl tracking-tight">
+                  Organization handoffs
+                </h1>
+                <HandoffList
+                  loading={dashboard.loading}
+                  filters={dashboard.filters}
+                  list={dashboard.list}
+                />
+              </section>
             )}
-          </div>
+          </main>
         </>
       )}
 
-      <footer className="border-t pt-4 text-muted-foreground text-xs">
+      <footer className="mx-auto w-full max-w-6xl px-4 pt-4 pb-6 text-muted-foreground text-xs sm:px-6">
         Porden records authorization and provenance. External agents remain responsible for actions
         outside its API boundary.
       </footer>

@@ -14,9 +14,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={cn('dark', inter.variable, heading.variable, geistMono.variable)}>
       <body>
-        <div className="isolate mx-auto flex min-h-dvh max-w-6xl flex-col px-4 py-6 sm:px-6">
-          {children}
-        </div>
+        <div className="isolate flex min-h-dvh flex-col">{children}</div>
       </body>
     </html>
   );

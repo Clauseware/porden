@@ -118,8 +118,9 @@ export function handoffView(detail: HandoffDetail, history: HandoffDetail[], pri
       })),
     ],
     decision: {
-      title: needsDecision ? 'Your decision' : 'Status',
+      title: needsDecision ? 'Decide exact terms' : 'Decision',
       explanation: explanation(detail.status),
+      status: humanize(detail.status),
       currentVersion: String(detail.currentVersion),
       approvedVersion: String(detail.approvedVersion ?? 'None'),
       acceptedVersion: String(detail.acceptedVersion ?? 'None'),

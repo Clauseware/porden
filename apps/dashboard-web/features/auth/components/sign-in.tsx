@@ -10,7 +10,7 @@ import { useSignIn } from '../hooks/use-sign-in';
 export function SignIn({ next }: { next: string }) {
   const { busy, error, submit } = useSignIn(next);
   return (
-    <main className="flex flex-1 items-center justify-center py-12">
+    <main className="flex flex-1 items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm">
         <svg
           className="mx-auto size-20 text-primary"

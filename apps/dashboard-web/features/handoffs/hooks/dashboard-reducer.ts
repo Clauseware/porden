@@ -12,6 +12,8 @@ export type DashboardState = {
   session: Session;
   /** True until the first refresh after sign-in has answered. */
   loading: boolean;
+  /** When the data below was last read; waiting times are measured against it. */
+  refreshedAt: number;
   list?: List;
   approvals: HandoffDetail[];
   detail?: HandoffDetail;
@@ -34,6 +36,7 @@ export type DashboardAction =
   | { type: 'session_failed'; error: string }
   | {
       type: 'refreshed';
+      at: number;
       list: List;
       approvals?: HandoffDetail[];
       detail?: { handoff: HandoffDetail; history: HandoffDetail[] };
@@ -51,6 +54,7 @@ export type DashboardAction =
 export const initialDashboardState: DashboardState = {
   session: { kind: 'loading' },
   loading: true,
+  refreshedAt: 0,
   approvals: [],
   history: [],
   busy: false,
@@ -76,6 +80,7 @@ export function dashboardReducer(state: DashboardState, action: DashboardAction)
       return {
         ...state,
         loading: false,
+        refreshedAt: action.at,
         list: action.list,
         approvals: action.approvals ?? state.approvals,
         detail: action.detail?.handoff ?? state.detail,

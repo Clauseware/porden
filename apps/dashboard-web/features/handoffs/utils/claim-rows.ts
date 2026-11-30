@@ -3,9 +3,10 @@ import {
   describeResolution,
   money,
   parcelClassLabel,
-  refundChange,
+  refundDelta,
   remedyLabel,
   resolutionAmount,
+  signedMoney,
 } from './claim';
 
 type ClaimVersion = { version: number; parameters: ClaimParameters };
@@ -47,6 +48,7 @@ export function claimComparison(
   reason?: string,
 ): ClaimComparisonView {
   const beforeRows = rows(before.parameters);
+  const delta = after && refundDelta(before.parameters.resolution, after.parameters.resolution);
   if (!after)
     return {
       kind: 'single',
@@ -61,7 +63,7 @@ export function claimComparison(
     afterVersion: after.version,
     before: describeResolution(before.parameters.resolution),
     after: describeResolution(after.parameters.resolution),
-    change: refundChange(before.parameters.resolution, after.parameters.resolution),
+    change: delta && signedMoney(delta),
     reason,
     rows: rows(after.parameters).map((row, index) => ({
       label: row.label,

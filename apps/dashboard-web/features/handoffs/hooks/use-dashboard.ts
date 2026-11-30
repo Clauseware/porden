@@ -5,10 +5,12 @@ import type { HandoffMutation, Principal } from '@porden/contracts';
 import type { z } from 'zod';
 import { signInPath, signInUrl } from '@/features/auth/redirect';
 import { apiClient as client } from '@/lib/api-client';
-import { approvalCard } from '../utils/approval-summary';
+import { approvalRow, sortApprovals } from '../utils/approval-rows';
+import { initials } from '../utils/format';
 import { handoffRows } from '../utils/handoff-rows';
 import { handoffView, type Decision } from '../utils/handoff-view';
 import { pageRanges } from '../utils/page-ranges';
+import { dashboardSections } from '../utils/sections';
 import { dashboardReducer, initialDashboardState } from './dashboard-reducer';
 import { useListParams } from './use-list-params';
 
@@ -38,7 +40,7 @@ export function useDashboard(initialId?: string) {
   const principal = session.kind === 'ready' ? session.principal : undefined;
   const canApprove = principal?.kind === 'human' && principal.role === 'approver';
   const detail = state.detail?.id === initialId ? state.detail : undefined;
-  const { status, direction, page } = params;
+  const { status, direction, page } = params.view;
 
   useEffect(() => {
     let active = true;
@@ -86,7 +88,8 @@ export function useDashboard(initialId?: string) {
             history: (await client.getWorkflowHistory(handoff.workflowId)).items,
           };
         }
-        if (active) dispatch({ type: 'refreshed', list, approvals, detail: opened });
+        if (active)
+          dispatch({ type: 'refreshed', at: Date.now(), list, approvals, detail: opened });
       } catch (cause) {
         if (!active) return;
         if (isUnauthorized(cause)) leaveForSignIn();
@@ -187,16 +190,27 @@ export function useDashboard(initialId?: string) {
             organizationName:
               session.organizations.find((item) => item.id === session.principal.organizationId)
                 ?.name ?? '',
-            label: `${session.principal.name} · ${session.principal.role}`,
-            canApprove,
-            /** Where the breadcrumb on a detail page leads back to. */
-            homeLabel: canApprove ? 'Approvals' : 'Handoffs',
+            name: session.principal.name,
+            role: session.principal.role,
+            initials: initials(session.principal.name),
           }
         : undefined,
     // Only approvers have an inbox; anyone else always sees the handoff list.
-    tab: canApprove ? params.tab : 'handoffs',
-    setTab: params.setTab,
-    approvals: state.approvals.map(approvalCard),
+    tab: canApprove ? params.view.tab : 'handoffs',
+    sections: dashboardSections({
+      view: params.view,
+      openId: initialId,
+      canApprove,
+      approvalIds: state.approvals.map((item) => item.id),
+    }),
+    inbox: {
+      rows: sortApprovals(
+        state.approvals.map((item) => approvalRow(item, state.refreshedAt)),
+        params.view.sort,
+      ),
+      sort: params.view.sort,
+      sortBy: params.sortBy,
+    },
     filters: {
       status,
       direction,
