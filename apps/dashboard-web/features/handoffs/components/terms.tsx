@@ -51,7 +51,7 @@ export function Terms({ terms }: { terms: TermsView }) {
         </p>
         {terms.evidence.length > 0 ? (
           terms.evidence.map((reference, index) => (
-            <article className="space-y-1 rounded-lg border p-3 text-sm" key={index}>
+            <article className="space-y-1 rounded-lg border p-3 text-sm wrap-anywhere" key={index}>
               {reference.claim && <p className="font-medium">{reference.claim}</p>}
               {reference.sourceUrl && (
                 <a
