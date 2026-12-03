@@ -1,4 +1,7 @@
 @import 'tailwindcss';
+/* Docs pages (Fumadocs). The shadcn preset reads the colour tokens defined below. */
+@import 'fumadocs-ui/css/shadcn.css';
+@import 'fumadocs-ui/css/preset.css';
 
 @custom-variant dark (&:is(.dark *));
 /* Wide and tall enough to pin a full-screen scroll scene without clipping it. */

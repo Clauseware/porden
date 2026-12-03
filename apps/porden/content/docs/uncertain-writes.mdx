@@ -1,0 +1,42 @@
+---
+title: Uncertain writes
+description: When the answer to a write is lost, the client says so. It never sends the write again.
+---
+
+A write can reach the server and still lose its answer: the connection drops, the server returns a
+5xx, or the reply cannot be read. The client cannot tell whether the write happened.
+
+In that case it throws `HandoffWriteUnknown`, with the `operationId` the write was sent under. It
+does not retry.
+
+## Reconcile
+
+Ask the server what it recorded. `reconcileOperation` is a read, so it is safe to repeat.
+
+```ts
+import { HandoffWriteUnknown } from '@porden/sdk';
+
+try {
+  await porden.acceptHandoff(handoffId, { version: 1 });
+} catch (error) {
+  if (!(error instanceof HandoffWriteUnknown)) throw error;
+  const { handoff, receipt } = await porden.reconcileOperation(error.operationId);
+  console.log('recorded as', handoff.status, receipt.action);
+}
+```
+
+If the server never recorded the write, `reconcileOperation` throws a `PordenError` with the code
+`NOT_FOUND`. Only then is it safe to decide whether to send the write again.
+
+## Sending the same write twice
+
+Every write carries a `requestId`. The client makes one for you. Pass your own to make a write
+safe to repeat on purpose:
+
+```ts
+const requestId = crypto.randomUUID();
+await porden.acceptHandoff(handoffId, { version: 1, requestId });
+```
+
+The server answers a repeated `requestId` with the result it already stored. The same `requestId`
+with different input is refused with `REQUEST_CONFLICT`.

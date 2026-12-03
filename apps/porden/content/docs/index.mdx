@@ -1,0 +1,34 @@
+---
+title: Introduction
+description: Hand a task from one organization to another, with exact terms and a signed receipt for every step.
+---
+
+Porden moves a task between two independent organizations. The sender states the terms. The
+receiver accepts or refuses those exact terms. Every step returns a receipt signed by Porden, which
+either side can check later.
+
+`@porden/sdk` is the typed client for the Porden handoff API.
+
+## What a handoff holds
+
+- **Terms**: a goal, constraints, and acceptance criteria. Terms are versioned. A version never
+  changes; a revision creates a new version.
+- **Approval**: a person at the sender's organization approves the terms when that organization
+  requires it.
+- **Acceptance**: the receiver accepts or rejects one specific version.
+- **Receipts**: one signed receipt per step, tied to the version and a hash of its terms.
+
+## Install
+
+```sh
+npm install @porden/sdk
+```
+
+The package works in Node, Bun and browsers. It uses `fetch` and Web Crypto, and it never calls a
+language model.
+
+## Next
+
+- [Quickstart](./quickstart.mdx): create a handoff and check its receipt.
+- [Handoff lifecycle](./lifecycle.mdx): who can do what, and when.
+- [Uncertain writes](./uncertain-writes.mdx): what to do when an answer is lost.

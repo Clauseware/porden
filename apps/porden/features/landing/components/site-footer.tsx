@@ -12,7 +12,7 @@ export function SiteFooter() {
           </p>
         </div>
         <nav aria-label="Footer" className="flex flex-col gap-3 text-sm">
-          <p className="text-foreground">On this page</p>
+          <p className="text-foreground">Links</p>
           <ul className="flex flex-col gap-2">
             {navigation.map((item) => (
               <li key={item.href}>

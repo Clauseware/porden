@@ -8,6 +8,7 @@ export const navigation = [
   { href: '#guarantees', label: 'Guarantees' },
   { href: '#developers', label: 'Developers' },
   { href: '#faq', label: 'FAQ' },
+  { href: '/docs', label: 'Docs' },
 ];
 
 /** The band of words under the hero. */
