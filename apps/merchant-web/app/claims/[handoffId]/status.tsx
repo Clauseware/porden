@@ -336,7 +336,9 @@ export default function Status({ handoffId }: { handoffId: string }) {
                     <li key={entry}>{entry.replaceAll('_', ' ')}</li>
                   ))}
                 </ul>
-                <p className="hint">Photos can’t be attached here. Answer in words.</p>
+                <p className="hint">
+                  Photos can’t be attached here. Describe in words what the photo shows.
+                </p>
                 <label htmlFor="answer">Your answer</label>
                 <textarea
                   id="answer"

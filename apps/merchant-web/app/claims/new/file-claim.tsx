@@ -34,6 +34,9 @@ type Phase =
     }
   | { state: 'unknown'; operationId?: string; checking: boolean; text: string };
 
+const SAMPLE_REQUEST =
+  'The vase arrived shattered and the box was crushed. Please send a replacement.';
+
 export default function FileClaim() {
   const [client] = useState(() => createMerchantClaimsClient());
   const [facts, setFacts] = useState<Facts>({ state: 'loading' });
@@ -318,9 +321,26 @@ export default function FileClaim() {
             value={text}
             onChange={(event) => setText(event.target.value)}
           />
-          <button type="submit" disabled={!canSend}>
-            {phase.state === 'working' ? 'Working…' : 'Send'}
-          </button>
+          <div className="actions">
+            <button type="submit" disabled={!canSend}>
+              {phase.state === 'working' ? 'Working…' : 'Send'}
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={working}
+              onClick={() => {
+                setText(SAMPLE_REQUEST);
+                inputRef.current?.focus();
+              }}
+            >
+              Use a sample request
+            </button>
+          </div>
+          <p className="hint">
+            The sample asks for a replacement, which the courier’s policy accepts. Asking for a
+            refund shows the courier’s question and counter-offer.
+          </p>
         </form>
 
         <div aria-live="polite" className="claims-live">
