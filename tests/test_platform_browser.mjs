@@ -74,7 +74,7 @@ try{
   const signing=signer(config),app=createPlatformApp(config,handoffService(database,signing),platformAuth(database,config),signing);
   server=Bun.serve({hostname:'127.0.0.1',port:5300,fetch:app.fetch});
   for(const [role,origin,peerOrigin,port] of [['merchant',origins.a,origins.b,5100],['courier',origins.b,origins.a,5200]]){
-    const assets=new Hono();agentRoutes(assets,loadConfig({ORGANIZATION_ROLE:role,PUBLIC_ORIGIN:origin,PEER_ORIGIN:peerOrigin,DATABASE_URL:url,SESSION_SECRET:'s'.repeat(32),PARTNER_SECRET:'p'.repeat(32),DEMO_PASSWORD:password,SIGNING_KEY_PATH:keyPath}));
+    const assets=new Hono();agentRoutes(assets,loadConfig({ORGANIZATION_ROLE:role,PUBLIC_ORIGIN:origin,PEER_ORIGIN:peerOrigin,DATABASE_URL:url,SESSION_SECRET:'s'.repeat(32),PARTNER_SECRET:'p'.repeat(32),DEMO_PASSWORD:password,SIGNING_KEY_PATH:keyPath,GROQ_API_KEY:'scripted-not-a-key',GROQ_MODEL:'porden-scripted-test'}));
     assetServers.push(Bun.serve({hostname:'127.0.0.1',port,fetch:assets.fetch}));
   }
   for(const [name,port] of [['merchant',4100],['courier',4200],['dashboard',4300]]){
