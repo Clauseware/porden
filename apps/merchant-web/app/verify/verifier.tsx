@@ -39,6 +39,28 @@ export default function Verifier() {
     if (view.state !== 'idle' && view.state !== 'checking') headingRef.current?.focus();
   }, [view]);
 
+  // A claim page can hand over a receipt after the "#". That part of the address never leaves the
+  // browser. The receipt is checked once on arrival, so a change made after that shows a difference.
+  useEffect(() => {
+    const given = window.location.hash.slice(1);
+    if (!/^[\w.-]+$/.test(given) || given.length > RECEIPT_LIMIT) return;
+    let active = true;
+    const run = async () => {
+      setText(given);
+      setView({ state: 'checking' });
+      try {
+        const result = await verifyReceipt(given);
+        if (active) setView(describeVerification(result));
+      } catch (error) {
+        if (active) setView(describeFailure(error));
+      }
+    };
+    void run();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   async function check() {
     if (!canCheck) return;
     setView({ state: 'checking' });
@@ -62,7 +84,8 @@ export default function Verifier() {
         <h1>Check a receipt</h1>
         <p>
           Paste a signed receipt (a long text that usually starts with <code>eyJ</code>). This page
-          asks the server to check its signature. It needs no sign-in, and nothing is saved.
+          asks the server to check its signature. It needs no sign-in, and nothing is saved. Change
+          any character and check again: a changed receipt is not valid.
         </p>
 
         <form
@@ -128,10 +151,6 @@ export default function Verifier() {
           )}
         </div>
       </section>
-
-      <footer>
-        porden · Context carried with permission. <span>Synthetic delivery demo</span>
-      </footer>
     </>
   );
 }

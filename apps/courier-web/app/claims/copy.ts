@@ -7,16 +7,6 @@ import type {
 import { PordenError } from '@porden/sdk';
 
 // Words for staff. Stage names follow the courier action table in docs/claims-integration-contract.md.
-export const STAGES: readonly { id: ClaimStage; label: string }[] = [
-  { id: 'review', label: 'Review' },
-  { id: 'waiting_for_customer', label: 'Waiting for customer' },
-  { id: 'waiting_for_merchant_approval', label: 'Waiting for merchant approval' },
-  { id: 'waiting_for_execution', label: 'Waiting for execution' },
-  { id: 'execution_unresolved', label: 'Execution unresolved' },
-  { id: 'ready_to_complete', label: 'Ready to complete' },
-  { id: 'closed', label: 'Closed' },
-];
-
 export const STAGE_LABEL: Record<ClaimStage, string> = {
   review: 'Review',
   waiting_for_customer: 'Waiting for customer',
@@ -27,15 +17,14 @@ export const STAGE_LABEL: Record<ClaimStage, string> = {
   closed: 'Closed',
 };
 
-// What the desk does at each stage (contract section 4).
+// One plain sentence for the claim's stage (contract section 4).
 export const STAGE_NOTE: Record<ClaimStage, string> = {
-  review: 'Run the claims agent to propose a decision.',
-  waiting_for_customer: 'Waiting for the customer’s answer. Nothing to do yet.',
-  waiting_for_merchant_approval: 'Waiting for the merchant approver. Nothing to do yet.',
-  waiting_for_execution: 'Waiting for the merchant’s transfer. Nothing to do yet.',
-  execution_unresolved:
-    'An earlier write was interrupted. Recover the execution to settle it from what the courier database committed.',
-  ready_to_complete: 'The case exists. Run the claims agent to complete the claim.',
+  review: 'Ready for your decision.',
+  waiting_for_customer: 'Waiting for the customer’s answer.',
+  waiting_for_merchant_approval: 'Waiting for the merchant’s approver.',
+  waiting_for_execution: 'Accepted. Waiting for the merchant to send the case.',
+  execution_unresolved: 'An earlier write was interrupted.',
+  ready_to_complete: 'The case arrived. Ready to complete.',
   closed: 'This claim is closed. It is read only.',
 };
 
@@ -65,10 +54,6 @@ export function resolutionText(resolution: ClaimParameters['resolution']) {
     : `Partial refund of ${amount}`;
 }
 
-export function termsSummary(current: ClaimParameters) {
-  return `${resolutionText(current.resolution)} · order ${current.claim.orderReference}`;
-}
-
 export function when(iso: string) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
@@ -91,7 +76,7 @@ export function isSignedOut(error: unknown) {
 // Plain sentence per kind of error. Staff also get the code and request reference in brackets.
 export function failureText(error: unknown) {
   if (isSignedOut(error))
-    return 'You are not signed in to the courier site. Sign in on the home page, then reload this page.';
+    return 'You are not signed in to the courier site. Reload this page to sign in.';
   let sentence = 'We could not reach the service. Nothing was changed. Try again.';
   if (error instanceof PordenError) {
     if (error.status === 404) sentence = 'We could not find this claim.';

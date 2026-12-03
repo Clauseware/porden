@@ -4,7 +4,7 @@
 main {
   max-width: 1160px;
   margin: auto;
-  padding: 0 32px;
+  padding: 0 32px 64px;
 }
 a {
   color: var(--lavender);
@@ -37,27 +37,17 @@ a:hover {
   letter-spacing: 0;
   color: var(--muted);
 }
-.badge {
-  display: inline-block;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  padding: 4px 10px;
-  font-size: 13px;
-  border-radius: 999px;
-  color: var(--lavender);
-  font-weight: 600;
-}
 .intro {
   max-width: 700px;
   padding: 64px 0 36px;
 }
-.eyebrow {
-  text-transform: uppercase;
-  font-size: 12px;
-  letter-spacing: 2px;
-  font-weight: 700;
-  color: var(--lavender);
-  margin: 0 0 12px;
+.topnav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-size: 14px;
+  text-align: right;
 }
 h1 {
   font-size: clamp(36px, 5vw, 58px);
@@ -81,32 +71,11 @@ p {
   color: var(--muted);
   max-width: 580px;
 }
-.workspace {
-  display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: 24px;
-  align-items: start;
-}
 .panel {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 28px;
-}
-.section-title {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  margin-bottom: 24px;
-}
-.step {
-  font:
-    12px ui-monospace,
-    monospace;
-  color: var(--lavender);
-  border: 1px solid var(--border);
-  padding: 4px 6px;
-  border-radius: 4px;
 }
 label {
   display: block;
@@ -299,19 +268,13 @@ fieldset:disabled {
 }
 @media (max-width: 720px) {
   main {
-    padding: 0 18px;
+    padding: 0 18px 48px;
   }
   .topbar {
     padding: 18px 0;
   }
-  .topbar > .badge {
-    display: none;
-  }
   .intro {
     padding: 42px 0 24px;
-  }
-  .workspace {
-    grid-template-columns: 1fr;
   }
   .panel {
     padding: 22px;

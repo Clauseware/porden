@@ -55,7 +55,6 @@ rounded:
   sm: "4px"
   md: "8px"
   lg: "12px"
-  pill: "999px"
 spacing:
   xs: "8px"
   sm: "12px"
@@ -90,11 +89,6 @@ components:
     backgroundColor: "{colors.charcoal}"
     rounded: "{rounded.lg}"
     padding: "28px"
-  badge:
-    backgroundColor: "{colors.charcoal}"
-    textColor: "{colors.oxide-lavender}"
-    rounded: "{rounded.pill}"
-    padding: "4px 10px"
   notice:
     backgroundColor: "{colors.charcoal-raised}"
     textColor: "{colors.off-white}"
@@ -131,13 +125,13 @@ Brand lives in precise details: the lavender symbol beside the wordmark, lavende
 One cool lavender accent on a neutral near-black ramp.
 
 ### Primary
-- **Oxide Lavender** (`oxide-lavender`): primary buttons, links, eyebrows, badges, timeline dots, focus rings, the logo symbol. Contrast 8.67:1 on near black, 7.69:1 on charcoal.
+- **Oxide Lavender** (`oxide-lavender`): primary buttons, links, timeline dots, focus rings, the logo symbol. Contrast 8.67:1 on near black, 7.69:1 on charcoal.
 - **Oxide Lavender Hover** (`oxide-lavender-hover`): hover state of lavender buttons and links.
 - **On Lavender** (`on-lavender`): text and icons placed on lavender fills (8.67:1).
 
 ### Neutral
 - **Near Black** (`near-black`): page background and input fill.
-- **Charcoal** (`charcoal`): panels, cards, tables, badges.
+- **Charcoal** (`charcoal`): panels, cards, tables.
 - **Charcoal Raised** (`charcoal-raised`): notices and secondary-button hover.
 - **Off White** (`off-white`): headings and body text (17.93:1 on near black).
 - **Muted Ash** (`muted-ash`): hints, metadata, footers, secondary labels (6.93:1 on charcoal).
@@ -186,7 +180,7 @@ No shadows. Depth is tonal: near black page, charcoal panel, raised charcoal for
 
 ## Shapes
 
-Gently rounded. Controls (buttons, inputs) use 8px corners, panels and cards 12px, step chips 4px, badges are full pills. Borders are 1px; accents that mark state (notices, errors, evidence quotes) use a 3-4px left rule. The logo symbol is the only custom geometry.
+Gently rounded. Controls (buttons, inputs) use 8px corners, panels and cards 12px, step chips 4px. There are no pill shapes: state is written in plain words. Borders are 1px; accents that mark state (notices, errors, evidence quotes) use a 3-4px left rule. The logo symbol is the only custom geometry.
 
 ## Components
 
@@ -212,7 +206,7 @@ Gently rounded. Controls (buttons, inputs) use 8px corners, panels and cards 12p
 - **Disabled:** the whole fieldset drops to 70% opacity.
 
 ### Navigation
-- **Topbar:** lavender symbol, off-white lowercase **porden** wordmark (28px, 750), then a muted context label (`/ merchant`). A lavender pill badge names the organisation on the right; hidden below 720px.
+- **Topbar:** lavender symbol, off-white lowercase **porden** wordmark (28px, 750), then a muted context label (`/ merchant`). Page links sit on the right.
 - **Links:** lavender, underline offset 4px, hover to Oxide Lavender Hover.
 
 ### Notices
@@ -221,7 +215,7 @@ Gently rounded. Controls (buttons, inputs) use 8px corners, panels and cards 12p
 - **Neutral status** (for example, nothing to check yet): plain text in a persistent `role="status"` region, never styled as an error.
 
 ### Outcome Panel
-- **Accepted:** default panel with a "Receipt verified" badge, the receipt IDs and a lavender "Start a new case" button.
+- **Accepted:** default panel with a "Receipt verified" line, the receipt IDs and a lavender "Start a new case" button.
 - **Unknown / courier declined:** lavender border; the only action is "Check courier receipt". The form stays locked.
 - **Refused / cancelled:** Danger Coral border and heading; the form stays usable.
 - Focus moves to the outcome heading when the panel appears.

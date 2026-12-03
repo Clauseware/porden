@@ -6,10 +6,7 @@ import { createPordenClient, getErrorMessage } from '@porden/sdk/delivery';
 import { useEffect, useRef, useState } from 'react';
 import { createMerchantClaimsClient } from '../../../../claims-client';
 import { readVisitorModel } from '../../../../visitor-model';
-import { ALL_FIELDS, failureText, FIELD_LABEL } from '../copy';
-
-type Client = ReturnType<typeof createPordenClient>;
-type Review = Parameters<Parameters<Client['transfer']>[0]['confirm']>[0];
+import { ALL_FIELDS, failureText, FIELD_LABEL, type ClaimField } from '../copy';
 
 // The merchant server keeps what the customer consented to share until the case can't be sent.
 type Consent =
@@ -19,21 +16,32 @@ type Consent =
 
 type State =
   | { state: 'idle' }
+  | { state: 'sending'; step: number }
   | { state: 'working'; text: string }
-  | { state: 'review'; review: Review }
   | { state: 'result'; tone: 'ok' | 'info' | 'refused' | 'error'; title: string; text: string }
   | { state: 'unknown'; transferId: string; text: string };
 
-// The SDK transfer() has no timeout of its own. Its steps are: the assistant prepares the transfer
-// (about a minute with the free model), then two boxes the person must click (the runtime's
-// "Review the approved courier transfer" box and the "Open action site" box that opens the courier
-// window from a real click), then approval in the courier window. Each wait gets a limit here.
+export type SentCase = { receipt: VerifiedReceipt; approvedFields: readonly ClaimField[] };
+
+// What the SDK transfer() does after the consent click, in the order it happens. The second step
+// is the model call (about a minute with the free model). The third needs the person: the
+// "Open action site" box that opens the courier window from a real click, then approval in that
+// window.
+const STEPS = [
+  'Your consent is recorded, for these fields only',
+  'Your assistant asks the courier’s assistant how to file the case',
+  'You approve the write in the courier’s own window',
+  'This site checks the courier’s signed receipt',
+];
+const STEP_HINT = [
+  'Recording your consent…',
+  'This can take up to a minute with the current model. Keep this tab open.',
+  'Waiting for you. Open the courier window when this page asks, and approve the case there. If your browser blocks the window, allow pop-ups for this site.',
+  'Checking the receipt…',
+];
+// The SDK transfer() has no timeout of its own, so each wait gets a limit here.
 const PREPARE_LIMIT_MS = 120_000;
 const CONFIRM_LIMIT_MS = 150_000;
-const PREPARING_TEXT =
-  'Consent recorded. The assistant is preparing the transfer. This can take about a minute with the current model. Keep this tab open.';
-const CONFIRMING_TEXT =
-  'Waiting for you. A box called “Review the approved courier transfer” will appear on this page: confirm it. Then a second box asks you to open the courier window: open it and approve there. If your browser blocks the window, allow pop-ups for this site.';
 
 const draftKey = (handoffId: string, version: number) =>
   `porden-claim-transfer:${handoffId}:${version}`;
@@ -43,15 +51,15 @@ const draftKey = (handoffId: string, version: number) =>
 export function SendCase(props: {
   handoffId: string;
   version: number;
+  courierOrigin: string;
   executionReserved: boolean;
-  onReceipt: (receipt: VerifiedReceipt) => void;
+  onSent: (sent: SentCase) => void;
   onChanged: () => void;
 }) {
   const { handoffId, version } = props;
   const [saved, setSaved] = useState<Consent>({ state: 'loading' });
   const consent = saved.state === 'ready' ? saved.consent : null;
   const [state, setState] = useState<State>({ state: 'idle' });
-  const approval = useRef<((allowed: boolean) => void) | undefined>(undefined);
   const resultRef = useRef<HTMLHeadingElement>(null);
   const run = useRef(0);
   const timer = useRef<number | undefined>(undefined);
@@ -79,15 +87,18 @@ export function SendCase(props: {
   }, [handoffId]);
 
   useEffect(() => {
-    if (state.state === 'result' || state.state === 'unknown' || state.state === 'review')
-      resultRef.current?.focus();
+    if (state.state === 'result' || state.state === 'unknown') resultRef.current?.focus();
   }, [state]);
 
-  const busy = state.state === 'working' || state.state === 'review' || state.state === 'unknown';
+  const busy = state.state === 'sending' || state.state === 'working' || state.state === 'unknown';
+  const shared = consent
+    ? ALL_FIELDS.filter((field) => consent.approvedFields.includes(field))
+    : [];
+  const withheld = ALL_FIELDS.filter((field) => !shared.includes(field));
 
-  function accepted(outcome: TransferOutcome) {
+  function accepted(outcome: TransferOutcome, approvedFields: readonly ClaimField[]) {
     if (outcome.status === 'accepted') {
-      props.onReceipt(outcome.receipt);
+      props.onSent({ receipt: outcome.receipt, approvedFields });
       setState({
         state: 'result',
         tone: 'ok',
@@ -107,7 +118,7 @@ export function SendCase(props: {
         state: 'result',
         tone: 'info',
         title: 'Cancelled',
-        text: 'You declined to send the case. Nothing was changed.',
+        text: 'The case was not sent. Nothing was changed.',
       });
     } else {
       setState({
@@ -159,23 +170,26 @@ export function SendCase(props: {
     });
   }
 
+  // The click on "Share and send" is the consent: it covers exactly the values shown above it.
   async function send() {
     if (!consent) return;
     const token = run.current + 1;
     run.current = token;
     draftId.current = undefined;
     const live = () => run.current === token;
-    setState({ state: 'working', text: 'Preparing to send the case…' });
-    // Progress from the SDK tells the person where the transfer is, instead of a bare "Working…".
+    setState({ state: 'sending', step: 0 });
     const onEvent = (event: PordenEvent) => {
       if (!live()) return;
       if (event.type === 'consent_approved' || event.type === 'delegating') {
-        setState({ state: 'working', text: PREPARING_TEXT });
+        setState({ state: 'sending', step: 1 });
         watch(token, PREPARE_LIMIT_MS, () => preparingTimedOut(token));
       } else if (event.type === 'submitted') {
-        setState({ state: 'working', text: CONFIRMING_TEXT });
+        setState({ state: 'sending', step: 2 });
         watch(token, CONFIRM_LIMIT_MS, () => confirmingTimedOut(token));
-      } else stopWatching();
+      } else {
+        stopWatching();
+        if (event.type === 'receipt_verified') setState({ state: 'sending', step: 3 });
+      }
     };
     try {
       const config = await createPordenClient().getConfig();
@@ -193,22 +207,33 @@ export function SendCase(props: {
       } catch {
         // Storage is blocked: the outcome can still be read from the claim itself.
       }
+      // The transfer goes ahead only if it carries exactly what this page showed, to the courier
+      // this page named. Anything else is declined before consent is recorded.
+      let matches = true;
       const outcome = await client.transfer({
         transferId: draft.id,
         approvedFields: consent.approvedFields,
-        confirm: (requested) =>
-          new Promise<boolean>((resolve) => {
-            if (!live()) {
-              resolve(false);
-              return;
-            }
-            approval.current = resolve;
-            setState({ state: 'review', review: requested });
-          }),
+        confirm: (requested) => {
+          matches =
+            requested.recipientOrigin === props.courierOrigin &&
+            ALL_FIELDS.every(
+              (field) =>
+                requested.data[field] ===
+                (shared.includes(field) ? consent.data[field] : undefined),
+            );
+          return Promise.resolve(live() && matches);
+        },
       });
       if (!live()) return;
       stopWatching();
-      accepted(outcome);
+      if (matches) accepted(outcome, consent.approvedFields);
+      else
+        setState({
+          state: 'result',
+          tone: 'error',
+          title: 'Not sent',
+          text: 'The details to send did not match what this page showed, so nothing was sent. Reload the claim and try again.',
+        });
     } catch (error) {
       if (!live()) return;
       stopWatching();
@@ -218,16 +243,7 @@ export function SendCase(props: {
         title: 'Not sent',
         text: `${getErrorMessage(error)} Your claim is unchanged.`,
       });
-    } finally {
-      approval.current = undefined;
     }
-  }
-
-  function decide(allowed: boolean) {
-    approval.current?.(allowed);
-    approval.current = undefined;
-    if (!allowed) setState({ state: 'working', text: 'Declining…' });
-    else setState({ state: 'working', text: 'Recording your consent…' });
   }
 
   async function checkReceipt(transferId: string) {
@@ -235,7 +251,7 @@ export function SendCase(props: {
     try {
       const draft = await createPordenClient().reconcile(transferId);
       if (draft.status === 'accepted' && draft.receipt) {
-        accepted({ status: 'accepted', transferId, receipt: draft.receipt });
+        accepted({ status: 'accepted', transferId, receipt: draft.receipt }, draft.approvedFields);
       } else {
         setState({
           state: 'unknown',
@@ -261,11 +277,12 @@ export function SendCase(props: {
   }
 
   return (
-    <div className="panel claims-card">
+    <div className="claims-step">
       <h2>Send case to courier</h2>
       <p>
-        The courier accepted version {version}. Consent applies to this version only. If the courier
-        changes the terms, that is a new version and needs new consent.
+        The courier accepted version {version}. Your consent covers this version only, and the
+        courier’s own site ({new URL(props.courierOrigin).host}) writes the case after you approve
+        it there.
       </p>
       {saved.state === 'loading' && <p role="status">Loading the details you agreed to share…</p>}
       {saved.state === 'error' && (
@@ -281,56 +298,42 @@ export function SendCase(props: {
       )}
       {consent && (
         <>
-          <p className="hint">
-            The merchant keeps the details you agreed to share only while you can still send this
-            case.
-          </p>
           <h3>Fields that will be shared</h3>
-          <ul className="decision-list">
-            {ALL_FIELDS.map((field) => {
-              const shared = consent.approvedFields.includes(field);
-              return (
-                <li key={field} data-allowed={shared}>
-                  <span>{FIELD_LABEL[field]}</span>
-                  <span className="stage-tag">{shared ? 'Shared' : 'Not shared'}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      )}
-
-      {state.state === 'review' && (
-        <div className="notice review-box" role="group" aria-labelledby="send-review-title">
-          <h3 id="send-review-title" ref={resultRef} tabIndex={-1}>
-            Confirm the details to share
-          </h3>
           <dl>
-            {Object.entries(state.review.data).map(([name, value]) => (
-              <div key={name}>
-                <dt>
-                  {name === 'damageDescription'
-                    ? FIELD_LABEL.damageDescription
-                    : name === 'deliveryAddress'
-                      ? FIELD_LABEL.deliveryAddress
-                      : FIELD_LABEL.orderReference}
-                </dt>
-                <dd>{String(value)}</dd>
+            {shared.map((field) => (
+              <div key={field}>
+                <dt>{FIELD_LABEL[field]}</dt>
+                <dd>{consent.data[field]}</dd>
               </div>
             ))}
           </dl>
-          <div className="actions">
-            <button type="button" onClick={() => decide(true)}>
-              Send case
-            </button>
-            <button type="button" className="secondary" onClick={() => decide(false)}>
-              Decline
-            </button>
-          </div>
-        </div>
+          {withheld.length > 0 && (
+            <p className="hint">
+              Not shared: {withheld.map((field) => FIELD_LABEL[field].toLowerCase()).join(', ')}.
+            </p>
+          )}
+        </>
+      )}
+
+      {state.state === 'sending' && (
+        <ol className="claims-rows claims-progress" aria-label="Sending the case">
+          {STEPS.map((label, index) => (
+            <li
+              key={label}
+              className={index > state.step ? 'later' : undefined}
+              aria-current={index === state.step ? 'step' : undefined}
+            >
+              <span>{label}</span>
+              <span className="end">
+                {index < state.step ? 'Done' : index === state.step ? 'Now' : ''}
+              </span>
+            </li>
+          ))}
+        </ol>
       )}
 
       <div aria-live="polite" className="claims-live">
+        {state.state === 'sending' && <p role="status">{STEP_HINT[state.step]}</p>}
         {state.state === 'working' && <p role="status">{state.text}</p>}
         {state.state === 'result' && (
           <div className={`notice claims-result ${state.tone}`}>
@@ -369,9 +372,9 @@ export function SendCase(props: {
           Check courier receipt
         </button>
       )}
-      {!props.executionReserved && (
+      {!props.executionReserved && state.state !== 'sending' && (
         <button type="button" disabled={busy || !consent} onClick={() => void send()}>
-          {state.state === 'working' ? 'Working…' : 'Send case to courier'}
+          {state.state === 'working' ? 'Working…' : 'Share and send'}
         </button>
       )}
     </div>

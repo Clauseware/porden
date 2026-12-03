@@ -2,43 +2,78 @@
 
 import type { ClaimInbox, ClaimStage } from '@porden/contracts/delivery-claims';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createCourierClaimsClient } from '../../../claims-client';
-import { failureText, isSignedOut, STAGE_LABEL, STAGES, termsSummary, when } from './copy';
+import ClaimsSignIn from '../../../claims-sign-in';
+import { failureText, isSignedOut, resolutionText, STAGE_LABEL, when } from './copy';
 
 const LIMIT = 50;
+const REFRESH_MS = 5_000;
+
+const GROUPS: readonly { title: string; stages: readonly ClaimStage[] }[] = [
+  { title: 'Needs you', stages: ['review', 'execution_unresolved', 'ready_to_complete'] },
+  {
+    title: 'Waiting on the merchant',
+    stages: ['waiting_for_customer', 'waiting_for_merchant_approval', 'waiting_for_execution'],
+  },
+  { title: 'Closed', stages: ['closed'] },
+];
 
 type View =
   | { state: 'loading' }
-  | { state: 'error'; message: string; signedOut: boolean }
+  | { state: 'signed_out' }
+  | { state: 'error'; message: string }
   | { state: 'ready'; inbox: ClaimInbox };
 
 export default function Inbox() {
   const [client] = useState(() => createCourierClaimsClient());
   const [page, setPage] = useState(1);
-  const [stage, setStage] = useState<ClaimStage>('review');
   const [view, setView] = useState<View>({ state: 'loading' });
-  const headingRef = useRef<HTMLHeadingElement>(null);
-
   const [tick, setTick] = useState(0);
+  const [refresh, setRefresh] = useState(0);
+  const [stale, setStale] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     let active = true;
     const run = async () => {
       try {
         const inbox = await client.inbox({ page, limit: LIMIT });
-        if (active) setView({ state: 'ready', inbox });
+        if (!active) return;
+        setStale(false);
+        setView({ state: 'ready', inbox });
       } catch (error) {
-        if (active)
-          setView({ state: 'error', message: failureText(error), signedOut: isSignedOut(error) });
+        if (!active) return;
+        // A background refresh that fails keeps the last list on screen and says it is out of date.
+        setStale(true);
+        setView((previous) => {
+          if (previous.state === 'ready') return previous;
+          return isSignedOut(error)
+            ? { state: 'signed_out' }
+            : { state: 'error', message: failureText(error) };
+        });
       }
     };
     void run();
     return () => {
       active = false;
     };
-  }, [client, page, tick]);
+  }, [client, page, tick, refresh]);
 
+  // New claims arrive from the merchant, so the list keeps itself current.
+  const ready = view.state === 'ready';
+  useEffect(() => {
+    if (!ready) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') setRefresh((value) => value + 1);
+    }, REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [ready]);
+
+  function reload() {
+    setView({ state: 'loading' });
+    setTick((value) => value + 1);
+  }
   function go(target: number) {
     setView({ state: 'loading' });
     setPage(target);
@@ -49,114 +84,73 @@ export default function Inbox() {
     if (view.state !== 'loading') headingRef.current?.focus();
   }, [view.state, page]);
 
-  const counts = useMemo(() => {
-    const result: Record<ClaimStage, number> = {
-      review: 0,
-      waiting_for_customer: 0,
-      waiting_for_merchant_approval: 0,
-      waiting_for_execution: 0,
-      execution_unresolved: 0,
-      ready_to_complete: 0,
-      closed: 0,
-    };
-    if (view.state === 'ready') for (const item of view.inbox.items) result[item.stage] += 1;
-    return result;
-  }, [view]);
-
-  const rows =
-    view.state === 'ready' ? view.inbox.items.filter((item) => item.stage === stage) : [];
   const inbox = view.state === 'ready' ? view.inbox : undefined;
   const hasNext = inbox ? inbox.page * inbox.limit < inbox.totalReceived : false;
 
   return (
-    <section className="claims-app">
-      <nav className="claims-side" aria-label="Claim stages">
-        <p className="claims-side-title">Stage</p>
-        <ul>
-          {STAGES.map((item) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                className="stage-button"
-                aria-pressed={stage === item.id}
-                onClick={() => setStage(item.id)}
-              >
-                <span>{item.label}</span>
-                {view.state === 'ready' && <span className="count">{counts[item.id]}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="hint">
-          Counts are for the claims on this page of the inbox. They come from the server’s answer.
-        </p>
-      </nav>
+    <section className="claims-page" aria-busy={view.state === 'loading'}>
+      <h1 ref={headingRef} tabIndex={-1}>
+        Claims inbox
+      </h1>
 
-      <div className="claims-main" aria-live="polite" aria-busy={view.state === 'loading'}>
-        <h1 ref={headingRef} tabIndex={-1}>
-          Claims: {STAGE_LABEL[stage]}
-        </h1>
-        <p className="hint">Received claims in the selected stage.</p>
+      {view.state === 'loading' && <p role="status">Loading claims…</p>}
+      {view.state === 'signed_out' && (
+        <>
+          <p>Sign in with the courier demo account to see received claims.</p>
+          <ClaimsSignIn site="courier" onSignedIn={reload} />
+        </>
+      )}
+      {view.state === 'error' && (
+        <>
+          <p className="notice danger" role="alert">
+            {view.message}
+          </p>
+          <button type="button" className="secondary" onClick={reload}>
+            Try again
+          </button>
+        </>
+      )}
 
-        {view.state === 'loading' && <p role="status">Loading claims…</p>}
+      {inbox && (
+        <>
+          {stale && (
+            <p className="hint" role="status">
+              This list could not refresh just now. It will try again.
+            </p>
+          )}
+          {inbox.items.length === 0 && (
+            <p>No claims yet. A claim appears here when the merchant files one.</p>
+          )}
+          {GROUPS.map((group) => {
+            const rows = inbox.items.filter((item) => group.stages.includes(item.stage));
+            if (rows.length === 0) return null;
+            return (
+              <section className="claims-section" key={group.title}>
+                <h2>{group.title}</h2>
+                <ul className="claims-rows">
+                  {rows.map((item) => (
+                    <li key={item.handoff.id}>
+                      <Link href={`/claims/${encodeURIComponent(item.handoff.id)}`}>
+                        <span>
+                          <strong>{item.current.claim.orderReference}</strong>
+                          <span className="hint">{resolutionText(item.current.resolution)}</span>
+                        </span>
+                        <span className="end">
+                          {STAGE_LABEL[item.stage]}
+                          <span className="hint">Updated {when(item.handoff.updatedAt)}</span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
 
-        {view.state === 'error' && (
-          <div className="notice danger" role="alert">
-            <p>{view.message}</p>
-            {view.signedOut && (
-              <p>
-                <Link href="/">Go to the courier sign-in</Link>
-              </p>
-            )}
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => {
-                setView({ state: 'loading' });
-                setTick(tick + 1);
-              }}
-            >
-              Try again
-            </button>
-          </div>
-        )}
-
-        {view.state === 'ready' && (
-          <>
-            {rows.length === 0 ? (
-              <p className="claims-empty">No claims in this stage.</p>
-            ) : (
-              <ul className="claims-list">
-                {rows.map((item) => (
-                  <li key={item.handoff.id}>
-                    <Link
-                      className="claim-row"
-                      href={`/claims/${encodeURIComponent(item.handoff.id)}`}
-                    >
-                      <span className="claim-main">
-                        <strong>{item.current.claim.orderReference}</strong>
-                        <span>{termsSummary(item.current)}</span>
-                        {item.openClarifications > 0 && (
-                          <span className="hint">
-                            {item.openClarifications} open question
-                            {item.openClarifications === 1 ? '' : 's'} for the customer
-                          </span>
-                        )}
-                      </span>
-                      <span className="claim-side">
-                        <span className="stage-tag">{STAGE_LABEL[item.stage]}</span>
-                        <span className="hint">Updated {when(item.handoff.updatedAt)}</span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            <div className="claims-pager">
+          {(page > 1 || hasNext) && (
+            <div className="claims-head">
               <p className="hint">
-                Page {inbox?.page}. Read {inbox?.scanned} of {inbox?.totalReceived} received
-                handoffs.
+                Page {inbox.page}. Read {inbox.scanned} of {inbox.totalReceived} received handoffs.
               </p>
               <div className="actions">
                 <button
@@ -177,9 +171,9 @@ export default function Inbox() {
                 </button>
               </div>
             </div>
-          </>
-        )}
-      </div>
+          )}
+        </>
+      )}
     </section>
   );
 }

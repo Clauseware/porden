@@ -219,14 +219,14 @@ async function transfer(s: Session, handoffId: string, version: number, popup: '
     [handoffId, version, origins.courier] as const,
   );
   if (popup === 'none') return running;
-  const reviewed = await Promise.race([
-    s.merchant.getByRole('heading', { name: 'Review the approved courier transfer', exact: true }).waitFor({ timeout: 20_000 }).then(() => true),
+  const open = s.merchant.getByRole('button', { name: 'Open action site', exact: true });
+  const ready = await Promise.race([
+    open.waitFor({ timeout: 20_000 }).then(() => true),
     running.then(() => false),
   ]);
-  if (!reviewed) return running;
-  await s.merchant.getByRole('button', { name: 'Confirm actions', exact: true }).click();
+  if (!ready) return running;
   const opened = s.merchant.waitForEvent('popup');
-  await s.merchant.getByRole('button', { name: 'Open action site', exact: true }).click();
+  await open.click();
   const bridge = await opened;
   await bridge.getByRole('button', { name: 'Confirm actions', exact: true }).click();
   return running;
@@ -536,11 +536,9 @@ try {
     await other.getByRole('heading', { name: 'Send case to courier', exact: true }).waitFor();
     await other.getByRole('heading', { name: 'Fields that will be shared', exact: true }).waitFor();
     assert.equal(await other.evaluate(() => sessionStorage.length), 0);
-    await other.getByRole('button', { name: 'Send case to courier', exact: true }).click();
-    await other.getByRole('button', { name: 'Send case', exact: true }).click({ timeout: 30_000 });
-    await other.getByRole('button', { name: 'Confirm actions', exact: true }).click({ timeout: 30_000 });
+    await other.getByRole('button', { name: 'Share and send', exact: true }).click();
     const opened = other.waitForEvent('popup');
-    await other.getByRole('button', { name: 'Open action site', exact: true }).click();
+    await other.getByRole('button', { name: 'Open action site', exact: true }).click({ timeout: 30_000 });
     const bridge = await opened;
     await bridge.getByRole('button', { name: 'Confirm actions', exact: true }).click();
     // After a successful send the claim reloads and its status line says so.

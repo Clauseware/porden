@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { createPordenClient, getErrorMessage } from '@porden/sdk/delivery';
 import type { ReceivedCase } from '@porden/contracts';
+import { Workspace, Zone } from '../../workspace';
 export default function SignIn({ receiptId }: { receiptId?: string }) {
   const [status, setStatus] = useState('');
   const [client] = useState(() => createPordenClient());
@@ -25,12 +26,8 @@ export default function SignIn({ receiptId }: { receiptId?: string }) {
     }
   }
   return (
-    <div className="workspace">
-      <section className="panel">
-        <div className="section-title">
-          <span className="step">01</span>
-          <h2>Courier account</h2>
-        </div>
+    <Workspace>
+      <Zone step="01" title="Courier account">
         <form onSubmit={submit}>
           <label htmlFor="password">Courier demo password</label>
           <input
@@ -52,15 +49,17 @@ export default function SignIn({ receiptId }: { receiptId?: string }) {
             review the exact case details.
           </p>
         )}
-      </section>
-      <section className="panel">
-        <div className="section-title">
-          <span className="step">02</span>
-          <h2>{receipt ? 'Courier-owned case record' : 'Your approval stays here'}</h2>
-        </div>
+      </Zone>
+      <Zone
+        side
+        step="02"
+        title={receipt ? 'Courier-owned case record' : 'Your approval stays here'}
+      >
         {receipt ? (
           <>
-            <p className="badge">Case accepted</p>
+            <p>
+              <strong>Case accepted</strong>
+            </p>
             <p>This record is stored by the courier. It confirms acceptance, not resolution.</p>
             <dl>
               <div>
@@ -108,7 +107,7 @@ export default function SignIn({ receiptId }: { receiptId?: string }) {
             {receiptId && <p className="hint">Sign in to view your receipt.</p>}
           </>
         )}
-      </section>
-    </div>
+      </Zone>
+    </Workspace>
   );
 }

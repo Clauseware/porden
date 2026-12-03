@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { proposeClaimAction, submitClaimProposal, type ClaimTask } from '../../../../claims-agent';
 import { createCourierClaimsClient } from '../../../../claims-client';
+import ClaimsSignIn from '../../../../claims-sign-in';
 import ModelAccess from '../../../../model-access';
 import { loadAgent } from '../agent';
 import {
@@ -19,9 +20,7 @@ import {
   isSignedOut,
   refusalText,
   resolutionText,
-  STAGE_LABEL,
   STAGE_NOTE,
-  termsSummary,
   when,
 } from '../copy';
 
@@ -33,9 +32,10 @@ type Evaluation =
 
 type Load =
   | { state: 'loading' }
-  | { state: 'error'; message: string; signedOut: boolean }
+  | { state: 'signed_out' }
+  | { state: 'error'; message: string }
   | { state: 'missing' }
-  | { state: 'ready'; item: Item; evaluation: Evaluation };
+  | { state: 'ready'; item: Item; evaluation: Evaluation; merchantOrigin: string };
 
 // What the last action did. `unknown` keeps every write disabled until the outcome is read back.
 type Action =
@@ -45,7 +45,13 @@ type Action =
   | { state: 'unknown'; operationId?: string; checking: boolean; text: string };
 
 const PAGE_LIMIT = 50;
-const SIDE_STAGES: readonly ClaimStage[] = ['review', 'waiting_for_customer', 'ready_to_complete'];
+const REFRESH_MS = 5_000;
+// While the next move belongs to the merchant, the page keeps itself current.
+const WAITING: readonly ClaimStage[] = [
+  'waiting_for_customer',
+  'waiting_for_merchant_approval',
+  'waiting_for_execution',
+];
 const DECISION_ORDER: readonly AllowedDecision['decision'][] = [
   'accept',
   'clarify',
@@ -59,10 +65,11 @@ export default function Review({ handoffId }: { handoffId: string }) {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [action, setAction] = useState<Action>({ state: 'idle' });
   const [note, setNote] = useState('');
+  const [tick, setTick] = useState(0);
+  const [refresh, setRefresh] = useState(0);
+  const [stale, setStale] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const resultRef = useRef<HTMLHeadingElement>(null);
-
-  const [tick, setTick] = useState(0);
 
   // The courier API has no single-claim read, so the claim is found in the inbox and then
   // evaluated for the current version.
@@ -87,17 +94,27 @@ export default function Review({ handoffId }: { handoffId: string }) {
             .then((value): Evaluation => ({ state: 'ready', value }))
             .catch((): Evaluation => ({ state: 'error' }));
         }
-        if (active) setLoad({ state: 'ready', item: found, evaluation });
+        const merchantOrigin = await client.peerOrigin();
+        if (!active) return;
+        setStale(false);
+        setLoad({ state: 'ready', item: found, evaluation, merchantOrigin });
       } catch (error) {
-        if (active)
-          setLoad({ state: 'error', message: failureText(error), signedOut: isSignedOut(error) });
+        if (!active) return;
+        // A background refresh that fails keeps the last claim on screen and says it is out of date.
+        setStale(true);
+        setLoad((previous) => {
+          if (previous.state === 'ready') return previous;
+          return isSignedOut(error)
+            ? { state: 'signed_out' }
+            : { state: 'error', message: failureText(error) };
+        });
       }
     };
     void run();
     return () => {
       active = false;
     };
-  }, [client, handoffId, tick]);
+  }, [client, handoffId, tick, refresh]);
 
   function reload() {
     setLoad({ state: 'loading' });
@@ -107,6 +124,18 @@ export default function Review({ handoffId }: { handoffId: string }) {
   useEffect(() => {
     if (load.state !== 'loading') titleRef.current?.focus();
   }, [load.state]);
+
+  // A success message describes the claim as it was then. It goes when the other side moves the claim.
+  const loadedStage = load.state === 'ready' ? load.item.stage : undefined;
+  const seenStage = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const moved = seenStage.current !== undefined && loadedStage !== undefined;
+    seenStage.current = loadedStage;
+    if (moved)
+      setAction((current) =>
+        current.state === 'result' && current.tone === 'ok' ? { state: 'idle' } : current,
+      );
+  }, [loadedStage]);
 
   // A new result takes focus, so a screen reader reads it.
   useEffect(() => {
@@ -254,9 +283,18 @@ export default function Review({ handoffId }: { handoffId: string }) {
     }
   }
 
+  const waiting = load.state === 'ready' && WAITING.includes(load.item.stage) && !busy;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') setRefresh((value) => value + 1);
+    }, REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [waiting]);
+
   if (load.state === 'loading') {
     return (
-      <section className="claims-detail" aria-live="polite" aria-busy="true">
+      <section className="claims-page" aria-live="polite" aria-busy="true">
         <h1 ref={titleRef} tabIndex={-1}>
           Claim review
         </h1>
@@ -265,302 +303,274 @@ export default function Review({ handoffId }: { handoffId: string }) {
     );
   }
 
-  if (load.state === 'error' || load.state === 'missing') {
+  if (load.state === 'signed_out') {
     return (
-      <section className="claims-detail" aria-live="polite">
+      <section className="claims-page">
         <h1 ref={titleRef} tabIndex={-1}>
-          {load.state === 'missing' ? 'Claim not found' : 'The claim could not be loaded'}
+          Claim review
         </h1>
-        <div className="notice danger" role="alert">
-          <p>{load.state === 'missing' ? 'This claim is not in your inbox.' : load.message}</p>
-          {load.state === 'error' && load.signedOut && (
-            <p>
-              <Link href="/">Go to the courier sign-in</Link>
-            </p>
-          )}
-        </div>
-        <div className="actions">
-          <button type="button" className="secondary" onClick={() => reload()}>
-            Try again
-          </button>
-          <Link className="claims-back" href="/claims">
-            Back to the claims inbox
-          </Link>
-        </div>
+        <p>Sign in with the courier demo account to review this claim.</p>
+        <ClaimsSignIn site="courier" onSignedIn={reload} />
       </section>
     );
   }
 
-  const { item, evaluation } = load;
+  if (load.state === 'error' || load.state === 'missing') {
+    return (
+      <section className="claims-page" aria-live="polite">
+        <h1 ref={titleRef} tabIndex={-1}>
+          {load.state === 'missing' ? 'Claim not found' : 'The claim could not be loaded'}
+        </h1>
+        <p className="notice danger" role="alert">
+          {load.state === 'missing' ? 'This claim is not in your inbox.' : load.message}
+        </p>
+        <div className="actions">
+          <button type="button" className="secondary" onClick={reload}>
+            Try again
+          </button>
+        </div>
+        <p>
+          <Link href="/claims">Back to the claims inbox</Link>
+        </p>
+      </section>
+    );
+  }
+
+  const { item, evaluation, merchantOrigin } = load;
   const { handoff, stage } = item;
   const version = handoff.currentVersion;
+  const decisions = evaluation.state === 'ready' ? decisionRows(evaluation.value) : [];
+  const unavailable = decisions.filter((row) => !row.allowed);
 
   return (
-    <section className="claims-app">
-      <nav className="claims-side" aria-label="Claim stage">
-        <p className="claims-side-title">Stage</p>
-        <ul>
-          {SIDE_STAGES.map((id) => (
-            <li key={id}>
-              <span
-                className="stage-button static"
-                aria-current={stage === id ? 'step' : undefined}
-              >
-                {STAGE_LABEL[id]}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p className="claims-side-title">Now</p>
-        <p>
-          <span className="stage-tag">{STAGE_LABEL[stage]}</span>
+    <section className="claims-page">
+      <h1 ref={titleRef} tabIndex={-1}>
+        Claim review: {item.current.claim.orderReference}
+      </h1>
+      <p className="claims-status">{STAGE_NOTE[stage]}</p>
+      <p className="hint">
+        {resolutionText(item.current.resolution)} · from {handoff.senderName} · version {version} ·
+        updated {when(handoff.updatedAt)}
+      </p>
+      {stale && waiting && (
+        <p className="hint" role="status">
+          This page could not refresh just now. It will try again.
         </p>
-        <Link className="claims-back" href="/claims">
-          Back to the claims inbox
-        </Link>
-      </nav>
+      )}
 
-      <div className="claims-main">
-        <h1 ref={titleRef} tabIndex={-1}>
-          Claim review: {item.current.claim.orderReference}
-        </h1>
-        <p className="hint">
-          {STAGE_LABEL[stage]} · version {version} · updated {when(handoff.updatedAt)}
-        </p>
-        <p>{termsSummary(item.current)}</p>
-        <p className="hint">{STAGE_NOTE[stage]}</p>
-
-        <div className="claims-cols">
-          <div className="claims-col">
-            <div className="panel claims-card">
-              <h2>Evaluation</h2>
-              {evaluation.state === 'ready' ? (
-                <>
-                  <ul className="plain-list">
-                    {evaluation.value.findings.map((finding) => (
-                      <li key={finding}>{FINDING_TEXT[finding]}</li>
-                    ))}
-                  </ul>
-                  <h3>Decisions</h3>
-                  <ul className="decision-list">
-                    {decisionRows(evaluation.value).map((row) => (
-                      <li key={row.id} data-allowed={row.allowed}>
-                        <span>{row.label}</span>
-                        <span className="stage-tag">
-                          {row.allowed ? 'Allowed' : 'Not available'}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              ) : evaluation.state === 'error' ? (
-                <p className="notice danger" role="alert">
-                  The evaluation could not be loaded. You cannot send a decision until it loads.
-                  Reload the claim.
-                </p>
-              ) : (
+      {stage === 'review' && (
+        <div className="claims-step">
+          <h2>Decide this claim</h2>
+          {evaluation.state === 'error' && (
+            <p className="notice danger" role="alert">
+              The evaluation could not be loaded, so no decision can be sent. Reload the page.
+            </p>
+          )}
+          {evaluation.state === 'ready' && (
+            <>
+              {evaluation.value.findings.map((finding) => (
+                <p key={finding}>{FINDING_TEXT[finding]}</p>
+              ))}
+              <h3>The policy allows</h3>
+              <ul className="claims-plain">
+                {decisions
+                  .filter((row) => row.allowed)
+                  .map((row) => (
+                    <li key={row.id}>{row.label}</li>
+                  ))}
+              </ul>
+              {unavailable.length > 0 && (
                 <p className="hint">
-                  The evaluation applies at the review stage. This claim is at “{STAGE_LABEL[stage]}
-                  ”.
+                  Not available: {unavailable.map((row) => row.label.toLowerCase()).join(', ')}.
                 </p>
               )}
-            </div>
-
-            <div className="panel claims-card">
-              <h2>Next step</h2>
-              <StageActions
-                stage={stage}
-                busy={busy}
-                working={action.state === 'working'}
-                evaluationReady={evaluation.state === 'ready'}
-                note={note}
-                onNote={setNote}
-                onRun={() => {
-                  if (stage === 'review' && evaluation.state === 'ready') {
-                    const { findings, allowed, parameters, policyId } = evaluation.value;
-                    void runAgent({
-                      task: 'review_claim',
-                      handoffId,
-                      version,
-                      status: handoff.status,
-                      evaluation: { findings, allowed, parameters, policyId },
-                      ...(note.trim() ? { staffNote: note.trim() } : {}),
-                    });
-                  } else if (stage === 'ready_to_complete') {
-                    void runAgent({ task: 'complete_claim', handoffId, version });
-                  }
-                }}
-                onRecover={() => void recover()}
+              <label htmlFor="staff-note">Staff note (optional)</label>
+              <textarea
+                id="staff-note"
+                rows={2}
+                maxLength={2000}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+                aria-describedby="staff-note-hint"
               />
-              <button type="button" className="secondary" disabled={busy} onClick={() => reload()}>
-                Reload claim
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  const { findings, allowed, parameters, policyId } = evaluation.value;
+                  void runAgent({
+                    task: 'review_claim',
+                    handoffId,
+                    version,
+                    status: handoff.status,
+                    evaluation: { findings, allowed, parameters, policyId },
+                    ...(note.trim() ? { staffNote: note.trim() } : {}),
+                  });
+                }}
+              >
+                {action.state === 'working' ? 'Working…' : 'Run the claims agent'}
               </button>
-            </div>
-
-            <div aria-live="polite" className="claims-live">
-              {action.state === 'working' && <p role="status">{action.text}</p>}
-              {action.state === 'result' && (
-                <div className={`notice claims-result ${action.tone}`}>
-                  <h2 ref={resultRef} tabIndex={-1}>
-                    {action.title}
-                  </h2>
-                  <p>{action.text}</p>
-                </div>
-              )}
-              {action.state === 'unknown' && (
-                <div className="notice claims-result info">
-                  <h2 ref={resultRef} tabIndex={-1}>
-                    Checking
-                  </h2>
-                  <p>{action.text}</p>
-                  {action.operationId && !action.checking && (
-                    <button
-                      type="button"
-                      className="secondary"
-                      onClick={() => void checkOperation(action.operationId ?? '')}
-                    >
-                      Check again
-                    </button>
-                  )}
-                  {!action.operationId && (
-                    <button
-                      type="button"
-                      className="secondary"
-                      onClick={() => {
-                        setAction({ state: 'idle' });
-                        reload();
-                      }}
-                    >
-                      Reload the claim
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="claims-col">
-            <div className="panel claims-card">
-              <h2>Timeline</h2>
-              <ol className="timeline">
-                <li>
-                  <strong>Claim received</strong>
-                  <span className="hint">
-                    From {handoff.senderName} · {when(handoff.createdAt)}
-                  </span>
-                </li>
-                {handoff.approvedVersion !== null && (
-                  <li>
-                    <strong>Version {handoff.approvedVersion} approved</strong>
-                  </li>
-                )}
-                {handoff.acceptedVersion !== null && (
-                  <li>
-                    <strong>Version {handoff.acceptedVersion} accepted by the courier</strong>
-                  </li>
-                )}
-                <li>
-                  <strong>Version {version} is the current terms</strong>
-                  <span className="hint">Last updated {when(handoff.updatedAt)}</span>
-                </li>
-              </ol>
-              <p className="hint">
-                This list comes from the claim’s current state. Receipts are not shown here, so
-                nothing is marked as verified.
+              <p className="hint" id="staff-note-hint">
+                The assistant proposes one decision. You review it before anything is sent.
               </p>
-            </div>
-
-            <ModelAccess />
-            <details className="panel claims-card claims-details">
-              <summary>Details</summary>
-              <dl>
-                <div>
-                  <dt>Claim ID</dt>
-                  <dd>
-                    <code>{handoff.id}</code>
-                  </dd>
-                </div>
-                <div>
-                  <dt>Status</dt>
-                  <dd>{handoff.status}</dd>
-                </div>
-                {evaluation.state === 'ready' && (
-                  <div>
-                    <dt>Policy</dt>
-                    <dd>
-                      <code>{evaluation.value.policyId}</code>
-                    </dd>
-                  </div>
-                )}
-              </dl>
-            </details>
-          </div>
+            </>
+          )}
         </div>
+      )}
+
+      {stage === 'execution_unresolved' && (
+        <div className="claims-step">
+          <h2>Recover the execution</h2>
+          <p>Recovery settles it from what the courier database committed.</p>
+          <button type="button" disabled={busy} onClick={() => void recover()}>
+            {action.state === 'working' ? 'Working…' : 'Recover execution'}
+          </button>
+        </div>
+      )}
+
+      {stage === 'ready_to_complete' && (
+        <div className="claims-step">
+          <h2>Complete the claim</h2>
+          <p>The assistant proposes completing the claim. You review it before anything is sent.</p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void runAgent({ task: 'complete_claim', handoffId, version })}
+          >
+            {action.state === 'working' ? 'Working…' : 'Complete claim'}
+          </button>
+        </div>
+      )}
+
+      {(stage === 'waiting_for_customer' || stage === 'waiting_for_execution') && (
+        <div className="claims-step">
+          <h2>Continue on the merchant site</h2>
+          <p>
+            {stage === 'waiting_for_customer'
+              ? 'The customer answers the question there.'
+              : 'The customer sends the case from there.'}{' '}
+            This page updates when they do.
+          </p>
+          <p>
+            <a
+              href={`${merchantOrigin}/claims/${encodeURIComponent(handoffId)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open this claim on the merchant site (new tab)
+            </a>
+          </p>
+        </div>
+      )}
+
+      {stage === 'waiting_for_merchant_approval' && (
+        <p>
+          The merchant’s approver decides the counter-offer in the Porden dashboard. This page
+          updates when they do.
+        </p>
+      )}
+
+      <div aria-live="polite" className="claims-live">
+        {action.state === 'working' && <p role="status">{action.text}</p>}
+        {action.state === 'result' && (
+          <div className={`notice claims-result ${action.tone}`}>
+            <h2 ref={resultRef} tabIndex={-1}>
+              {action.title}
+            </h2>
+            <p>{action.text}</p>
+          </div>
+        )}
+        {action.state === 'unknown' && (
+          <div className="notice claims-result info">
+            <h2 ref={resultRef} tabIndex={-1}>
+              Checking
+            </h2>
+            <p>{action.text}</p>
+            {action.operationId && !action.checking && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => void checkOperation(action.operationId ?? '')}
+              >
+                Check again
+              </button>
+            )}
+            {!action.operationId && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  setAction({ state: 'idle' });
+                  reload();
+                }}
+              >
+                Reload the claim
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="claims-more">
+        <ModelAccess />
+        <details>
+          <summary>Details</summary>
+          <dl>
+            <div>
+              <dt>Claim ID</dt>
+              <dd>
+                <code>{handoff.id}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Status</dt>
+              <dd>{handoff.status}</dd>
+            </div>
+            <div>
+              <dt>Received</dt>
+              <dd>
+                From {handoff.senderName} · {when(handoff.createdAt)}
+              </dd>
+            </div>
+            {handoff.approvedVersion !== null && (
+              <div>
+                <dt>Approved version</dt>
+                <dd>{handoff.approvedVersion}</dd>
+              </div>
+            )}
+            {handoff.acceptedVersion !== null && (
+              <div>
+                <dt>Accepted version</dt>
+                <dd>{handoff.acceptedVersion}</dd>
+              </div>
+            )}
+            {evaluation.state === 'ready' && (
+              <div>
+                <dt>Policy</dt>
+                <dd>
+                  <code>{evaluation.value.policyId}</code>
+                </dd>
+              </div>
+            )}
+          </dl>
+        </details>
       </div>
     </section>
   );
 }
 
 function decisionRows(evaluation: ClaimEvaluation) {
-  const allowed = new Map(evaluation.allowed.map((entry) => [entry.decision, entry]));
   return DECISION_ORDER.map((id) => {
-    const entry = allowed.get(id);
+    const entries = evaluation.allowed.filter((entry) => entry.decision === id);
+    const offers = entries.flatMap((entry) =>
+      entry.decision === 'counter' ? [resolutionText(entry.resolution)] : [],
+    );
     const extra =
-      entry?.decision === 'counter'
-        ? `: ${resolutionText(entry.resolution)}`
-        : entry?.decision === 'clarify'
+      offers.length > 0
+        ? `: ${offers.join(' or ')}`
+        : id === 'clarify' && entries.length > 0
           ? ': photo of the damage'
           : '';
-    return { id, allowed: entry !== undefined, label: `${DECISION_TEXT[id]}${extra}` };
+    return { id, allowed: entries.length > 0, label: `${DECISION_TEXT[id]}${extra}` };
   });
-}
-
-function StageActions(props: {
-  stage: ClaimStage;
-  busy: boolean;
-  working: boolean;
-  evaluationReady: boolean;
-  note: string;
-  onNote: (value: string) => void;
-  onRun: () => void;
-  onRecover: () => void;
-}) {
-  const { stage, busy } = props;
-  if (stage === 'review')
-    return (
-      <>
-        <label htmlFor="staff-note">Staff note (optional)</label>
-        <textarea
-          id="staff-note"
-          rows={3}
-          maxLength={2000}
-          value={props.note}
-          onChange={(event) => props.onNote(event.target.value)}
-        />
-        <p className="hint">
-          The assistant proposes one decision. You review it before anything is sent.
-        </p>
-        <button type="button" disabled={busy || !props.evaluationReady} onClick={props.onRun}>
-          {props.working ? 'Working…' : 'Run the claims agent'}
-        </button>
-      </>
-    );
-  if (stage === 'execution_unresolved')
-    return (
-      <button type="button" disabled={busy} onClick={props.onRecover}>
-        {props.working ? 'Working…' : 'Recover execution'}
-      </button>
-    );
-  if (stage === 'ready_to_complete')
-    return (
-      <>
-        <p className="hint">
-          The assistant proposes completing the claim. You review it before anything is sent.
-        </p>
-        <button type="button" disabled={busy} onClick={props.onRun}>
-          {props.working ? 'Working…' : 'Complete claim'}
-        </button>
-      </>
-    );
-  return <p>{STAGE_NOTE[stage]}</p>;
 }

@@ -1,26 +1,28 @@
 'use client';
 
-import { PublicConfig } from '@porden/contracts';
 import { ClaimView, type ClaimPolicy, type OrderFacts } from '@porden/contracts/delivery-claims';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { proposeClaimAction, submitClaimProposal, type ClaimTurn } from '../../../../claims-agent';
 import { createMerchantClaimsClient } from '../../../../claims-client';
+import ClaimsSignIn from '../../../../claims-sign-in';
 import ModelAccess from '../../../../model-access';
 import { loadAgent, type Agent } from '../agent';
 import { deriveClaim } from './claim-args';
-import { ALL_FIELDS, failureText, FIELD_LABEL, isSignedOut, moneyText, refusalText } from '../copy';
+import { type ClaimField, failureText, isSignedOut, moneyText, refusalText } from '../copy';
+import { SharedFields } from '../shared-fields';
 
 type Facts =
   | { state: 'loading' }
-  | { state: 'error'; message: string; signedOut: boolean }
+  | { state: 'signed_out' }
+  | { state: 'error'; message: string }
   | { state: 'ready'; order: OrderFacts; policy: ClaimPolicy };
 
 type Message = { role: 'customer' | 'assistant'; text: string };
 type Proposal = {
   turn: Extract<ClaimTurn, { kind: 'proposal' }>;
   agent: Agent;
-  approvedFields: readonly (typeof ALL_FIELDS)[number][];
+  approvedFields: readonly ClaimField[];
 };
 type Phase =
   | { state: 'idle' }
@@ -56,19 +58,15 @@ export default function FileClaim() {
     const run = async () => {
       try {
         const order = await client.order('DEMO-1042');
-        const config = PublicConfig.safeParse(
-          await fetch('/api/config').then((response) => response.json()),
-        );
-        if (!config.success) throw new Error('CONFIG_UNAVAILABLE');
-        const policy = await client.courierPolicy(config.data.recipientOrigin);
+        const policy = await client.courierPolicy(await client.peerOrigin());
         if (active) setFacts({ state: 'ready', order, policy });
       } catch (error) {
         if (active)
-          setFacts({
-            state: 'error',
-            message: failureText(error, 'We could not find your order.'),
-            signedOut: isSignedOut(error),
-          });
+          setFacts(
+            isSignedOut(error)
+              ? { state: 'signed_out' }
+              : { state: 'error', message: failureText(error, 'We could not find your order.') },
+          );
       }
     };
     void run();
@@ -226,7 +224,7 @@ export default function FileClaim() {
 
   if (facts.state === 'loading') {
     return (
-      <section className="claims-detail" aria-live="polite" aria-busy="true">
+      <section className="claims-page" aria-live="polite" aria-busy="true">
         <h1 ref={titleRef} tabIndex={-1}>
           File a claim
         </h1>
@@ -235,20 +233,33 @@ export default function FileClaim() {
     );
   }
 
-  if (facts.state === 'error') {
+  if (facts.state === 'signed_out') {
     return (
-      <section className="claims-detail" aria-live="polite">
+      <section className="claims-page">
         <h1 ref={titleRef} tabIndex={-1}>
           File a claim
         </h1>
-        <div className="notice danger" role="alert">
-          <p>{facts.message}</p>
-          {facts.signedOut && (
-            <p>
-              <Link href="/">Go to the merchant sign-in</Link>
-            </p>
-          )}
-        </div>
+        <p>Sign in with the merchant demo account to file a claim.</p>
+        <ClaimsSignIn
+          site="merchant"
+          onSignedIn={() => {
+            setFacts({ state: 'loading' });
+            setTick(tick + 1);
+          }}
+        />
+      </section>
+    );
+  }
+
+  if (facts.state === 'error') {
+    return (
+      <section className="claims-page" aria-live="polite">
+        <h1 ref={titleRef} tabIndex={-1}>
+          File a claim
+        </h1>
+        <p className="notice danger" role="alert">
+          {facts.message}
+        </p>
         <button
           type="button"
           className="secondary"
@@ -264,49 +275,30 @@ export default function FileClaim() {
   }
 
   const { order } = facts;
+  // The form steps aside while a draft is under review and once the claim is sent.
+  const drafting = phase.state !== 'proposed' && !(phase.state === 'result' && phase.claimId);
 
   return (
-    <section className="claims-app">
-      <nav className="claims-side" aria-label="Order">
-        <p className="claims-side-title">Order</p>
-        <dl className="claims-facts">
-          <div>
-            <dt>Reference</dt>
-            <dd>{order.orderReference}</dd>
-          </div>
-          <div>
-            <dt>Item</dt>
-            <dd>{order.description}</dd>
-          </div>
-          <div>
-            <dt>Parcel</dt>
-            <dd>{order.parcelClass}</dd>
-          </div>
-          <div>
-            <dt>Declared value</dt>
-            <dd>{moneyText(order.declaredValueMinor, order.currency)}</dd>
-          </div>
-        </dl>
-        <p className="hint">Read only. These facts come from the merchant’s order record.</p>
-      </nav>
+    <section className="claims-page">
+      <h1 ref={titleRef} tabIndex={-1}>
+        File a claim
+      </h1>
+      <p className="hint">
+        Order {order.orderReference} · {order.description} · {order.parcelClass} parcel · declared
+        value {moneyText(order.declaredValueMinor, order.currency)}
+      </p>
 
-      <div className="claims-main">
-        <h1 ref={titleRef} tabIndex={-1}>
-          File a claim
-        </h1>
-        <p className="hint">
-          The assistant prepares a claim. You review it before anything is sent.
-        </p>
-
-        <ol className="chat" aria-label="Conversation">
+      {messages.some((message) => message.role === 'assistant') && (
+        <ol className="claims-turns" aria-label="Conversation">
           {messages.map((message, index) => (
-            <li key={index} className={message.role}>
-              <strong>{message.role === 'customer' ? 'You' : 'Assistant'}</strong>
-              <span>{message.text}</span>
+            <li key={index}>
+              <strong>{message.role === 'customer' ? 'You' : 'Assistant'}:</strong> {message.text}
             </li>
           ))}
         </ol>
+      )}
 
+      {drafting && (
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -321,6 +313,7 @@ export default function FileClaim() {
             maxLength={2000}
             value={text}
             onChange={(event) => setText(event.target.value)}
+            aria-describedby="damage-hint"
           />
           <div className="actions">
             <button type="submit" disabled={!canSend}>
@@ -338,102 +331,89 @@ export default function FileClaim() {
               Use a sample request
             </button>
           </div>
-          <p className="hint">
-            The sample asks for a replacement, which the courier’s policy accepts. Asking for a
-            refund shows the courier’s question and counter-offer.
+          <p className="hint" id="damage-hint">
+            The assistant drafts the claim and you review it before anything is sent. The sample
+            asks for a replacement, which the courier’s policy accepts. Asking for a refund shows
+            the courier’s question and counter-offer.
           </p>
         </form>
+      )}
 
-        <div aria-live="polite" className="claims-live">
-          {phase.state === 'working' && <p role="status">{phase.text}</p>}
+      <div aria-live="polite" className="claims-live">
+        {phase.state === 'working' && <p role="status">{phase.text}</p>}
 
-          {phase.state === 'proposed' && (
-            <div className="panel claims-card">
-              <h2 ref={proposedRef} tabIndex={-1}>
-                Review before sending
-              </h2>
-              <p>The assistant prepared a claim. Nothing has been sent yet.</p>
-              {phase.proposal.turn.text && <p className="hint">{phase.proposal.turn.text}</p>}
-              <h3>Fields that will be shared with the courier</h3>
-              <ul className="decision-list">
-                {ALL_FIELDS.map((field) => {
-                  const shared = phase.proposal.approvedFields.includes(field);
-                  return (
-                    <li key={field} data-allowed={shared}>
-                      <span>{FIELD_LABEL[field]}</span>
-                      <span className="stage-tag">{shared ? 'Shared' : 'Not shared'}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-              <div className="actions">
-                <button type="button" onClick={() => void review(phase.proposal)}>
-                  Review and send
-                </button>
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => {
-                    setPhase({ state: 'idle' });
-                  }}
-                >
-                  Discard
-                </button>
-              </div>
+        {phase.state === 'proposed' && (
+          <div className="claims-step">
+            <h2 ref={proposedRef} tabIndex={-1}>
+              Review before sending
+            </h2>
+            <p>{phase.proposal.turn.text || 'The assistant drafted a claim.'}</p>
+            <SharedFields
+              heading="Fields that will be shared with the courier"
+              approved={phase.proposal.approvedFields}
+            />
+            <div className="actions">
+              <button type="button" onClick={() => void review(phase.proposal)}>
+                Review and send
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  setPhase({ state: 'idle' });
+                }}
+              >
+                Discard
+              </button>
             </div>
-          )}
+          </div>
+        )}
 
-          {phase.state === 'result' && (
-            <div className={`notice claims-result ${phase.tone}`}>
-              <h2 ref={resultRef} tabIndex={-1}>
-                {phase.title}
-              </h2>
-              <p>{phase.text}</p>
-              {phase.claimId && (
-                <>
-                  <p>
-                    <Link href={`/claims/${encodeURIComponent(phase.claimId)}`}>
-                      Open your claim
-                    </Link>
-                  </p>
-                  <p className="hint">
-                    You can find it again under <Link href="/claims">Your claims</Link>.
-                  </p>
-                </>
-              )}
-            </div>
-          )}
+        {phase.state === 'result' && (
+          <div className={`notice claims-result ${phase.tone}`}>
+            <h2 ref={resultRef} tabIndex={-1}>
+              {phase.title}
+            </h2>
+            <p>{phase.text}</p>
+            {phase.claimId && (
+              <p>
+                <Link href={`/claims/${encodeURIComponent(phase.claimId)}`}>Open your claim</Link>
+              </p>
+            )}
+          </div>
+        )}
 
-          {phase.state === 'unknown' && (
-            <div className="notice claims-result info">
-              <h2 ref={resultRef} tabIndex={-1}>
-                Checking
-              </h2>
-              <p>{phase.text}</p>
-              {phase.operationId && !phase.checking && (
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => void checkOperation(phase.operationId ?? '')}
-                >
-                  Check again
-                </button>
-              )}
-              {!phase.operationId && (
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => {
-                    setPhase({ state: 'idle' });
-                  }}
-                >
-                  Start over
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+        {phase.state === 'unknown' && (
+          <div className="notice claims-result info">
+            <h2 ref={resultRef} tabIndex={-1}>
+              Checking
+            </h2>
+            <p>{phase.text}</p>
+            {phase.operationId && !phase.checking && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => void checkOperation(phase.operationId ?? '')}
+              >
+                Check again
+              </button>
+            )}
+            {!phase.operationId && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  setPhase({ state: 'idle' });
+                }}
+              >
+                Start over
+              </button>
+            )}
+          </div>
+        )}
+      </div>
 
+      <div className="claims-more">
         <ModelAccess />
       </div>
     </section>

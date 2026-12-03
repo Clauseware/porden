@@ -115,13 +115,12 @@ async function begin(s) {
 }
 async function proposal(s) {
   await begin(s);await s.page.getByRole('button',{name:'Approve sharing',exact:true}).click();
-  await s.page.waitForFunction(()=>document.querySelector('dialog h2') || document.querySelector('.notice[role="alert"]'));
-  if (!await s.page.getByRole('heading',{name:'Review the approved courier transfer',exact:true}).count())
+  await s.page.waitForFunction(()=>document.querySelector('dialog button') || document.querySelector('.notice[role="alert"]'));
+  if (!await s.page.getByRole('button',{name:'Open action site',exact:true}).count())
     throw Error(await s.page.locator('.notice[role="alert"]').textContent());
 }
 async function popup(s) {
   await proposal(s);
-  await s.page.getByRole('button',{name:'Confirm actions',exact:true}).click();
   const opened=s.page.waitForEvent('popup');
   await s.page.getByRole('button',{name:'Open action site',exact:true}).click();
   const popup=await opened;await popup.getByRole('button',{name:'Confirm actions',exact:true}).waitFor();return popup;
@@ -210,8 +209,8 @@ try {
     await run('no inference or courier contact before customer consent',async()=>{
       const s=await prepare();try {const baseline=s.requests.length;await begin(s);assert.equal(s.modelRequests.length,0);assert.equal(s.requests.slice(baseline).filter(r=>r.url.startsWith(origins.courier)).length,0);await s.page.getByRole('button',{name:'Cancel transfer',exact:true}).click();await s.page.locator('[data-status="cancelled"]').waitFor();} finally {await s.context.close();}
     });
-    await run('merchant action review cancellation creates no case',async()=>{
-      const before=await count(),s=await prepare();try {await proposal(s);await s.page.getByRole('button',{name:'Cancel',exact:true}).click();await s.page.locator('[data-status="cancelled"]').waitFor();assert.equal(await count(),before);} finally {await s.context.close();}
+    await run('cancelling before the courier window opens is unknown and creates no case',async()=>{
+      const before=await count(),s=await prepare();try {await proposal(s);await s.page.getByRole('button',{name:'Cancel',exact:true}).click();await s.page.locator('[data-status="unknown"]').waitFor();assert.equal(await count(),before);} finally {await s.context.close();}
     });
     await run('courier refusal is unknown and creates no case',async()=>{
       const before=await count(),s=await prepare();try {const pop=await popup(s);await pop.getByRole('button',{name:'Cancel',exact:true}).click();await s.page.getByRole('heading',{name:'Courier approval declined',exact:true}).waitFor();assert.equal(await count(),before);await s.page.getByRole('button',{name:'Check courier receipt',exact:true}).click();await s.page.locator('[data-status="unknown"]').waitFor();assert.equal(await count(),before);} finally {await s.context.close();}
