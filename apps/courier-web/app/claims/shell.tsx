@@ -1,23 +1,22 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import PordenSymbol from '../../../logo';
-import './claims.css';
+import '../../../claims.css';
 
-// The courier top bar and footer, as on the other courier pages.
+// The courier top bar, as on the other courier pages.
 export function Shell({ crumb, children }: { crumb: string; children: ReactNode }) {
   return (
     <>
-      <header className="topbar">
+      <header className="topbar claims-topbar">
         <Link className="wordmark" href="/">
           <PordenSymbol />
           porden<span> / courier / {crumb}</span>
         </Link>
-        <span className="badge">Independent courier</span>
+        <nav className="claims-nav" aria-label="Claims">
+          <Link href="/claims">Claims inbox</Link>
+        </nav>
       </header>
       {children}
-      <footer>
-        porden · Context carried with permission. <span>Synthetic delivery demo</span>
-      </footer>
     </>
   );
 }

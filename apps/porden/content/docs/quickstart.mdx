@@ -1,0 +1,63 @@
+---
+title: Quickstart
+description: Create a client, send a handoff, and verify the receipt.
+---
+
+## Create a client
+
+```ts
+import { createHandoffClient } from '@porden/sdk';
+
+const porden = createHandoffClient({
+  baseUrl: 'https://porden.example/api/v1',
+  token: process.env.PORDEN_TOKEN,
+});
+```
+
+- `token` is a Porden API token. It is a secret, so use it on a server only.
+- In a browser, leave `token` out. The client then uses the signed-in session cookie and handles
+  the CSRF token for you.
+- `fetch` is optional. Pass your own to add tracing or to test.
+
+## Send a handoff
+
+```ts
+const { handoff, receipt } = await porden.createHandoff({
+  receiverOrganizationId: '0f4c1c1e-6c0b-4d0e-9a55-6f1f2f6f0a11',
+  terms: {
+    goal: 'Inspect the damaged parcel for order 1042',
+    constraints: ['Do not contact the customer'],
+    acceptanceCriteria: ['A written inspection report'],
+  },
+});
+
+console.log(handoff.id, handoff.status, handoff.currentVersion);
+```
+
+Input is checked before any request is sent. Invalid input throws a `PordenError` with the code
+`INVALID_INPUT`.
+
+## Verify the receipt
+
+```ts
+const claims = await porden.verifyReceipt(receipt.signedReceipt);
+console.log(claims.action, claims.version, claims.termsSha256);
+```
+
+`verifyReceipt` checks the signature against Porden's public keys. A receipt with even one changed
+character throws `SIGNATURE_INVALID`.
+
+## Receive a handoff
+
+The receiver uses the same client with its own token.
+
+```ts
+const { items } = await porden.listHandoffs({ direction: 'received', status: 'approved' });
+
+for (const item of items) {
+  await porden.acceptHandoff(item.id, { version: item.currentVersion });
+}
+```
+
+Every write names the version it acts on. If the handoff has moved to a newer version, the server
+answers `REQUEST_CONFLICT` and nothing changes.

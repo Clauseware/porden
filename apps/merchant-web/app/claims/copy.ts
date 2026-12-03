@@ -40,15 +40,13 @@ export function when(iso: string) {
 export const RECEIPT_NOTICE =
   'A receipt proves the issuer recorded this. It does not prove the claim was paid, resolved, or that the damage happened.';
 
-// One plain sentence for the claim's state. "Done. Signed receipt verified." needs a valid check.
+// One plain sentence for the claim's state. "Signed receipt verified" needs a valid check.
 export function statusLine(handoff: Handoff, receiptVerified: boolean) {
   const executed = (version: number | null) =>
     version !== null &&
     handoff.executions.some((item) => item.version === version && item.status === 'completed');
   if (handoff.status === 'completed')
-    return receiptVerified
-      ? 'Done. Signed receipt verified.'
-      : 'Done. The courier completed the claim. The receipt has not been checked on this page yet.';
+    return receiptVerified ? 'Done. Signed receipt verified.' : 'The courier completed the claim.';
   if (handoff.status === 'rejected') return 'The courier refused this claim.';
   if (handoff.status === 'cancelled') return 'This claim was cancelled.';
   if (handoff.status === 'failed') return 'This claim could not be completed.';
@@ -75,6 +73,8 @@ const ACTION_TEXT: Record<string, string> = {
   rejected: 'Courier refused the claim',
   cancelled: 'Claim cancelled',
   revision_proposed: 'Courier made a counter-offer',
+  revision_approved: 'Counter-offer approved',
+  revision_rejected: 'Counter-offer declined',
   clarification_requested: 'Courier asked a question',
   clarification_resolved: 'Question answered',
   execution_reserved: 'Sending the case started',
@@ -103,7 +103,7 @@ export function isSignedOut(error: unknown) {
 
 export function failureText(error: unknown, notFound = 'We could not find this claim.') {
   if (isSignedOut(error))
-    return 'You are not signed in to the merchant site. Sign in on the home page, then reload this page.';
+    return 'You are not signed in to the merchant site. Reload this page to sign in.';
   if (error instanceof PordenError) {
     if (error.status === 404) return notFound;
     if (error.status === 429) return 'Too many requests. Wait a moment and try again.';

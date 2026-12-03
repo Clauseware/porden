@@ -1,0 +1,39 @@
+---
+title: Signed receipts
+description: Every write returns a receipt signed by Porden. Check it before you rely on it.
+---
+
+Each write returns `{ handoff, receipt }`. The receipt records who did what, to which version, and
+when. `receipt.signedReceipt` is the signed form.
+
+## Verify
+
+```ts
+const claims = await porden.verifyReceipt(receipt.signedReceipt);
+```
+
+The client fetches Porden's public keys from `/.well-known/jwks.json` on the API's origin and
+checks the ES256 signature. It returns the claims only when the signature is valid. Anything else
+throws a `PordenError` with the code `SIGNATURE_INVALID`.
+
+## Claims
+
+| Field            | Meaning                                     |
+| ---------------- | ------------------------------------------- |
+| `receiptId`      | The id of this receipt.                     |
+| `handoffId`      | The handoff it belongs to.                  |
+| `workflowId`     | The workflow that groups related handoffs.  |
+| `action`         | The step that was recorded.                 |
+| `version`        | The version of the terms the step acted on. |
+| `termsSha256`    | A hash of those terms.                      |
+| `principalId`    | The account that acted.                     |
+| `organizationId` | That account's organization.                |
+| `principalKind`  | `human` or `integration`.                   |
+| `requestId`      | The id the write was sent under.            |
+| `occurredAt`     | When the server recorded it.                |
+
+## What a receipt proves
+
+A valid receipt proves that Porden recorded this step, by this account, for these exact terms. It
+does not depend on trusting the other organization, and it cannot be edited without breaking the
+signature.

@@ -163,7 +163,6 @@ export function Guarantees() {
         <div className="mx-auto grid w-full max-w-6xl grow items-center gap-10 px-4 pt-20 pb-6 sm:px-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)]">
           <div className="flex flex-col gap-8">
             <div className="flex flex-col gap-4">
-              <span className="text-sm text-muted-foreground">Guarantees</span>
               <h2 className="font-heading text-4xl leading-[1.02] font-medium tracking-[-0.045em] text-balance sm:text-5xl">
                 Built to fail safely, <span className="thread-text">not to look successful.</span>
               </h2>

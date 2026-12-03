@@ -14,7 +14,6 @@ export type Runtime = {
 };
 type RuntimeModule = {Engine: new (options: Record<string, unknown>) => Runtime};
 type BindingsModule = {actionBindings(component: unknown): Array<{action: string; arguments: unknown}>};
-type ReviewModule = {reviewActions(items: unknown, title: string): Promise<unknown>};
 export type ClientOptions = {
   senderApiBaseUrl?: string;
   runtimeAssetBaseUrl?: string;
@@ -129,7 +128,6 @@ export function createPordenClient(options: ClientOptions = {}) {
         const load = (file: string) => import(/* webpackIgnore: true */ /* @vite-ignore */ `${runtimeBase}/${file}`);
         const {Engine} = await load('engine.js') as RuntimeModule;
         const {actionBindings} = await load('actions.js') as BindingsModule;
-        const {reviewActions} = await load('action-transport.js') as ReviewModule;
         const courierUrl = `${draft.recipientOrigin}/courier`, approved: ActionArguments = approval.arguments;
         const visitor = options.visitorModel;
         const engine = new Engine(visitor
@@ -144,8 +142,9 @@ export function createPordenClient(options: ClientOptions = {}) {
         engine.onActionConfirm = async items => {
           if (items.length !== 1 || items[0].origin !== draft.recipientOrigin || items[0].action !== 'create_damage_case' ||
             items[0].effect !== 'write' || canonicalize(items[0].arguments) !== canonicalize(approved)) throw new PordenError('CONSENT_SCOPE_MISMATCH', 403);
-          // This is the official merchant dialog. The receiver popup separately asks for write approval.
-          return reviewActions(items, 'Review the approved courier transfer');
+          // The person already consented to exactly these arguments, so there is nothing further to review
+          // here. The receiver popup separately asks for write approval.
+          return true;
         };
         emit('delegating', id);
         const result = await engine.runTurn(JSON.stringify(approved));

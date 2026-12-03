@@ -13,7 +13,7 @@ The protected Node/SQLite reference remains in `server.mjs`, `config.mjs`, `publ
 | `server.mjs` HTTP handlers | `apps/api/src/app.ts`: one Hono app deployed separately per organization |
 | SQLite `cases` and `shipments` | Typed Drizzle schemas in `apps/api/src/db/`, role-specific migrations in `apps/api/drizzle/`, atomic case and receipt transaction |
 | Merchant in-tab state | Persistent sender transfers, consent scopes, and safe event metadata |
-| `public/merchant/merchant.js` orchestration | `packages/sdk`: official Engine, action bindings, review dialog, and action bridge |
+| `public/merchant/merchant.js` orchestration | `packages/sdk`: official Engine, action bindings, and action bridge |
 | Ad hoc payload checks | `packages/contracts`: strict schemas, types, canonical JSON, action schema |
 | Static websites | `apps/merchant-web` and `apps/courier-web`: independent demo UIs with same-origin API/runtime proxies |
 

@@ -1,0 +1,199 @@
+/* Claim pages on both sites. Colours and fonts come from apps/brand.css; buttons, fields and
+   notices come from each site's globals.css. One column, and one bordered box per page: the step
+   the person takes next. */
+.claims-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-size: 14px;
+}
+.claims-nav a,
+.claims-topbar .wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.claims-topbar {
+  flex-wrap: wrap;
+}
+.claims-page {
+  max-width: 640px;
+  margin: 40px auto 0;
+}
+.claims-page h1 {
+  font-size: 28px;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+  margin: 0 0 8px;
+  text-wrap: balance;
+}
+.claims-page h2 {
+  font-size: 18px;
+  margin: 0 0 8px;
+}
+.claims-page h3 {
+  font-size: 14px;
+  margin: 16px 0 4px;
+}
+.claims-page h1:focus,
+.claims-page h2:focus,
+.claims-page h3:focus {
+  outline: none;
+}
+.claims-page p {
+  margin: 0 0 12px;
+}
+.claims-page .hint {
+  margin-top: 0;
+}
+.claims-status {
+  font-size: 18px;
+  font-weight: 600;
+}
+.claims-step {
+  margin-top: 24px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.claims-step > :last-child {
+  margin-bottom: 0;
+}
+.claims-section {
+  margin-top: 40px;
+}
+.claims-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.claims-head h2 {
+  margin: 0;
+}
+.claims-page button {
+  min-height: 44px;
+  margin-top: 12px;
+}
+.claims-head button {
+  margin-top: 0;
+}
+.claims-page .notice {
+  margin-top: 16px;
+  border: 1px solid var(--border);
+}
+.claims-page .notice.danger,
+.claims-result.refused,
+.claims-result.error {
+  border-color: var(--danger);
+}
+.claims-result.ok {
+  border-color: var(--success);
+}
+.claims-result > :last-child {
+  margin-bottom: 0;
+}
+.claims-rows {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  border-bottom: 1px solid var(--border);
+}
+.claims-rows > li {
+  border-top: 1px solid var(--border);
+}
+.claims-rows > li:not(:has(> a)),
+.claims-rows > li > a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 12px 0;
+}
+.claims-rows > li > a {
+  color: var(--text);
+  text-decoration: none;
+}
+.claims-rows > li > a:hover {
+  background: var(--surface);
+}
+.claims-rows .hint {
+  display: block;
+  margin: 0;
+}
+.claims-rows .end {
+  flex: none;
+  text-align: right;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.claims-progress .later {
+  color: var(--muted);
+}
+.claims-valid {
+  color: var(--success);
+}
+.claims-invalid {
+  color: var(--danger);
+}
+.claims-turns {
+  list-style: none;
+  margin: 16px 0;
+  padding: 0;
+}
+.claims-turns li {
+  margin-bottom: 8px;
+}
+.claims-turns strong {
+  color: var(--muted);
+  font-weight: 600;
+}
+.claims-more {
+  margin-top: 40px;
+  border-bottom: 1px solid var(--border);
+}
+.claims-more details {
+  border-top: 1px solid var(--border);
+}
+.claims-more summary {
+  padding: 10px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+.claims-more summary:focus-visible {
+  outline: 2px solid var(--lavender);
+  outline-offset: 3px;
+}
+.claims-more dl {
+  margin: 0 0 12px;
+}
+.claims-more dl > div:last-child {
+  border-bottom: 0;
+}
+@media (max-width: 720px) {
+  .claims-page {
+    margin-top: 24px;
+  }
+  .claims-topbar .wordmark {
+    font-size: 24px;
+  }
+  .claims-rows > li:not(:has(> a)),
+  .claims-rows > li > a {
+    flex-direction: column;
+  }
+  .claims-rows .end {
+    text-align: left;
+  }
+}
+.claims-plain {
+  margin: 0 0 12px;
+  padding-left: 18px;
+}
+.claims-cancel {
+  margin-top: 24px;
+}
+.claims-page .actions + .hint,
+.claims-page button + .hint {
+  margin-top: 12px;
+}

@@ -104,7 +104,7 @@ export default function ModelAccess() {
   }
 
   return (
-    <details className="panel claims-card claims-details">
+    <details>
       <summary>Model access: {active ? 'your own key' : 'this site’s model'}</summary>
       <p>
         {active

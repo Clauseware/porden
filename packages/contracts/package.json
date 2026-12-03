@@ -10,5 +10,8 @@
   },
   "dependencies": {
     "zod": "4.6.7"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && bun ../../scripts/npm-manifest.ts"
   }
 }

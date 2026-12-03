@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { createPordenClient, getErrorMessage, PordenError } from '@porden/sdk/delivery';
 import PordenSymbol from '../../logo';
+import { Workspace, Zone } from '../../workspace';
 import {
   DamageData,
   type PublicConfig,
@@ -239,8 +240,8 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
           porden<span> / merchant</span>
         </Link>
         <nav className="topnav" aria-label="Merchant">
+          <Link href="/claims/new">File a damage claim</Link>
           <Link href="/tasks">Company A task integration</Link>
-          <span className="badge">Independent merchant</span>
         </nav>
       </header>
       <section className="intro">
@@ -254,12 +255,8 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
           receipt when the courier accepts it.
         </p>
       </section>
-      <div className="workspace">
-        <section className="zone">
-          <div className="section-title">
-            <span className="step">01</span>
-            <h2>Your delivery case</h2>
-          </div>
+      <Workspace>
+        <Zone step="01" title="Your delivery case">
           <form onSubmit={signIn} hidden={signedIn}>
             <p>Sign in with the merchant demo account to prepare your case.</p>
             <label htmlFor="password">Merchant demo password</label>
@@ -343,15 +340,14 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
               {error}
             </p>
           )}
-        </section>
+        </Zone>
         {outcome?.status === 'accepted' ? (
-          <aside className="zone result" data-status="accepted" aria-labelledby="result-heading">
-            <div className="section-title">
-              <span className="step">02</span>
-              <h2 id="result-heading" tabIndex={-1}>
-                Courier received your case
-              </h2>
-            </div>
+          <Zone
+            side
+            step="02"
+            title="Courier received your case"
+            result={{ headingId: 'result-heading', status: 'accepted' }}
+          >
             <p className="hint">
               Accepted for investigation. This does not mean the issue is resolved.
             </p>
@@ -396,13 +392,9 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
             <button className="link-button" onClick={startNewCase}>
               Start a new case
             </button>
-          </aside>
+          </Zone>
         ) : (
-          <aside className="zone">
-            <div className="section-title">
-              <span className="step">02</span>
-              <h2>A handoff you can follow</h2>
-            </div>
+          <Zone side step="02" title="A handoff you can follow">
             <p>
               You approve what is shared. The courier asks for a separate approval before creating
               your case.
@@ -429,9 +421,9 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
                 Transfer <code>{transferId}</code>
               </p>
             )}
-          </aside>
+          </Zone>
         )}
-      </div>
+      </Workspace>
       {review && (
         <section className="panel review" aria-labelledby="review-heading">
           <h2 id="review-heading" tabIndex={-1}>
@@ -496,9 +488,6 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
           )}
         </section>
       )}
-      <footer>
-        porden · Context carried with permission. <span>Synthetic delivery demo</span>
-      </footer>
     </>
   );
 }

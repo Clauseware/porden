@@ -4,7 +4,7 @@
 main {
   max-width: 1160px;
   margin: auto;
-  padding: 0 32px;
+  padding: 0 32px 64px;
 }
 a {
   color: var(--lavender);
@@ -36,16 +36,6 @@ a:hover {
   font-weight: 400;
   letter-spacing: 0;
   color: var(--muted);
-}
-.badge {
-  display: inline-block;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  padding: 4px 10px;
-  font-size: 13px;
-  border-radius: 999px;
-  color: var(--lavender);
-  font-weight: 600;
 }
 .intro {
   max-width: 700px;
@@ -90,21 +80,6 @@ p {
   font-size: 18px;
   color: var(--muted);
   max-width: 580px;
-}
-.workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  overflow: hidden;
-}
-.zone {
-  padding: 24px;
-}
-.zone + .zone {
-  border-left: 1px solid var(--border);
-  background: var(--surface-raised);
 }
 .zone.result {
   margin-top: 0;
@@ -174,21 +149,6 @@ a.button:hover {
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 28px;
-}
-.section-title {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  margin-bottom: 24px;
-}
-.step {
-  font:
-    12px ui-monospace,
-    monospace;
-  color: var(--lavender);
-  border: 1px solid var(--border);
-  padding: 4px 6px;
-  border-radius: 4px;
 }
 label {
   display: block;
@@ -388,23 +348,13 @@ fieldset:disabled {
 }
 @media (max-width: 720px) {
   main {
-    padding: 0 18px;
+    padding: 0 18px 48px;
   }
   .topbar {
     padding: 18px 0;
   }
-  .topnav > .badge {
-    display: none;
-  }
   .intro {
     padding: 42px 0 24px;
-  }
-  .workspace {
-    grid-template-columns: 1fr;
-  }
-  .zone + .zone {
-    border-left: 0;
-    border-top: 1px solid var(--border);
   }
   .panel {
     padding: 22px;

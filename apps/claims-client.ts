@@ -1,4 +1,10 @@
-import { ErrorResponse, HandoffMutation, ReceiptVerification, Session } from '@porden/contracts';
+import {
+  ErrorResponse,
+  HandoffMutation,
+  PublicConfig,
+  ReceiptVerification,
+  Session,
+} from '@porden/contracts';
 import {
   ClaimConsentResponse,
   ClaimEvaluation,
@@ -65,11 +71,19 @@ function session() {
     return csrf;
   };
 }
+function peer() {
+  let origin: string | undefined;
+  return async () => {
+    origin ??= (await call(PublicConfig, '/api/config')).recipientOrigin;
+    return origin;
+  };
+}
 const id = (value: string) => encodeURIComponent(value);
 
 export function createMerchantClaimsClient() {
   const csrf = session();
   return {
+    peerOrigin: peer(),
     order: (reference: string) => call(OrderFacts, `/api/v1/orders/${id(reference)}`),
     // Public cross-origin read: no cookies, so the courier's wildcard CORS policy applies.
     courierPolicy: (courierOrigin: string) =>
@@ -91,6 +105,7 @@ export function createMerchantClaimsClient() {
 export function createCourierClaimsClient() {
   const csrf = session();
   return {
+    peerOrigin: peer(),
     inbox: (query: { status?: string; page?: number; limit?: number } = {}) => {
       const params = new URLSearchParams();
       for (const [key, value] of Object.entries(query))

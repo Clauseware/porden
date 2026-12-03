@@ -70,7 +70,6 @@ export function Developers() {
       </div>
       <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-4 py-28 sm:px-6 lg:grid-cols-[1fr_1.3fr] lg:py-36">
         <div className="flex flex-col gap-6">
-          <span className="sx-rise text-sm text-muted-foreground">Developers</span>
           <h2 className="sx-rise font-heading text-4xl leading-[1.02] font-medium tracking-[-0.045em] text-balance sm:text-5xl">
             Three calls. <span className="thread-text">Typed end to end.</span>
           </h2>
@@ -78,8 +77,8 @@ export function Developers() {
             className="sx-rise max-w-md text-lg text-pretty text-muted-foreground"
             style={{ '--d': '120ms' } as React.CSSProperties}
           >
-            Draft, transfer and reconcile from the browser SDK. Agent execution stays on the
-            official nsDeploy runtime; your API and database stay yours.
+            Create a handoff, verify its signed receipt, and reconcile a lost answer. The client
+            runs in Node, Bun and browsers, and your API and database stay yours.
           </p>
           <ul
             className="sx-rise flex flex-wrap gap-2"

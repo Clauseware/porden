@@ -1,0 +1,33 @@
+---
+title: Errors
+description: Every failure is a PordenError with a code, an HTTP status and a request id.
+---
+
+```ts
+import { PordenError, getErrorMessage } from '@porden/sdk';
+
+try {
+  await porden.getHandoff(handoffId);
+} catch (error) {
+  if (error instanceof PordenError) console.error(error.code, error.status, error.requestId);
+  showToUser(getErrorMessage(error));
+}
+```
+
+`getErrorMessage` returns a sentence that is safe to show a person. It adds the request id when
+there is one, so support can find the request.
+
+## Codes
+
+| Code                  | Status | Meaning                                                |
+| --------------------- | ------ | ------------------------------------------------------ |
+| `INVALID_INPUT`       | 400    | The input failed validation. No request was sent.      |
+| `UNAUTHORIZED_ACTION` | 403    | This account may not make this move.                   |
+| `SIGNATURE_INVALID`   | 403    | The receipt did not verify.                            |
+| `NOT_FOUND`           | 404    | No such record for this organization.                  |
+| `REQUEST_CONFLICT`    | 409    | The handoff is in another state or at another version. |
+| `OUTCOME_UNKNOWN`     | varies | The answer to a write was lost. See Uncertain writes.  |
+| `NETWORK_ERROR`       | 0      | A read could not reach the server.                     |
+| `INVALID_RESPONSE`    | 502    | A read returned something the client could not parse.  |
+
+Other codes from the server pass through unchanged in `error.code`.

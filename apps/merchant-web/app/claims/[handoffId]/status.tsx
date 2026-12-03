@@ -1,30 +1,34 @@
 'use client';
 
-import type { VerifiedReceipt } from '@porden/contracts';
 import type { ClaimView } from '@porden/contracts/delivery-claims';
 import { createPordenClient } from '@porden/sdk/delivery';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { proposeClaimAction, submitClaimProposal, type ClaimTask } from '../../../../claims-agent';
 import { createMerchantClaimsClient } from '../../../../claims-client';
+import ClaimsSignIn from '../../../../claims-sign-in';
 import ModelAccess from '../../../../model-access';
 import { loadAgent } from '../agent';
 import {
-  actionText,
+  ALL_FIELDS,
   failureText,
+  FIELD_LABEL,
   isSignedOut,
   refusalText,
   resolutionText,
   statusLine,
   when,
 } from '../copy';
-import { Receipts } from './receipts';
-import { SendCase } from './send-case';
+import { checkReceipt, History, type Check } from './receipts';
+import { SendCase, type SentCase } from './send-case';
+
+type Handoff = ClaimView['handoff'];
 
 type Load =
   | { state: 'loading' }
-  | { state: 'error'; message: string; signedOut: boolean }
-  | { state: 'ready'; view: ClaimView };
+  | { state: 'signed_out' }
+  | { state: 'error'; message: string }
+  | { state: 'ready'; view: ClaimView; courierOrigin: string };
 
 type Act =
   | { state: 'idle' }
@@ -33,16 +37,39 @@ type Act =
   | { state: 'unknown'; operationId?: string; checking: boolean; text: string };
 
 const CLOSED = ['completed', 'failed', 'rejected', 'cancelled'];
+const REFRESH_MS = 5_000;
+
+function caseSent(handoff: Handoff) {
+  return (
+    handoff.acceptedVersion !== null &&
+    handoff.executions.some(
+      (item) => item.version === handoff.acceptedVersion && item.status === 'completed',
+    )
+  );
+}
+function canSendCase(handoff: Handoff) {
+  return handoff.status === 'accepted' && handoff.acceptedVersion !== null && !caseSent(handoff);
+}
+// While the next move belongs to the courier or the approver, the page keeps itself current.
+function waitsOnOthers(handoff: Handoff) {
+  return (
+    !CLOSED.includes(handoff.status) &&
+    handoff.clarifications.every((item) => item.response !== undefined) &&
+    !canSendCase(handoff)
+  );
+}
 
 export default function Status({ handoffId }: { handoffId: string }) {
   const [client] = useState(() => createMerchantClaimsClient());
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [tick, setTick] = useState(0);
+  const [refresh, setRefresh] = useState(0);
+  const [stale, setStale] = useState(false);
   const [act, setAct] = useState<Act>({ state: 'idle' });
   const [answer, setAnswer] = useState('');
   const [confirmCancel, setConfirmCancel] = useState(false);
-  const [verified, setVerified] = useState<ReadonlySet<string>>(new Set());
-  const [caseReceipt, setCaseReceipt] = useState<VerifiedReceipt | undefined>(undefined);
+  const [checks, setChecks] = useState<ReadonlyMap<string, Check>>(new Map());
+  const [sentCase, setSentCase] = useState<SentCase | undefined>(undefined);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const resultRef = useRef<HTMLHeadingElement>(null);
 
@@ -50,18 +77,30 @@ export default function Status({ handoffId }: { handoffId: string }) {
     let active = true;
     const run = async () => {
       try {
-        const view = await client.claim(handoffId);
-        if (active) setLoad({ state: 'ready', view });
+        const [view, courierOrigin] = await Promise.all([
+          client.claim(handoffId),
+          client.peerOrigin(),
+        ]);
+        if (!active) return;
+        setStale(false);
+        setLoad({ state: 'ready', view, courierOrigin });
       } catch (error) {
-        if (active)
-          setLoad({ state: 'error', message: failureText(error), signedOut: isSignedOut(error) });
+        if (!active) return;
+        // A background refresh that fails keeps the last claim on screen and says it is out of date.
+        setStale(true);
+        setLoad((previous) => {
+          if (previous.state === 'ready') return previous;
+          return isSignedOut(error)
+            ? { state: 'signed_out' }
+            : { state: 'error', message: failureText(error) };
+        });
       }
     };
     void run();
     return () => {
       active = false;
     };
-  }, [client, handoffId, tick]);
+  }, [client, handoffId, tick, refresh]);
 
   useEffect(() => {
     if (load.state !== 'loading') titleRef.current?.focus();
@@ -70,7 +109,8 @@ export default function Status({ handoffId }: { handoffId: string }) {
     if (act.state === 'result' || act.state === 'unknown') resultRef.current?.focus();
   }, [act]);
 
-  // The courier's case receipt is read back from the transfer this tab started, if there was one.
+  // What was shared and the courier's case receipt are read back from the transfer this browser
+  // tab started, if there was one.
   const acceptedVersion = load.state === 'ready' ? load.view.handoff.acceptedVersion : null;
   useEffect(() => {
     if (acceptedVersion === null) return;
@@ -85,7 +125,8 @@ export default function Status({ handoffId }: { handoffId: string }) {
     createPordenClient()
       .getTransfer(id)
       .then((draft) => {
-        if (active && draft.status === 'accepted' && draft.receipt) setCaseReceipt(draft.receipt);
+        if (active && draft.status === 'accepted' && draft.receipt)
+          setSentCase({ receipt: draft.receipt, approvedFields: draft.approvedFields });
       })
       .catch(() => undefined);
     return () => {
@@ -93,10 +134,53 @@ export default function Status({ handoffId }: { handoffId: string }) {
     };
   }, [handoffId, acceptedVersion, tick]);
 
+  // The completion receipt is checked as soon as it arrives, so the page can say whether it verified.
+  const completion =
+    load.state === 'ready'
+      ? load.view.handoff.receipts.find((receipt) => receipt.action === 'completed')
+      : undefined;
+  const completionId = completion?.receiptId;
+  const completionSigned = completion?.signedReceipt;
+  useEffect(() => {
+    if (!completionId || !completionSigned) return;
+    let active = true;
+    const run = async () => {
+      setChecks((previous) => new Map(previous).set(completionId, { state: 'checking' }));
+      const result = await checkReceipt(completionSigned);
+      if (active) setChecks((previous) => new Map(previous).set(completionId, result));
+    };
+    void run();
+    return () => {
+      active = false;
+    };
+  }, [completionId, completionSigned]);
+
+  async function checkAll(receipts: Handoff['receipts']) {
+    for (const receipt of receipts) {
+      if (checks.get(receipt.receiptId)?.state === 'valid') continue;
+      setChecks((previous) => new Map(previous).set(receipt.receiptId, { state: 'checking' }));
+      const result = await checkReceipt(receipt.signedReceipt);
+      setChecks((previous) => new Map(previous).set(receipt.receiptId, result));
+      if (result.state === 'not_checked') return;
+    }
+  }
+
   function reload() {
     setLoad({ state: 'loading' });
     setTick((value) => value + 1);
   }
+
+  // A success message describes the claim as it was then. It goes when the other side moves the claim.
+  const status = load.state === 'ready' ? load.view.handoff.status : undefined;
+  const seenStatus = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const moved = seenStatus.current !== undefined && status !== undefined;
+    seenStatus.current = status;
+    if (moved)
+      setAct((current) =>
+        current.state === 'result' && current.tone === 'ok' ? { state: 'idle' } : current,
+      );
+  }, [status]);
 
   const busy = act.state === 'working' || act.state === 'unknown';
 
@@ -223,9 +307,18 @@ export default function Status({ handoffId }: { handoffId: string }) {
     }
   }
 
+  const waiting = load.state === 'ready' && waitsOnOthers(load.view.handoff) && !busy;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') setRefresh((value) => value + 1);
+    }, REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [waiting]);
+
   if (load.state === 'loading') {
     return (
-      <section className="claims-detail" aria-live="polite" aria-busy="true">
+      <section className="claims-page" aria-live="polite" aria-busy="true">
         <h1 ref={titleRef} tabIndex={-1}>
           Your claim
         </h1>
@@ -234,299 +327,330 @@ export default function Status({ handoffId }: { handoffId: string }) {
     );
   }
 
-  if (load.state === 'error') {
+  if (load.state === 'signed_out') {
     return (
-      <section className="claims-detail" aria-live="polite">
+      <section className="claims-page">
         <h1 ref={titleRef} tabIndex={-1}>
-          The claim could not be loaded
+          Your claim
         </h1>
-        <div className="notice danger" role="alert">
-          <p>{load.message}</p>
-          {load.signedOut && (
-            <p>
-              <Link href="/">Go to the merchant sign-in</Link>
-            </p>
-          )}
-        </div>
-        <div className="actions">
-          <button type="button" className="secondary" onClick={reload}>
-            Try again
-          </button>
-          <Link className="claims-back" href="/claims/new">
-            File a new claim
-          </Link>
-        </div>
+        <p>Sign in with the merchant demo account to see this claim.</p>
+        <ClaimsSignIn site="merchant" onSignedIn={reload} />
       </section>
     );
   }
 
-  const { view } = load;
+  if (load.state === 'error') {
+    return (
+      <section className="claims-page" aria-live="polite">
+        <h1 ref={titleRef} tabIndex={-1}>
+          The claim could not be loaded
+        </h1>
+        <p className="notice danger" role="alert">
+          {load.message}
+        </p>
+        <button type="button" className="secondary" onClick={reload}>
+          Try again
+        </button>
+      </section>
+    );
+  }
+
+  const { view, courierOrigin } = load;
   const { handoff } = view;
-  const completedReceiptVerified = handoff.receipts.some(
-    (receipt) => receipt.action === 'completed' && verified.has(receipt.receiptId),
-  );
+  const completionCheck = completionId ? checks.get(completionId) : undefined;
   const open = handoff.clarifications.filter((item) => item.response === undefined);
   const reserved = handoff.executions.some((item) => item.status === 'reserved');
-  const sent =
-    handoff.acceptedVersion !== null &&
-    handoff.executions.some(
-      (item) => item.version === handoff.acceptedVersion && item.status === 'completed',
-    );
-  const canSend = handoff.status === 'accepted' && handoff.acceptedVersion !== null && !sent;
+  const sent = caseSent(handoff);
+  const canSend = canSendCase(handoff);
   const closed = CLOSED.includes(handoff.status);
-  const acceptedParameters = view.versions.find(
-    (item) => item.version === handoff.acceptedVersion,
-  )?.parameters;
-  const timeline = [...handoff.receipts].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
-  const who = (organizationId: string) =>
-    organizationId === handoff.senderOrganizationId ? 'You' : 'Courier';
+  const accepted = view.versions.find((item) => item.version === handoff.acceptedVersion);
+  const pending = handoff.revisions.find((item) => item.id === handoff.pendingRevisionId);
+  const offered =
+    view.versions.find((item) => item.version === pending?.proposedVersion)?.parameters ??
+    view.current;
+  const courierTurn =
+    waitsOnOthers(handoff) && handoff.status !== 'draft' && handoff.status !== 'awaiting_approval';
 
   return (
-    <section className="claims-app">
-      <nav className="claims-side" aria-label="Claim">
-        <p className="claims-side-title">Claim</p>
-        <p>
-          <span className="stage-tag">{handoff.status.replaceAll('_', ' ')}</span>
+    <section className="claims-page">
+      <h1 ref={titleRef} tabIndex={-1}>
+        Your claim: {view.current.claim.orderReference}
+      </h1>
+      <p className="claims-status">{statusLine(handoff, completionCheck?.state === 'valid')}</p>
+      <p className="hint">
+        {resolutionText(view.current.resolution)} · version {handoff.currentVersion} · updated{' '}
+        {when(handoff.updatedAt)}
+      </p>
+      {stale && waiting && (
+        <p className="hint" role="status">
+          This page could not refresh just now. It will try again.
         </p>
-        <p>
-          <Link className="claims-back" href="/claims">
-            Your claims
-          </Link>
-        </p>
-        <p>
-          <Link className="claims-back" href="/claims/new">
-            File a new claim
-          </Link>
-        </p>
-      </nav>
+      )}
 
-      <div className="claims-main">
-        <h1 ref={titleRef} tabIndex={-1}>
-          Your claim: {view.current.claim.orderReference}
-        </h1>
-        <p className="claims-status">{statusLine(handoff, completedReceiptVerified)}</p>
-        <p className="hint">
-          Version {handoff.currentVersion} · updated {when(handoff.updatedAt)}
-        </p>
-        <p className="hint">
-          You can find this claim again under <Link href="/claims">Your claims</Link>.
-        </p>
+      {open.map((item) => (
+        <div className="claims-step" key={item.id}>
+          <h2>Answer the courier</h2>
+          <p>{item.reason}</p>
+          <p className="hint">
+            Needed: {item.missingInformation.map((entry) => entry.replaceAll('_', ' ')).join(', ')}.
+            Photos can’t be attached here, so describe in words what the photo shows.
+          </p>
+          <label htmlFor="answer">Your answer</label>
+          <textarea
+            id="answer"
+            rows={4}
+            maxLength={4000}
+            value={answer}
+            onChange={(event) => setAnswer(event.target.value)}
+          />
+          <button
+            type="button"
+            disabled={busy || answer.trim().length === 0}
+            onClick={() =>
+              void runAgent({
+                task: 'answer_clarification',
+                customerMessage: answer.trim(),
+                handoffId,
+                version: handoff.currentVersion,
+                clarification: {
+                  id: item.id,
+                  missingInformation: item.missingInformation,
+                  reason: item.reason,
+                },
+              })
+            }
+          >
+            {act.state === 'working' ? 'Working…' : 'Send answer'}
+          </button>
+        </div>
+      ))}
 
-        <div className="claims-cols">
-          <div className="claims-col">
-            <div className="panel claims-card">
-              <h2>Current terms</h2>
-              <p>{resolutionText(view.current.resolution)}</p>
-              <ul className="plain-list">
-                {view.versions.map((item) => (
-                  <li key={item.version}>
-                    Version {item.version}: {resolutionText(item.parameters.resolution)}
-                    {item.version === handoff.currentVersion ? ' (current)' : ''}
-                    {item.version === handoff.acceptedVersion ? ' (accepted)' : ''}
-                  </li>
-                ))}
-              </ul>
+      {handoff.status === 'awaiting_approval' && (
+        <div className="claims-step">
+          <h2>Counter-offer: {resolutionText(offered.resolution)}</h2>
+          <p>
+            Your approver decides this in the Porden dashboard. Nothing is sent to the courier until
+            then. This page updates when they decide.
+          </p>
+        </div>
+      )}
+
+      {canSend && (
+        <SendCase
+          handoffId={handoffId}
+          version={handoff.acceptedVersion ?? handoff.currentVersion}
+          courierOrigin={courierOrigin}
+          executionReserved={reserved}
+          onSent={setSentCase}
+          onChanged={reload}
+        />
+      )}
+
+      {courierTurn && (
+        <div className="claims-step">
+          <h2>Continue on the courier site</h2>
+          <p>
+            {sent
+              ? 'The courier completes the claim on its own site.'
+              : 'The courier reviews this claim on its own site.'}{' '}
+            This page updates when it does.
+          </p>
+          <p>
+            <a
+              href={`${courierOrigin}/claims/${encodeURIComponent(handoffId)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open this claim on the courier site (new tab)
+            </a>
+          </p>
+        </div>
+      )}
+
+      {handoff.status === 'completed' && (
+        <div className="claims-step">
+          <h2>
+            {accepted ? `Agreed: ${resolutionText(accepted.parameters.resolution)}` : 'Completed'}
+          </h2>
+          <p role="status">
+            {completionCheck?.state === 'valid' &&
+              'The courier signed its completion receipt, and this site verified the signature.'}
+            {completionCheck?.state === 'invalid' && (
+              <span className="claims-invalid">
+                The courier’s completion receipt did not verify. Do not rely on it.
+              </span>
+            )}
+            {completionCheck?.state === 'not_checked' &&
+              `${completionCheck.message} Use “Check receipts” below to try again.`}
+            {(!completionCheck || completionCheck.state === 'checking') &&
+              'Checking the courier’s completion receipt…'}
+          </p>
+          <p>
+            <Link href="/claims/new">File another claim</Link>
+          </p>
+        </div>
+      )}
+
+      <div aria-live="polite" className="claims-live">
+        {act.state === 'working' && <p role="status">{act.text}</p>}
+        {act.state === 'result' && (
+          <div className={`notice claims-result ${act.tone}`}>
+            <h2 ref={resultRef} tabIndex={-1}>
+              {act.title}
+            </h2>
+            <p>{act.text}</p>
+          </div>
+        )}
+        {act.state === 'unknown' && (
+          <div className="notice claims-result info">
+            <h2 ref={resultRef} tabIndex={-1}>
+              Checking
+            </h2>
+            <p>{act.text}</p>
+            {act.operationId && !act.checking && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => void checkOperation(act.operationId ?? '')}
+              >
+                Check again
+              </button>
+            )}
+            {!act.operationId && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  setAct({ state: 'idle' });
+                  reload();
+                }}
+              >
+                Reload the claim
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {sent && (
+        <section className="claims-section" aria-labelledby="sent-title">
+          <h2 id="sent-title">What the courier received</h2>
+          <p>
+            The courier’s own site ({new URL(courierOrigin).host}) wrote the case after you approved
+            it in the courier’s window. This site cannot write there.
+          </p>
+          {sentCase && (
+            <ul className="claims-rows">
+              <li>
+                <span>Shared</span>
+                <span className="end">
+                  {ALL_FIELDS.filter((field) => sentCase.approvedFields.includes(field))
+                    .map((field) => FIELD_LABEL[field])
+                    .join(', ')}
+                </span>
+              </li>
+              <li>
+                <span>Not shared</span>
+                <span className="end">
+                  {ALL_FIELDS.filter((field) => !sentCase.approvedFields.includes(field))
+                    .map((field) => FIELD_LABEL[field])
+                    .join(', ') || 'Nothing was held back'}
+                </span>
+              </li>
+              <li>
+                <span>
+                  Courier’s signed receipt
+                  <span className="hint">
+                    Case <code>{sentCase.receipt.receiverCaseId}</code>
+                  </span>
+                </span>
+                <span className="end claims-valid">
+                  Signature valid, checked {when(sentCase.receipt.receivedAt)}
+                </span>
+              </li>
+            </ul>
+          )}
+        </section>
+      )}
+
+      <History
+        handoff={handoff}
+        checks={checks}
+        onCheckAll={() => void checkAll(handoff.receipts)}
+      />
+
+      {view.versions.length > 1 && (
+        <section className="claims-section" aria-labelledby="versions-title">
+          <h2 id="versions-title">Versions</h2>
+          <ol className="claims-rows">
+            {view.versions.map((item) => (
+              <li key={item.version}>
+                <span>
+                  Version {item.version}: {resolutionText(item.parameters.resolution)}
+                </span>
+                <span className="end">
+                  {[
+                    item.version === handoff.currentVersion ? 'current' : '',
+                    item.version === handoff.acceptedVersion ? 'accepted' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      <div className="claims-more">
+        <ModelAccess />
+        <details>
+          <summary>Details</summary>
+          <dl>
+            <div>
+              <dt>Claim ID</dt>
+              <dd>
+                <code>{handoff.id}</code>
+              </dd>
             </div>
+            <div>
+              <dt>Status</dt>
+              <dd>{handoff.status}</dd>
+            </div>
+          </dl>
+        </details>
+      </div>
 
-            {open.map((item) => (
-              <div className="panel claims-card" key={item.id}>
-                <h2>The courier needs more information</h2>
-                <p>{item.reason}</p>
-                <ul className="plain-list">
-                  {item.missingInformation.map((entry) => (
-                    <li key={entry}>{entry.replaceAll('_', ' ')}</li>
-                  ))}
-                </ul>
-                <p className="hint">
-                  Photos can’t be attached here. Describe in words what the photo shows.
-                </p>
-                <label htmlFor="answer">Your answer</label>
-                <textarea
-                  id="answer"
-                  rows={4}
-                  maxLength={4000}
-                  value={answer}
-                  onChange={(event) => setAnswer(event.target.value)}
-                />
+      {!closed && !sent && (
+        <div className="claims-cancel">
+          {confirmCancel ? (
+            <>
+              <p>Cancel this claim? The courier will not review it any further.</p>
+              <div className="actions">
                 <button
                   type="button"
-                  disabled={busy || answer.trim().length === 0}
-                  onClick={() =>
-                    void runAgent({
-                      task: 'answer_clarification',
-                      customerMessage: answer.trim(),
-                      handoffId,
-                      version: handoff.currentVersion,
-                      clarification: {
-                        id: item.id,
-                        missingInformation: item.missingInformation,
-                        reason: item.reason,
-                      },
-                    })
-                  }
+                  disabled={busy}
+                  onClick={() => void cancelClaim(handoff.currentVersion)}
                 >
-                  {act.state === 'working' ? 'Working…' : 'Send answer'}
+                  Confirm cancel
+                </button>
+                <button type="button" className="secondary" onClick={() => setConfirmCancel(false)}>
+                  Keep claim
                 </button>
               </div>
-            ))}
-
-            {handoff.status === 'awaiting_approval' && (
-              <div className="panel claims-card">
-                <h2>Counter-offer</h2>
-                <p>
-                  The courier proposed version {handoff.currentVersion}:{' '}
-                  {resolutionText(view.current.resolution).toLowerCase()}. Your approver decides
-                  this in the Porden dashboard. Nothing is sent to the courier until then.
-                </p>
-              </div>
-            )}
-
-            {canSend && (
-              <SendCase
-                handoffId={handoffId}
-                version={handoff.acceptedVersion ?? handoff.currentVersion}
-                executionReserved={reserved}
-                onReceipt={setCaseReceipt}
-                onChanged={reload}
-              />
-            )}
-
-            {!closed && !sent && (
-              <div className="panel claims-card">
-                <h2>Cancel claim</h2>
-                {confirmCancel ? (
-                  <>
-                    <p>Cancel this claim? The courier will not review it any further.</p>
-                    <div className="actions">
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void cancelClaim(handoff.currentVersion)}
-                      >
-                        Confirm cancel
-                      </button>
-                      <button
-                        type="button"
-                        className="secondary"
-                        onClick={() => setConfirmCancel(false)}
-                      >
-                        Keep claim
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={busy}
-                    onClick={() => setConfirmCancel(true)}
-                  >
-                    Cancel claim
-                  </button>
-                )}
-              </div>
-            )}
-
-            <div aria-live="polite" className="claims-live">
-              {act.state === 'working' && <p role="status">{act.text}</p>}
-              {act.state === 'result' && (
-                <div className={`notice claims-result ${act.tone}`}>
-                  <h2 ref={resultRef} tabIndex={-1}>
-                    {act.title}
-                  </h2>
-                  <p>{act.text}</p>
-                </div>
-              )}
-              {act.state === 'unknown' && (
-                <div className="notice claims-result info">
-                  <h2 ref={resultRef} tabIndex={-1}>
-                    Checking
-                  </h2>
-                  <p>{act.text}</p>
-                  {act.operationId && !act.checking && (
-                    <button
-                      type="button"
-                      className="secondary"
-                      onClick={() => void checkOperation(act.operationId ?? '')}
-                    >
-                      Check again
-                    </button>
-                  )}
-                  {!act.operationId && (
-                    <button
-                      type="button"
-                      className="secondary"
-                      onClick={() => {
-                        setAct({ state: 'idle' });
-                        reload();
-                      }}
-                    >
-                      Reload the claim
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="claims-col">
-            <div className="panel claims-card">
-              <h2>Negotiation timeline</h2>
-              {timeline.length === 0 ? (
-                <p className="hint">Nothing is recorded yet.</p>
-              ) : (
-                <ol className="timeline">
-                  {timeline.map((receipt) => (
-                    <li key={receipt.receiptId}>
-                      <strong>{actionText(receipt.action)}</strong>
-                      <span className="hint">
-                        {who(receipt.organizationId)} · version {receipt.version} ·{' '}
-                        {when(receipt.occurredAt)}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-              <p className="hint">
-                Each step is a platform receipt. Check them under Receipts. Nothing is marked as
-                verified until the check says so.
-              </p>
-            </div>
-
-            <Receipts
-              handoff={handoff}
-              caseReceipt={caseReceipt}
-              resolution={acceptedParameters?.resolution}
-              onValid={(id) => setVerified((previous) => new Set(previous).add(id))}
-            />
-
-            <ModelAccess />
-            <details className="panel claims-card claims-details">
-              <summary>Details</summary>
-              <dl>
-                <div>
-                  <dt>Claim ID</dt>
-                  <dd>
-                    <code>{handoff.id}</code>
-                  </dd>
-                </div>
-                <div>
-                  <dt>Status</dt>
-                  <dd>{handoff.status}</dd>
-                </div>
-                {caseReceipt && (
-                  <div>
-                    <dt>Courier case</dt>
-                    <dd>
-                      <code>{caseReceipt.receiverCaseId}</code>
-                    </dd>
-                  </div>
-                )}
-              </dl>
-            </details>
-          </div>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              onClick={() => setConfirmCancel(true)}
+            >
+              Cancel claim
+            </button>
+          )}
         </div>
-      </div>
+      )}
     </section>
   );
 }

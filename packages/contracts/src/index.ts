@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { Resolution } from './delivery-claims';
-import { HandoffReceiptClaims } from './handoffs';
-export * from './handoffs';
+import { Resolution } from './delivery-claims.ts';
+import { HandoffReceiptClaims } from './handoffs.ts';
+export * from './handoffs.ts';
 
 export const Origin = z.url().refine(value => {
   const url = new URL(value);

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { ArrowRightIcon } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { LogoMark } from '@/components/brand/logo';
@@ -118,11 +119,11 @@ export function Closing() {
           Pass work on with confidence.
         </h2>
         <p className="max-w-md text-lg text-pretty text-muted-foreground">
-          Start with the browser SDK. Your API and your database stay yours.
+          Start with the SDK. Your API and your database stay yours.
         </p>
         <Button
           className="pointer-events-auto rounded-full"
-          render={<a href="#developers" />}
+          render={<Link href="/docs" />}
           size="lg"
         >
           Read the SDK

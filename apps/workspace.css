@@ -1,0 +1,41 @@
+/* The joined two-part panel on the merchant and courier home pages. Colours come from
+   apps/brand.css. */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.zone {
+  padding: 24px;
+}
+.zone + .zone {
+  border-left: 1px solid var(--border);
+  background: var(--surface-raised);
+}
+.section-title {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 24px;
+}
+.step {
+  font:
+    12px ui-monospace,
+    monospace;
+  color: var(--lavender);
+  border: 1px solid var(--border);
+  padding: 4px 6px;
+  border-radius: 4px;
+}
+@media (max-width: 720px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+  .zone + .zone {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+}

@@ -176,10 +176,8 @@ try {
       const draft = await client.createDraft({ recipientOrigin: courierOrigin, caseType: 'delivery_damage', data: { orderReference: 'DEMO-1042', damageDescription: 'Vase shattered in transit' }, governance: { handoffId: id, version: 2 } });
       return client.transfer({ transferId: draft.id, approvedFields: ['orderReference', 'damageDescription'], confirm: async () => true });
     }, [handoffId, origins.courier] as const);
-    await merchant.getByRole('heading', { name: 'Review the approved courier transfer', exact: true }).waitFor({ timeout: 30_000 });
-    await merchant.getByRole('button', { name: 'Confirm actions', exact: true }).click();
     const opened = merchant.waitForEvent('popup');
-    await merchant.getByRole('button', { name: 'Open action site', exact: true }).click();
+    await merchant.getByRole('button', { name: 'Open action site', exact: true }).click({ timeout: 30_000 });
     const bridge = await opened;
     assert.equal(new URL(bridge.url()).origin, origins.courier);
     await bridge.getByRole('button', { name: 'Confirm actions', exact: true }).click();

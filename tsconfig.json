@@ -4,8 +4,8 @@
     "module": "ESNext", "moduleResolution": "Bundler", "strict": true,
     "noEmit": true, "skipLibCheck": true, "allowJs": true,
     "jsx": "preserve", "esModuleInterop": true, "types": ["bun"],
-    "resolveJsonModule": true
+    "resolveJsonModule": true, "allowImportingTsExtensions": true
   },
   "include": ["apps/**/*.ts", "apps/**/*.tsx", "packages/**/*.ts", "scripts/**/*.ts"],
-  "exclude": ["node_modules", "vendor", "tmp", "**/.next", "apps/porden", "apps/dashboard-web"]
+  "exclude": ["node_modules", "vendor", "tmp", "**/.next", "**/dist", "apps/porden", "apps/dashboard-web"]
 }

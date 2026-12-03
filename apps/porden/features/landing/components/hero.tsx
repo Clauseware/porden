@@ -204,7 +204,7 @@ export function Hero() {
             </p>
             <div className="pointer-events-auto flex flex-wrap items-center gap-x-6 gap-y-3">
               {/* As the hero scrolls away, this button flies up into the nav. */}
-              <HandoffNavCta className="group" href="#developers">
+              <HandoffNavCta className="group" href="/docs">
                 Read the SDK
                 <ArrowRightIcon
                   aria-hidden="true"

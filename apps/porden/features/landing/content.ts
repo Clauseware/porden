@@ -2,12 +2,47 @@
 
 import type { IlloName } from './components/illo';
 
-/** Sections linked from the nav and the footer. */
+/** Sections linked from the nav. */
 export const navigation = [
   { href: '#how', label: 'How it works' },
   { href: '#guarantees', label: 'Guarantees' },
   { href: '#developers', label: 'Developers' },
   { href: '#faq', label: 'FAQ' },
+];
+
+export const repositoryUrl = 'https://github.com/Clauseware/porden';
+
+/** Footer link groups. Every link goes somewhere real. */
+export const footerColumns = [
+  {
+    title: 'Product',
+    links: [
+      { href: '#how', label: 'How it works' },
+      { href: '#guarantees', label: 'Guarantees' },
+      { href: '#developers', label: 'Developers' },
+      { href: '#faq', label: 'FAQ' },
+    ],
+  },
+  {
+    title: 'SDK',
+    links: [
+      { href: '/docs', label: 'Introduction' },
+      { href: '/docs/quickstart', label: 'Quickstart' },
+      { href: '/docs/lifecycle', label: 'Handoff lifecycle' },
+      { href: '/docs/receipts', label: 'Signed receipts' },
+      { href: '/docs/uncertain-writes', label: 'Uncertain writes' },
+      { href: '/docs/errors', label: 'Errors' },
+    ],
+  },
+  {
+    title: 'Open source',
+    links: [
+      { href: repositoryUrl, label: 'GitHub' },
+      { href: `${repositoryUrl}/issues`, label: 'Issues' },
+      { href: `${repositoryUrl}/blob/dev/CONTRIBUTING.md`, label: 'Contributing' },
+      { href: `${repositoryUrl}/blob/dev/LICENSE`, label: 'License' },
+    ],
+  },
 ];
 
 /** The band of words under the hero. */
@@ -23,36 +58,33 @@ export const marqueeWords = [
 ];
 
 /** The SDK example in the Developers section. */
-export const sdkSnippet = `import { createPordenClient } from '@porden/sdk';
+export const sdkSnippet = `import { createHandoffClient, HandoffWriteUnknown } from '@porden/sdk';
 
-const client = createPordenClient({
-  senderApiBaseUrl: '/api',
-  runtimeAssetBaseUrl: '/runtime',
-  model: 'your-tool-calling-model',
+const porden = createHandoffClient({
+  baseUrl: 'https://porden.example/api/v1',
+  token: process.env.PORDEN_TOKEN,
 });
 
-const draft = await client.createDraft({
-  recipientOrigin: 'https://partner.example',
-  caseType: 'your_case_type',
-  data: { /* fields the receiving organization accepts */ },
-});
+try {
+  const { receipt } = await porden.createHandoff({
+    receiverOrganizationId: partnerId,
+    terms: {
+      goal: 'Inspect the damaged parcel for order 1042',
+      constraints: ['Do not contact the customer'],
+      acceptanceCriteria: ['A written inspection report'],
+    },
+  });
 
-const outcome = await client.transfer({
-  transferId: draft.id,
-  approvedFields: ['fieldYouMayShare'],
-  confirm: (review) => showApproval(review),
-});
-
-// Unknown outcome? Reconcile read-only. Never repeat the write.
-await client.reconcile(draft.id);`;
+  // Signed by Porden. Check it before you rely on it.
+  await porden.verifyReceipt(receipt.signedReceipt);
+} catch (error) {
+  if (!(error instanceof HandoffWriteUnknown)) throw error;
+  // Unknown outcome? Reconcile read-only. Never repeat the write.
+  await porden.reconcileOperation(error.operationId);
+}`;
 
 /** What the developer stack is made of, shown under the Developers heading. */
-export const developerStack = [
-  'Zod contracts',
-  'Hono API per organization',
-  'PostgreSQL per organization',
-  'Signed receipts',
-];
+export const developerStack = ['Node, Bun and browsers', 'No model key', 'Signed receipts'];
 
 /** The FAQ, in order. The first one starts open. */
 export const faqs = [
@@ -67,6 +99,18 @@ export const faqs = [
   {
     q: 'Can a model change what was approved?',
     a: 'No. Extra or altered fields are caught before anything leaves, and the handoff stops there.',
+  },
+  {
+    q: 'What happens when a response is lost?',
+    a: 'The SDK reports the write as unknown and never sends it again. You ask Porden what it recorded, which is a read and safe to repeat.',
+  },
+  {
+    q: 'Does the SDK need a model key?',
+    a: 'No. The handoff client takes a Porden API token and never calls a language model. Keep the token on your server. In a browser the client uses the signed-in session instead.',
+  },
+  {
+    q: 'Can I install the SDK today?',
+    a: 'Not from npm yet. The package is built and tested, and the docs show how to use it, but it has not been published.',
   },
   {
     q: 'Is Porden ready for production?',
