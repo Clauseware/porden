@@ -17,3 +17,9 @@ infra/standalone/backups/
 
 # Internal working docs (research, conformance audit, implementation notes); not published.
 docs/internal/
+
+# npm build output of the published packages
+packages/*/dist/
+
+# Fumadocs generated content index
+.source/

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { HandoffDetail, HandoffStatus, HandoffSummary } from './handoffs';
+import { HandoffDetail, HandoffStatus, HandoffSummary } from './handoffs.ts';
 
 // Damaged-parcel claims are an integration example built on the generic handoff lifecycle.
 // Other integrations define their own parameter schemas the same way without changing Porden core.
