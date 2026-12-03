@@ -7,5 +7,5 @@
     "resolveJsonModule": true, "allowImportingTsExtensions": true
   },
   "include": ["apps/**/*.ts", "apps/**/*.tsx", "packages/**/*.ts", "scripts/**/*.ts"],
-  "exclude": ["node_modules", "vendor", "tmp", "**/.next", "**/dist", "apps/porden"]
+  "exclude": ["node_modules", "vendor", "tmp", "**/.next", "**/dist", "apps/porden", "apps/dashboard-web"]
 }
