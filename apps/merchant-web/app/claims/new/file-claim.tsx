@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { proposeClaimAction, submitClaimProposal, type ClaimTurn } from '../../../../claims-agent';
 import { createMerchantClaimsClient } from '../../../../claims-client';
+import ModelAccess from '../../../../model-access';
 import { loadAgent, type Agent } from '../agent';
 import { deriveClaim } from './claim-args';
 import { ALL_FIELDS, failureText, FIELD_LABEL, isSignedOut, moneyText, refusalText } from '../copy';
@@ -432,6 +433,8 @@ export default function FileClaim() {
             </div>
           )}
         </div>
+
+        <ModelAccess />
       </div>
     </section>
   );

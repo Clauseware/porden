@@ -5,6 +5,7 @@ import type { ClaimConsent } from '@porden/contracts/delivery-claims';
 import { createPordenClient, getErrorMessage } from '@porden/sdk/delivery';
 import { useEffect, useRef, useState } from 'react';
 import { createMerchantClaimsClient } from '../../../../claims-client';
+import { readVisitorModel } from '../../../../visitor-model';
 import { ALL_FIELDS, failureText, FIELD_LABEL } from '../copy';
 
 type Client = ReturnType<typeof createPordenClient>;
@@ -178,7 +179,8 @@ export function SendCase(props: {
     };
     try {
       const config = await createPordenClient().getConfig();
-      const client = createPordenClient({ model: config.openrouterModel, onEvent });
+      const visitorModel = (await readVisitorModel()) ?? undefined;
+      const client = createPordenClient({ model: config.openrouterModel, visitorModel, onEvent });
       const draft = await client.createDraft({
         recipientOrigin: config.recipientOrigin,
         caseType: 'delivery_damage',

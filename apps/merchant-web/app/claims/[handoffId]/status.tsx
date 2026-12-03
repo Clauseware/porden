@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { proposeClaimAction, submitClaimProposal, type ClaimTask } from '../../../../claims-agent';
 import { createMerchantClaimsClient } from '../../../../claims-client';
+import ModelAccess from '../../../../model-access';
 import { loadAgent } from '../agent';
 import {
   actionText,
@@ -499,6 +500,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
               onValid={(id) => setVerified((previous) => new Set(previous).add(id))}
             />
 
+            <ModelAccess />
             <details className="panel claims-card claims-details">
               <summary>Details</summary>
               <dl>

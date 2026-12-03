@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { proposeClaimAction, submitClaimProposal, type ClaimTask } from '../../../../claims-agent';
 import { createCourierClaimsClient } from '../../../../claims-client';
+import ModelAccess from '../../../../model-access';
 import { loadAgent } from '../agent';
 import {
   DECISION_TEXT,
@@ -469,6 +470,7 @@ export default function Review({ handoffId }: { handoffId: string }) {
               </p>
             </div>
 
+            <ModelAccess />
             <details className="panel claims-card claims-details">
               <summary>Details</summary>
               <dl>

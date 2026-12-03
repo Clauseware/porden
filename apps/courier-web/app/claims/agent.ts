@@ -1,5 +1,6 @@
 import { PublicConfig } from '@porden/contracts';
 import type { ClaimEngine } from '../../../claims-agent';
+import { readVisitorModel } from '../../../visitor-model';
 
 // Loads the nsDeploy runtime the same way packages/sdk/src/delivery.ts does: from /runtime, with the
 // server-side model route. Everything the runtime returns is checked here, so nothing is asserted.
@@ -47,13 +48,21 @@ export async function loadAgent(): Promise<Agent> {
     throw new Error('RUNTIME_UNAVAILABLE');
   const bindings = actionsModule.actionBindings;
   const review = transportModule.reviewActions;
+  const visitor = await readVisitorModel();
   const engine: unknown = Reflect.construct(engineModule.Engine, [
-    {
-      originUrl: location.origin,
-      byokKey: 'server-openrouter',
-      routerOverride: new URL('/api/llm', location.origin).href,
-      modelOverride: config.data.openrouterModel,
-    },
+    visitor
+      ? {
+          originUrl: location.origin,
+          byokKey: visitor.key,
+          routerOverride: visitor.router,
+          modelOverride: visitor.model,
+        }
+      : {
+          originUrl: location.origin,
+          byokKey: 'server-openrouter',
+          routerOverride: new URL('/api/llm', location.origin).href,
+          modelOverride: config.data.openrouterModel,
+        },
   ]);
   if (!isEngine(engine)) throw new Error('RUNTIME_UNAVAILABLE');
   // The person decides: the runtime's own dialog shows the proposed action before it is sent.

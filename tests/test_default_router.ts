@@ -101,7 +101,7 @@ try {
   for (const role of ['merchant', 'courier'] as const) {
     await check(`${role}: public manifest publishes the same-origin publisher-funded default router`, async () => {
       const manifest = await (await stack.apps[role].request('/agent-manifest.json')).json();
-      assert.deepEqual(manifest.llm_router, { base_url: `${origins[role]}/api/llm`, publisher_funded: true, mock: false });
+      assert.deepEqual(manifest.llm_router, { base_url: `${origins[role]}/api/llm`, byok_router: 'https://openrouter.ai/api/v1', publisher_funded: true, mock: false });
       assert.equal('direct_byok' in manifest.deployment, false);
       const network = await (await stack.apps[role].request(`/${role}.network.json`)).json();
       assert.deepEqual(network.llm_config, { model_name: model });

@@ -19,6 +19,7 @@ export type ClientOptions = {
   senderApiBaseUrl?: string;
   runtimeAssetBaseUrl?: string;
   model?: string;
+  visitorModel?: {key: string; router: string; model: string};
   onEvent?: (event: PordenEvent) => void;
 };
 function runtimeError(error: unknown): PordenError {
@@ -130,8 +131,11 @@ export function createPordenClient(options: ClientOptions = {}) {
         const {actionBindings} = await load('actions.js') as BindingsModule;
         const {reviewActions} = await load('action-transport.js') as ReviewModule;
         const courierUrl = `${draft.recipientOrigin}/courier`, approved: ActionArguments = approval.arguments;
-        const engine = new Engine({originUrl: location.origin, byokKey: 'server-openrouter',
-          routerOverride: new URL(`${base}/llm`, location.origin).href, modelOverride: options.model});
+        const visitor = options.visitorModel;
+        const engine = new Engine(visitor
+          ? {originUrl: location.origin, byokKey: visitor.key, routerOverride: visitor.router, modelOverride: visitor.model}
+          : {originUrl: location.origin, byokKey: 'server-openrouter',
+            routerOverride: new URL(`${base}/llm`, location.origin).href, modelOverride: options.model});
         engine.onConsent = async info => {
           if (info.kind !== 'network' || info.peerOrigin !== new URL(draft.recipientOrigin).host ||
             canonicalize(JSON.parse(info.requestText)) !== canonicalize(approved)) throw new PordenError('CONSENT_SCOPE_MISMATCH', 403);
