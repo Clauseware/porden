@@ -15,12 +15,6 @@ export function HowItWorks() {
               Four steps. <span className="thread-text">Nothing extra crosses.</span>
             </h2>
           </div>
-          <p
-            className="sx-rise max-w-md text-lg text-pretty text-muted-foreground lg:justify-self-end"
-            style={{ '--d': '120ms' } as React.CSSProperties}
-          >
-            The same lifecycle for any kind of work and any two organizations.
-          </p>
         </div>
         <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((step, index) => (

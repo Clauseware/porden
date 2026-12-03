@@ -20,7 +20,7 @@ COPY packages/contracts/package.json ./packages/contracts/package.json
 COPY packages/sdk/package.json ./packages/sdk/package.json
 RUN bun install --frozen-lockfile --ignore-scripts
 COPY packages ./packages
-COPY apps/brand.css apps/logo.tsx apps/task-consumer.tsx apps/task-consumer.css ./apps/
+COPY apps/brand.css apps/logo.tsx apps/task-consumer.tsx apps/task-consumer.css apps/claims-agent.ts apps/claims-client.ts ./apps/
 COPY apps/${APP} ./apps/${APP}
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN API_INTERNAL_ORIGIN="$API_INTERNAL_ORIGIN" PORDEN_API_INTERNAL_ORIGIN="$PORDEN_API_INTERNAL_ORIGIN" \

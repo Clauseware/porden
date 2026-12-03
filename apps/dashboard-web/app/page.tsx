@@ -1,4 +1,11 @@
-import Dashboard from './dashboard';
+import { Suspense } from 'react';
+import Dashboard from '@/features/handoffs/components/dashboard';
+
 export default function Page() {
-  return <Dashboard />;
+  // The list view reads its filters from the URL, which needs a Suspense boundary.
+  return (
+    <Suspense>
+      <Dashboard />
+    </Suspense>
+  );
 }
