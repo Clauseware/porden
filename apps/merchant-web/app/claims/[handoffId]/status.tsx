@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { proposeClaimAction, submitClaimProposal, type ClaimTask } from '../../../../claims-agent';
 import { createMerchantClaimsClient } from '../../../../claims-client';
+import ModelAccess from '../../../../model-access';
 import { loadAgent } from '../agent';
 import {
   actionText,
@@ -336,7 +337,9 @@ export default function Status({ handoffId }: { handoffId: string }) {
                     <li key={entry}>{entry.replaceAll('_', ' ')}</li>
                   ))}
                 </ul>
-                <p className="hint">Photos can’t be attached here. Answer in words.</p>
+                <p className="hint">
+                  Photos can’t be attached here. Describe in words what the photo shows.
+                </p>
                 <label htmlFor="answer">Your answer</label>
                 <textarea
                   id="answer"
@@ -497,6 +500,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
               onValid={(id) => setVerified((previous) => new Set(previous).add(id))}
             />
 
+            <ModelAccess />
             <details className="panel claims-card claims-details">
               <summary>Details</summary>
               <dl>

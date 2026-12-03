@@ -32,7 +32,7 @@ Porden is a handoff service for work that crosses an organizational boundary. On
 
 It is built for a common gap in agent-to-agent work. When agents from two organizations agree on something, the agreement often lives only in each side's own logs, with no shared record of what was agreed, who approved it, or whether the terms changed afterwards.
 
-You integrate Porden into an existing application or agent workflow through the TypeScript SDK or the REST API (`/api/v2`). Porden has no knowledge of your domain. Terms are a generic structure (goal, constraints, acceptance criteria, budget, evidence), and your application decides what they mean.
+You integrate Porden into an existing application or agent workflow through the TypeScript SDK or the REST API (`/api/v1`). Porden has no knowledge of your domain. Terms are a generic structure (goal, constraints, acceptance criteria, budget, evidence), and your application decides what they mean.
 
 This repository contains the platform API, the SDK, an approval dashboard, and two reference applications (a merchant and a courier) that use Porden to settle damaged-parcel claims.
 
@@ -99,7 +99,7 @@ bun run dev:courier
 
 | Service              | URL                          | Demo account                 |
 | -------------------- | ---------------------------- | ---------------------------- |
-| Platform API         | http://127.0.0.1:5300/api/v2 | Integration token or session |
+| Platform API         | http://127.0.0.1:5300/api/v1 | Integration token or session |
 | Dashboard            | http://localhost:4300        | `a.approver` or `b.approver` |
 | Company A (`/tasks`) | http://localhost:4100/tasks  | `a.member`                   |
 | Company B (`/tasks`) | http://localhost:4200/tasks  | `b.member`                   |
@@ -117,7 +117,7 @@ import { createHandoffClient, HandoffWriteUnknown } from '@porden/sdk';
 
 // Server-side integration: keep this token out of browser bundles.
 const porden = createHandoffClient({
-  baseUrl: 'https://porden.example/api/v2',
+  baseUrl: 'https://porden.example/api/v1',
   token: process.env.PORDEN_INTEGRATION_TOKEN,
 });
 
@@ -166,14 +166,14 @@ The request and response types are inferred from the Zod schemas in [`packages/c
  Company A app            Dashboard             Company B app
  merchant-web :4100    dashboard-web :4300    courier-web :4200
         |                     |                      |
-        +----------- /api/v2 (proxied) --------------+
+        +---------- platform API (proxied) ----------+
                               |
                     Platform API (Hono) :5300
                               |
                  PostgreSQL (porden_platform)
 ```
 
-Each Next.js app proxies `/api/v2` to the platform API, so browser sessions use first-party cookies. Machine integrations call the API with a Bearer token and cannot make human approval decisions.
+Each Next.js app proxies the platform API (`/api/v1` on the dashboard; `/porden/v1` on the merchant and courier apps, whose own `/api/v1` is their organization API), so browser sessions use first-party cookies. Machine integrations call the API with a Bearer token and cannot make human approval decisions.
 
 In the reference workflow, the merchant and courier also run their own organization APIs (ports 5100 and 5200), each with its own database. Those APIs call the platform with a server-side integration token.
 
@@ -181,7 +181,7 @@ In the reference workflow, the merchant and courier also run their own organizat
 
 | Path                                       | What it holds                                                            |
 | ------------------------------------------ | ------------------------------------------------------------------------ |
-| [`apps/api`](apps/api)                     | Hono APIs: the platform (`/api/v2`) and the organization APIs (`/api/v1`) |
+| [`apps/api`](apps/api)                     | Hono APIs: the platform and the organization APIs, each under `/api/v1` |
 | [`apps/dashboard-web`](apps/dashboard-web) | Handoff list and human approval UI                                       |
 | [`apps/merchant-web`](apps/merchant-web)   | Merchant reference app: `/`, `/claims`, `/verify` and `/tasks`           |
 | [`apps/courier-web`](apps/courier-web)     | Courier reference app: `/`, `/claims` and `/tasks`                       |

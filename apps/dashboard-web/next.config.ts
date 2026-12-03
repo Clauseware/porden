@@ -4,7 +4,7 @@ const config: NextConfig = {
   transpilePackages: ['@porden/sdk', '@porden/contracts'],
   async rewrites() {
     return [
-      { source: '/api/v2/:path*', destination: `${backend}/api/v2/:path*` },
+      { source: '/api/v1/:path*', destination: `${backend}/api/v1/:path*` },
       { source: '/.well-known/jwks.json', destination: `${backend}/.well-known/jwks.json` },
     ];
   },

@@ -74,7 +74,7 @@ try{
   const signing=signer(config),app=createPlatformApp(config,handoffService(database,signing),platformAuth(database,config),signing);
   server=Bun.serve({hostname:'127.0.0.1',port:5300,fetch:app.fetch});
   for(const [role,origin,peerOrigin,port] of [['merchant',origins.a,origins.b,5100],['courier',origins.b,origins.a,5200]]){
-    const assets=new Hono();agentRoutes(assets,loadConfig({ORGANIZATION_ROLE:role,PUBLIC_ORIGIN:origin,PEER_ORIGIN:peerOrigin,DATABASE_URL:url,SESSION_SECRET:'s'.repeat(32),PARTNER_SECRET:'p'.repeat(32),DEMO_PASSWORD:password,SIGNING_KEY_PATH:keyPath,GROQ_API_KEY:'scripted-not-a-key',GROQ_MODEL:'porden-scripted-test'}));
+    const assets=new Hono();agentRoutes(assets,loadConfig({ORGANIZATION_ROLE:role,PUBLIC_ORIGIN:origin,PEER_ORIGIN:peerOrigin,DATABASE_URL:url,SESSION_SECRET:'s'.repeat(32),PARTNER_SECRET:'p'.repeat(32),DEMO_PASSWORD:password,SIGNING_KEY_PATH:keyPath,GROQ_API_KEY:'unused-test-key',GROQ_MODEL:'unused-test-model'}));
     assetServers.push(Bun.serve({hostname:'127.0.0.1',port,fetch:assets.fetch}));
   }
   for(const [name,port] of [['merchant',4100],['courier',4200],['dashboard',4300]]){
@@ -89,7 +89,7 @@ try{
   assert.ok(ready,'Next.js apps did not become ready');
   browser=await chromium.launch({headless:true,...(process.env.HANDOFF_CHROME?{executablePath:process.env.HANDOFF_CHROME}:{})});
   const a=await page(),b=await page(),dashboardA=await page(),dashboardB=await page();
-  const agentA=createHandoffClient({baseUrl:'http://127.0.0.1:5300/api/v2',token:tokenA}),agentB=createHandoffClient({baseUrl:'http://127.0.0.1:5300/api/v2',token:tokenB});
+  const agentA=createHandoffClient({baseUrl:'http://127.0.0.1:5300/api/v1',token:tokenA}),agentB=createHandoffClient({baseUrl:'http://127.0.0.1:5300/api/v1',token:tokenB});
   await run('Company A creates a $500 task with safely rendered evidence',async()=>{
     const jwks=await (await fetch(origins.dashboard+'/.well-known/jwks.json')).json();assert.equal(jwks.keys[0].kid,config.keyId);
     await consumerLogin(a,'a','a.member');await consumerLogin(b,'b','b.member');
@@ -137,7 +137,7 @@ try{
     const requestId='official-platform:'+crypto.randomUUID()+':0';
     const result=await bridgeCreate(args,requestId);
     assert.equal(result.handoff.status,'draft');
-    const reconciliation=await a.request.get(origins.a+'/api/v2/operations/'+result.receipt.requestId);
+    const reconciliation=await a.request.get(origins.a+'/porden/v1/operations/'+result.receipt.requestId);
     assert.equal(reconciliation.status(),200);assert.equal((await reconciliation.json()).handoff.id,result.handoff.id);
     assert.deepEqual(await agentA.verifyReceipt(result.receipt.signedReceipt),Object.fromEntries(Object.entries(result.receipt).filter(([key])=>key!=='signedReceipt')));
     const replay=await bridgeCreate(args,requestId);assert.equal(replay.receipt.signedReceipt,result.receipt.signedReceipt);
@@ -199,8 +199,8 @@ try{
     await stranger.goto(origins.dashboard+'/handoffs/'+firstId);await stranger.getByRole('alert').filter({hasText:'The requested record was not found.'}).waitFor();
     assert.equal(await stranger.getByRole('heading',{name:'Exact current terms',exact:true}).count(),0);
     assert.equal(await stranger.getByRole('checkbox').count(),0);
-    const session=await (await stranger.request.get(origins.dashboard+'/api/v2/session')).json();
-    const forged=await stranger.request.post(origins.dashboard+'/api/v2/handoffs/'+firstId+'/approve',{headers:{Origin:origins.dashboard,'X-CSRF-Token':session.csrf},data:{...key(),version:1}});assert.equal(forged.status(),404);
+    const session=await (await stranger.request.get(origins.dashboard+'/api/v1/session')).json();
+    const forged=await stranger.request.post(origins.dashboard+'/api/v1/handoffs/'+firstId+'/approve',{headers:{Origin:origins.dashboard,'X-CSRF-Token':session.csrf},data:{...key(),version:1}});assert.equal(forged.status(),404);
   });
   await run('receiver refusal, sender cancellation and rejected revision stay explicit',async()=>{
     const refusal=(await agentA.createHandoff({...key(),receiverOrganizationId:orgB,terms:{...terms,goal:'Refuse this task'}})).handoff;await decide(dashboardA,refusal.id,1);
@@ -211,27 +211,27 @@ try{
   });
   await run('lost response survives reload and reconciles without a second write',async()=>{
     const [{count:before}]=await database`SELECT count(*)::int AS count FROM handoffs`;let writes=0;
-    await a.route('**/api/v2/handoffs',async route=>{if(route.request().method()==='POST'){writes++;await route.fetch();await route.abort('failed');}else await route.continue();});
+    await a.route('**/porden/v1/handoffs',async route=>{if(route.request().method()==='POST'){writes++;await route.fetch();await route.abort('failed');}else await route.continue();});
     await a.getByLabel('Task goal',{exact:true}).fill('Recover lost acknowledgement');await a.getByRole('button',{name:'Create handoff',exact:true}).click();await a.getByRole('heading',{name:'Write outcome unknown',exact:true}).waitFor();
     assert.equal(await a.getByRole('button',{name:'Create handoff',exact:true}).isDisabled(),true);
     await a.reload();await a.getByRole('button',{name:'Check operation receipt',exact:true}).click();await a.getByRole('status').filter({hasText:'no write was repeated'}).waitFor();
-    const [{count:after}]=await database`SELECT count(*)::int AS count FROM handoffs`;assert.equal(after,before+1);assert.equal(writes,1);await a.unroute('**/api/v2/handoffs');
+    const [{count:after}]=await database`SELECT count(*)::int AS count FROM handoffs`;assert.equal(after,before+1);assert.equal(writes,1);await a.unroute('**/porden/v1/handoffs');
   });
   await run('malformed evidence, stale decisions and duplicate request conflicts fail predictably',async()=>{
     const input={...key(),receiverOrganizationId:orgB,terms:{...terms,goal:'Idempotent task'}};
     const [first,duplicate]=await Promise.all([agentA.createHandoff(input),agentA.createHandoff(input)]);assert.equal(first.receipt.signedReceipt,duplicate.receipt.signedReceipt);
     await assert.rejects(agentA.createHandoff({...input,terms:{...input.terms,evidence:[{claim:'Changed',source:{url:'https://example.com/changed'}}]}}),error=>error.status===409);
-    const session=await (await dashboardA.request.get(origins.dashboard+'/api/v2/session')).json();
-    const stale=await dashboardA.request.post(origins.dashboard+'/api/v2/handoffs/'+firstId+'/approve',{headers:{Origin:origins.dashboard,'X-CSRF-Token':session.csrf},data:{...key(),version:1}});assert.equal(stale.status(),409);
-    const invalid=await a.request.post(origins.a+'/api/v2/handoffs',{headers:{Origin:origins.a,'X-CSRF-Token':(await (await a.request.get(origins.a+'/api/v2/session')).json()).csrf},data:{...key(),receiverOrganizationId:orgB,terms:{...terms,evidence:[{claim:'Bad URL',source:{url:'javascript:alert(1)'}}]}}});assert.equal(invalid.status(),400);
+    const session=await (await dashboardA.request.get(origins.dashboard+'/api/v1/session')).json();
+    const stale=await dashboardA.request.post(origins.dashboard+'/api/v1/handoffs/'+firstId+'/approve',{headers:{Origin:origins.dashboard,'X-CSRF-Token':session.csrf},data:{...key(),version:1}});assert.equal(stale.status(),409);
+    const invalid=await a.request.post(origins.a+'/porden/v1/handoffs',{headers:{Origin:origins.a,'X-CSRF-Token':(await (await a.request.get(origins.a+'/porden/v1/session')).json()).csrf},data:{...key(),receiverOrganizationId:orgB,terms:{...terms,evidence:[{claim:'Bad URL',source:{url:'javascript:alert(1)'}}]}}});assert.equal(invalid.status(),400);
   });
   await run('dashboard filters, pagination, empty and transport error states use real contracts',async()=>{
     for(let i=0;i<11;i++)await agentA.createHandoff({...key(),receiverOrganizationId:orgB,terms:{...terms,goal:'Page task '+i}});
-    await dashboardA.goto(origins.dashboard);await dashboardA.getByRole('button',{name:'Next page',exact:true}).click();await dashboardA.getByRole('button',{name:'Previous page',exact:true,disabled:false}).waitFor();
-    await choose(dashboardA,'Status','completed');await dashboardA.getByText(/of 2 results/).waitFor();
-    await choose(dashboardA,'Direction','Received');await dashboardA.getByText(/of 1 results/).waitFor();
-    await dashboardA.route('**/api/v2/handoffs?**',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:{code:'DATABASE_UNAVAILABLE',message:'private diagnostic should never appear'}})}));
-    await choose(dashboardA,'Status','draft');await dashboardA.getByRole('alert').filter({hasText:'Case storage is unavailable.'}).waitFor();assert.equal(await dashboardA.getByText('private diagnostic should never appear').count(),0);await dashboardA.unroute('**/api/v2/handoffs?**');
+    await dashboardA.goto(origins.dashboard);await dashboardA.getByRole('button',{name:'Next page',exact:true}).click();await dashboardA.getByText(/Page 2 ·/).waitFor();
+    await dashboardA.getByLabel('Status',{exact:true}).selectOption('completed');await dashboardA.getByText(/Page 1 · 2 handoffs/).waitFor();
+    await dashboardA.getByLabel('Direction',{exact:true}).selectOption('received');await dashboardA.getByText(/Page 1 · 1 handoffs/).waitFor();
+    await dashboardA.route('**/api/v1/handoffs?**',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:{code:'DATABASE_UNAVAILABLE',message:'private diagnostic should never appear'}})}));
+    await dashboardA.getByLabel('Status',{exact:true}).selectOption('draft');await dashboardA.getByRole('alert').filter({hasText:'Case storage is unavailable.'}).waitFor();assert.equal(await dashboardA.getByText('private diagnostic should never appear').count(),0);await dashboardA.unroute('**/api/v1/handoffs?**');
   });
   await run('session expiry clears private task state and shows sign-in',async()=>{
     await database`UPDATE platform_sessions SET expires_at=now()-interval '1 second' WHERE principal_id IN (SELECT id FROM principals WHERE login='b.member')`;
@@ -240,9 +240,8 @@ try{
   await run('an account change in another tab clears stale organization data',async()=>{
     const switcher=await dashboardA.context().newPage();switcher.setDefaultTimeout(20000);
     await switcher.goto(origins.dashboard);
-    const switched=await switcher.request.post(origins.dashboard+'/api/v2/session',{headers:{Origin:origins.dashboard},data:{login:'c.approver',password}});assert.equal(switched.status(),200);
-    // The dashboard notices the other account and reloads; the proxy lands it on that session, so Company A's data is gone.
-    await dashboardA.getByRole('button',{name:/^Account: Unrelated approver/}).waitFor();
+    const switched=await switcher.request.post(origins.dashboard+'/api/v1/session',{headers:{Origin:origins.dashboard},data:{login:'c.approver',password}});assert.equal(switched.status(),200);
+    await dashboardA.getByRole('heading',{name:'Sign in to Porden',exact:true}).waitFor();
     assert.equal(await dashboardA.getByRole('table').count(),0);
     await dashboardA.getByRole('button',{name:/^Account:/}).click();await dashboardA.getByRole('menuitem',{name:'Sign out',exact:true}).click();await dashboardA.getByRole('heading',{name:'Sign in to Porden',exact:true}).waitFor();
     await dashboardA.getByLabel('Login',{exact:true}).fill('a.approver');await dashboardA.getByLabel('Password',{exact:true}).fill(password);await dashboardA.getByRole('button',{name:'Sign in',exact:true}).click();await dashboardA.getByRole('button',{name:/^Account: Company A approver/}).waitFor();await switcher.close();

@@ -76,9 +76,10 @@ export function agentRoutes(app: Hono, config: Config) {
       },
     ],
     // Spec §4 default inference: this site's same-origin route, paid for by the site and
-    // authenticated by the visitor's site session. BYOK is not offered, so no byok_router.
+    // authenticated by the visitor's site session. A visitor's own key goes to byok_router instead.
     llm_router: {
       base_url: `${origin}/api/llm`,
+      byok_router: 'https://openrouter.ai/api/v1',
       publisher_funded: true,
       mock: false,
     },

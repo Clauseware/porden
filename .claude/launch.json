@@ -6,6 +6,42 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["-y", "bun@1.4.3", "run", "--cwd", "apps/porden", "dev"],
       "port": 4000
+    },
+    {
+      "name": "platform-api",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["-y", "bun@1.4.3", "run", "dev:platform"],
+      "port": 5300
+    },
+    {
+      "name": "merchant-api",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["-y", "bun@1.4.3", "run", "dev:api:merchant"],
+      "port": 5100
+    },
+    {
+      "name": "courier-api",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["-y", "bun@1.4.3", "run", "dev:api:courier"],
+      "port": 5200
+    },
+    {
+      "name": "merchant-web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["-y", "bun@1.4.3", "run", "dev:merchant"],
+      "port": 4100
+    },
+    {
+      "name": "courier-web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["-y", "bun@1.4.3", "run", "dev:courier"],
+      "port": 4200
+    },
+    {
+      "name": "dashboard-web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["-y", "bun@1.4.3", "run", "dev:dashboard"],
+      "port": 4300
     }
   ]
 }

@@ -98,7 +98,7 @@ const createInput = CreateHandoff.parse({
 });
 assert.ok(createInput.terms.remainingWork?.length && createInput.terms.nextStep);
 
-const baseUrl = 'http://127.0.0.1:5300/api/v2';
+const baseUrl = 'http://127.0.0.1:5300/api/v1';
 const sender = createHandoffClient({ baseUrl, token: senderToken.secret });
 const receiverClient = createHandoffClient({ baseUrl, token: receiverToken.secret });
 const created = await sender.createHandoff(createInput);

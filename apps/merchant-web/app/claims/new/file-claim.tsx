@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { proposeClaimAction, submitClaimProposal, type ClaimTurn } from '../../../../claims-agent';
 import { createMerchantClaimsClient } from '../../../../claims-client';
+import ModelAccess from '../../../../model-access';
 import { loadAgent, type Agent } from '../agent';
 import { deriveClaim } from './claim-args';
 import { ALL_FIELDS, failureText, FIELD_LABEL, isSignedOut, moneyText, refusalText } from '../copy';
@@ -33,6 +34,9 @@ type Phase =
       claimId?: string;
     }
   | { state: 'unknown'; operationId?: string; checking: boolean; text: string };
+
+const SAMPLE_REQUEST =
+  'The vase arrived shattered and the box was crushed. Please send a replacement.';
 
 export default function FileClaim() {
   const [client] = useState(() => createMerchantClaimsClient());
@@ -318,9 +322,26 @@ export default function FileClaim() {
             value={text}
             onChange={(event) => setText(event.target.value)}
           />
-          <button type="submit" disabled={!canSend}>
-            {phase.state === 'working' ? 'Working…' : 'Send'}
-          </button>
+          <div className="actions">
+            <button type="submit" disabled={!canSend}>
+              {phase.state === 'working' ? 'Working…' : 'Send'}
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={working}
+              onClick={() => {
+                setText(SAMPLE_REQUEST);
+                inputRef.current?.focus();
+              }}
+            >
+              Use a sample request
+            </button>
+          </div>
+          <p className="hint">
+            The sample asks for a replacement, which the courier’s policy accepts. Asking for a
+            refund shows the courier’s question and counter-offer.
+          </p>
         </form>
 
         <div aria-live="polite" className="claims-live">
@@ -412,6 +433,8 @@ export default function FileClaim() {
             </div>
           )}
         </div>
+
+        <ModelAccess />
       </div>
     </section>
   );

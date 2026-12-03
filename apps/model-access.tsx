@@ -1,0 +1,168 @@
+'use client';
+
+import { PublicConfig } from '@porden/contracts';
+import { useEffect, useId, useState } from 'react';
+import {
+  clearVisitorModel,
+  readVisitorModel,
+  routerProblem,
+  saveVisitorModel,
+  type VisitorModel,
+} from './visitor-model';
+
+type Note = { tone: 'ok' | 'error'; text: string };
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+async function publishedRouter() {
+  const response = await fetch('/agent-manifest.json');
+  if (!response.ok) return '';
+  const manifest: unknown = await response.json();
+  if (!isObject(manifest) || !isObject(manifest.llm_router)) return '';
+  const router = manifest.llm_router.byok_router;
+  return typeof router === 'string' ? router : '';
+}
+
+async function siteModel() {
+  const response = await fetch('/api/config');
+  if (!response.ok) return '';
+  const config = PublicConfig.safeParse(await response.json());
+  return config.success ? config.data.openrouterModel : '';
+}
+
+export default function ModelAccess() {
+  const id = useId();
+  const [active, setActive] = useState<VisitorModel | null>(null);
+  const [ready, setReady] = useState(false);
+  const [router, setRouter] = useState('');
+  const [model, setModel] = useState('');
+  const [key, setKey] = useState('');
+  const [note, setNote] = useState<Note | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    Promise.all([readVisitorModel(), publishedRouter(), siteModel()]).then(
+      ([stored, defaultRouter, defaultModel]) => {
+        if (!current) return;
+        setActive(stored);
+        setRouter(stored?.router ?? defaultRouter);
+        setModel(stored?.model ?? defaultModel);
+        setReady(true);
+      },
+      () => {
+        if (!current) return;
+        setNote({
+          tone: 'error',
+          text: 'Model settings could not be loaded. Reload the page to try again.',
+        });
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, []);
+
+  async function save() {
+    const setup = {
+      key: key.trim(),
+      router: router.trim().replace(/\/$/, ''),
+      model: model.trim(),
+    };
+    const problem = routerProblem(setup.router);
+    if (problem !== null) return setNote({ tone: 'error', text: problem });
+    if (!setup.model) return setNote({ tone: 'error', text: 'Enter the model to use.' });
+    if (!setup.key) return setNote({ tone: 'error', text: 'Enter your API key.' });
+    try {
+      await saveVisitorModel(setup);
+    } catch {
+      return setNote({
+        tone: 'error',
+        text: 'Your key could not be kept in this tab, so it is not in use. Check that the browser allows site storage.',
+      });
+    }
+    setActive(setup);
+    setRouter(setup.router);
+    setModel(setup.model);
+    setKey('');
+    setNote({ tone: 'ok', text: 'Your key is in use for agent runs in this tab.' });
+  }
+
+  async function remove() {
+    try {
+      await clearVisitorModel();
+    } catch {
+      return setNote({
+        tone: 'error',
+        text: 'Your key could not be removed. Close this tab to remove it.',
+      });
+    }
+    setActive(null);
+    setKey('');
+    setNote({ tone: 'ok', text: 'Your key was removed. Agent runs use this site’s model again.' });
+  }
+
+  return (
+    <details className="panel claims-card claims-details">
+      <summary>Model access: {active ? 'your own key' : 'this site’s model'}</summary>
+      <p>
+        {active
+          ? `Agent runs in this tab use your key with ${new URL(active.router).host}, model ${active.model}.`
+          : 'Agent runs use the model this site pays for. You can use your own key instead.'}
+      </p>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
+        <label htmlFor={`${id}-router`}>Router base URL</label>
+        <input
+          id={`${id}-router`}
+          inputMode="url"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={300}
+          value={router}
+          onChange={(event) => setRouter(event.target.value)}
+        />
+        <label htmlFor={`${id}-model`}>Model</label>
+        <input
+          id={`${id}-model`}
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={200}
+          value={model}
+          onChange={(event) => setModel(event.target.value)}
+        />
+        <label htmlFor={`${id}-key`}>API key</label>
+        <input
+          id={`${id}-key`}
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={400}
+          value={key}
+          onChange={(event) => setKey(event.target.value)}
+          aria-describedby={`${id}-hint`}
+        />
+        <p className="hint" id={`${id}-hint`}>
+          Your key stays in this browser tab. It is sent only to the router above, never to this
+          site or to the other organization. Closing the tab removes it.
+        </p>
+        <div className="actions">
+          <button type="submit" disabled={!ready}>
+            {active ? 'Replace my key' : 'Use my key'}
+          </button>
+          {active && (
+            <button type="button" className="secondary" onClick={() => void remove()}>
+              Remove my key
+            </button>
+          )}
+        </div>
+      </form>
+      {note && <p role={note.tone === 'error' ? 'alert' : 'status'}>{note.text}</p>}
+    </details>
+  );
+}

@@ -20,7 +20,7 @@ export async function hashParameters(parameters:unknown) {
   return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
 }
 export function createHandoffClient(options:HandoffClientOptions={}) {
-  const base=(options.baseUrl||'/api/v2').replace(/\/$/,'');
+  const base=(options.baseUrl||'/api/v1').replace(/\/$/,'');
   const fetcher=options.fetch||fetch;
   let csrf:string|undefined;
   function input<T extends z.ZodType>(schema:T,value:unknown):z.output<T> {

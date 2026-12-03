@@ -7,8 +7,8 @@ const config: NextConfig = {
   async rewrites() {
     return [
       {
-        source: '/api/v2/:path*',
-        destination: `${process.env.PORDEN_API_INTERNAL_ORIGIN || 'http://127.0.0.1:5300'}/api/v2/:path*`,
+        source: '/porden/v1/:path*',
+        destination: `${process.env.PORDEN_API_INTERNAL_ORIGIN || 'http://127.0.0.1:5300'}/api/v1/:path*`,
       },
       ...[
         '/api/:path*',
