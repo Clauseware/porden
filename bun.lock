@@ -41,11 +41,18 @@
       "name": "@porden/dashboard-web",
       "version": "0.1.0",
       "dependencies": {
+        "@base-ui/react": "^1.9.0",
         "@porden/contracts": "workspace:*",
         "@porden/sdk": "workspace:*",
+        "@tailwindcss/postcss": "^4.3.5",
+        "class-variance-authority": "^0.7.1",
+        "clsx": "^2.1.1",
+        "lucide-react": "^1.78.0",
         "next": "16.4.6",
         "react": "19.2.8",
         "react-dom": "19.2.8",
+        "tailwind-merge": "^3.7.1",
+        "tailwindcss": "^4.3.5",
       },
     },
     "apps/merchant-web": {
