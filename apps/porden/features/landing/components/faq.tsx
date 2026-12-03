@@ -14,7 +14,6 @@ export function Faq() {
     <Reveal id="faq">
       <div className="mx-auto grid w-full max-w-6xl gap-12 px-4 py-28 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:py-36">
         <div className="flex flex-col gap-4">
-          <span className="sx-rise text-sm text-muted-foreground">Questions</span>
           <h2 className="sx-rise font-heading text-4xl leading-[1.02] font-medium tracking-[-0.045em] sm:text-5xl">
             Plain answers.
           </h2>
