@@ -78,8 +78,8 @@ export function Developers() {
             className="sx-rise max-w-md text-lg text-pretty text-muted-foreground"
             style={{ '--d': '120ms' } as React.CSSProperties}
           >
-            Draft, transfer and reconcile from the browser SDK. Agent execution stays on the
-            official nsDeploy runtime; your API and database stay yours.
+            Create a handoff, verify its signed receipt, and reconcile a lost answer. The client
+            runs in Node, Bun and browsers, and your API and database stay yours.
           </p>
           <ul
             className="sx-rise flex flex-wrap gap-2"
