@@ -205,3 +205,42 @@
   height: 100%;
   overflow: visible;
 }
+
+/* Footer wordmark: letters rise in turn, each a step further along the thread colours, and lift
+   under the pointer. The mask fades the word into the bottom edge. */
+.wordmark {
+  mask-image: linear-gradient(to bottom, black 10%, transparent 92%);
+}
+
+.wordmark span {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(55%) rotate(4deg);
+  transform-origin: 50% 100%;
+  animation-delay: calc(var(--i) * -2.2s);
+  transition:
+    transform 1100ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 700ms ease-out,
+    filter 300ms ease-out;
+  transition-delay: calc(var(--i) * 90ms);
+}
+
+[data-inview] .wordmark span {
+  opacity: 1;
+  transform: none;
+}
+
+[data-inview] .wordmark span:hover {
+  transform: translateY(-5%);
+  filter: brightness(1.25);
+  transition-delay: 0ms;
+  transition-duration: 350ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wordmark span {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

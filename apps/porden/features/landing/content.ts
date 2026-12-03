@@ -2,13 +2,47 @@
 
 import type { IlloName } from './components/illo';
 
-/** Sections linked from the nav and the footer. */
+/** Sections linked from the nav. */
 export const navigation = [
   { href: '#how', label: 'How it works' },
   { href: '#guarantees', label: 'Guarantees' },
   { href: '#developers', label: 'Developers' },
   { href: '#faq', label: 'FAQ' },
-  { href: '/docs', label: 'Docs' },
+];
+
+export const repositoryUrl = 'https://github.com/Clauseware/porden';
+
+/** Footer link groups. Every link goes somewhere real. */
+export const footerColumns = [
+  {
+    title: 'Product',
+    links: [
+      { href: '#how', label: 'How it works' },
+      { href: '#guarantees', label: 'Guarantees' },
+      { href: '#developers', label: 'Developers' },
+      { href: '#faq', label: 'FAQ' },
+    ],
+  },
+  {
+    title: 'SDK',
+    links: [
+      { href: '/docs', label: 'Introduction' },
+      { href: '/docs/quickstart', label: 'Quickstart' },
+      { href: '/docs/lifecycle', label: 'Handoff lifecycle' },
+      { href: '/docs/receipts', label: 'Signed receipts' },
+      { href: '/docs/uncertain-writes', label: 'Uncertain writes' },
+      { href: '/docs/errors', label: 'Errors' },
+    ],
+  },
+  {
+    title: 'Open source',
+    links: [
+      { href: repositoryUrl, label: 'GitHub' },
+      { href: `${repositoryUrl}/issues`, label: 'Issues' },
+      { href: `${repositoryUrl}/blob/dev/CONTRIBUTING.md`, label: 'Contributing' },
+      { href: `${repositoryUrl}/blob/dev/LICENSE`, label: 'License' },
+    ],
+  },
 ];
 
 /** The band of words under the hero. */
