@@ -171,12 +171,12 @@ beforeAll(async () => {
   merchantApp = createApp(merchantConfig, merchant, merchantSigning, routeFetch);
   courierApp = createApp(courierConfig, courier, courierSigning, routeFetch);
   sender = createHandoffClient({
-    baseUrl: platformOrigin + '/api/v2',
+    baseUrl: platformOrigin + '/api/v1',
     token: tokenA,
     fetch: routeFetch,
   });
   receiver = createHandoffClient({
-    baseUrl: platformOrigin + '/api/v2',
+    baseUrl: platformOrigin + '/api/v1',
     token: tokenB,
     fetch: routeFetch,
   });
@@ -302,7 +302,7 @@ integration(
     // Advance only through a provisioned human approver, preserving the public transition rules.
     let cookie = '';
     const human = createHandoffClient({
-      baseUrl: platformOrigin + '/api/v2',
+      baseUrl: platformOrigin + '/api/v1',
       fetch: async (input, init) => {
         const headers = new Headers(init?.headers);
         headers.set('Origin', platformOrigin);

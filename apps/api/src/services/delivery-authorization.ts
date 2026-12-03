@@ -24,7 +24,7 @@ export function deliveryPlatform(config: Config, fetcher: Fetcher) {
   const integration = config.platform;
   if (!integration) throw new ApiError('AUTHORIZATION_UNAVAILABLE', 503);
   const client = createHandoffClient({
-    baseUrl: integration.origin + '/api/v2',
+    baseUrl: integration.origin + '/api/v1',
     token: integration.token,
     fetch: (url, init) =>
       fetcher(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(5000) }),

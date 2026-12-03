@@ -28,10 +28,10 @@ try {
     try { await assert.rejects(async () => wrongPassword`SELECT 1`, error => error.errno === '28P01'); }
     finally { await wrongPassword.close(); }
   });
-  const sender = createHandoffClient({baseUrl: api + '/api/v2', token: process.env.MERCHANT_INTEGRATION_TOKEN});
-  const receiver = createHandoffClient({baseUrl: api + '/api/v2', token: process.env.COURIER_INTEGRATION_TOKEN});
+  const sender = createHandoffClient({baseUrl: api + '/api/v1', token: process.env.MERCHANT_INTEGRATION_TOKEN});
+  const receiver = createHandoffClient({baseUrl: api + '/api/v1', token: process.env.COURIER_INTEGRATION_TOKEN});
   let humanCookie = '';
-  const human = createHandoffClient({baseUrl: merchantOrigin + '/api/v2', fetch: async (url, init) => {
+  const human = createHandoffClient({baseUrl: merchantOrigin + '/porden/v1', fetch: async (url, init) => {
     const headers = new Headers(init?.headers); headers.set('Origin', merchantOrigin);
     if (humanCookie) headers.set('Cookie', humanCookie);
     const response = await fetch(url, {...init, headers});
@@ -68,14 +68,14 @@ try {
     await assert.rejects(() => fetch(api + '/health', {tls: {ca: wrongCA}}));
   });
   await check('exact CORS allowlist, credentialed preflight, CSRF and organization boundaries', async () => {
-    const preflight = await fetch(api + '/api/v2/handoffs', {method: 'OPTIONS', headers: {Origin: merchantOrigin, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-csrf-token'}});
+    const preflight = await fetch(api + '/api/v1/handoffs', {method: 'OPTIONS', headers: {Origin: merchantOrigin, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-csrf-token'}});
     assert.equal(preflight.headers.get('access-control-allow-origin'), merchantOrigin);
     assert.equal(preflight.headers.get('access-control-allow-credentials'), 'true');
-    const evil = await fetch(api + '/api/v2/handoffs', {headers: {Origin: 'https://evil.porden.test', Authorization: 'Bearer ' + process.env.MERCHANT_INTEGRATION_TOKEN}});
+    const evil = await fetch(api + '/api/v1/handoffs', {headers: {Origin: 'https://evil.porden.test', Authorization: 'Bearer ' + process.env.MERCHANT_INTEGRATION_TOKEN}});
     assert.equal(evil.status, 403); assert.equal(evil.headers.get('access-control-allow-origin'), null);
     await human.signIn({login: 'release-approver', password: process.env.TEST_HUMAN_PASSWORD});
     assert.equal((await human.session()).principal.organizationId, process.env.MERCHANT_ORGANIZATION_ID);
-    const forged = await fetch(api + '/api/v2/handoffs', {method: 'POST', headers: {Origin: merchantOrigin, Cookie: humanCookie, 'Content-Type': 'application/json'}, body: '{}'});
+    const forged = await fetch(api + '/api/v1/handoffs', {method: 'POST', headers: {Origin: merchantOrigin, Cookie: humanCookie, 'Content-Type': 'application/json'}, body: '{}'});
     assert.equal(forged.status, 403);
     assert.equal((await merchant('/session', {password: process.env.MERCHANT_DEMO_PASSWORD})).status, 200);
     assert.equal((await courier('/session', {password: process.env.COURIER_DEMO_PASSWORD})).status, 200);
@@ -118,7 +118,7 @@ try {
   });
   await check('uncertain SDK writes reconcile read-only over HTTPS without an automatic retry', async () => {
     let calls = 0, operationId;
-    const unknown = createHandoffClient({baseUrl: api + '/api/v2', token: process.env.MERCHANT_INTEGRATION_TOKEN, fetch: async (url, init) => {
+    const unknown = createHandoffClient({baseUrl: api + '/api/v1', token: process.env.MERCHANT_INTEGRATION_TOKEN, fetch: async (url, init) => {
       const response = await fetch(url, init);
       if (init?.method === 'POST') { calls++; throw Error('Lost acknowledgement after commit'); }
       return response;
@@ -153,11 +153,11 @@ try {
         const response = await fetch(origin + path);
         assert.equal(response.status, 200, origin + path); assert.match(response.headers.get('content-type') || '', /application\/json/);
       }
-      const platform = await fetch(origin + '/api/v2/session');
+      const platform = await fetch(origin + '/porden/v1/session');
       assert.equal(platform.status, 401); assert.match(platform.headers.get('content-type') || '', /application\/json/);
     }
     for (const path of ['/health', '/.well-known/jwks.json']) assert.match((await fetch(api + path)).headers.get('content-type') || '', /application\/json/);
-    assert.equal((await fetch(api + '/api/v2/session')).status, 401);
+    assert.equal((await fetch(api + '/api/v1/session')).status, 401);
   });
   await check('verifier and sign-in limits hold through Caddy; a spoofed X-Forwarded-For does not reset them', async () => {
     const verify = (headers = {}) => fetch(merchantOrigin + '/api/v1/receipts/verify', {method: 'POST', headers: {'Content-Type': 'application/json', ...headers}, body: JSON.stringify({receipt: 'not-a-receipt'})});
@@ -178,7 +178,7 @@ try {
     assert.ok(await exhaust(courierOrigin + '/api/v1/session', courierOrigin, {password: 'wrong-password'}) <= 21);
     const spoofed = await fetch(courierOrigin + '/api/v1/session', {method: 'POST', headers: {Origin: courierOrigin, 'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.78'}, body: JSON.stringify({password: 'wrong-password'})});
     assert.equal(spoofed.status, 429);
-    assert.ok(await exhaust(api + '/api/v2/session', api, {login: 'release-approver', password: 'wrong-password'}) <= 21);
+    assert.ok(await exhaust(api + '/api/v1/session', api, {login: 'release-approver', password: 'wrong-password'}) <= 21);
   });
   console.log(JSON.stringify({passed: tests.length, tests}));
 } finally { await Promise.all(Object.values(databases).map(database => database.close())); }

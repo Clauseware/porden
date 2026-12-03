@@ -18,7 +18,7 @@ import type {
 } from '@porden/contracts';
 import type { z } from 'zod';
 
-const client = createHandoffClient();
+const client = createHandoffClient({ baseUrl: '/porden/v1' });
 export default function TaskConsumer({ company }: { company: string }) {
   const [principal, setPrincipal] = useState<Principal>(),
     [organizations, setOrganizations] = useState<z.infer<typeof Organization>[]>([]);

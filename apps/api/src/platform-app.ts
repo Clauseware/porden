@@ -71,7 +71,7 @@ export function createPlatformApp(
   });
   app.notFound((c) => c.json(notFoundResponse(c.get('requestId')), 404));
   app.use(
-    '/api/v2/*',
+    '/api/v1/*',
     bodyLimit({
       maxSize: 65536,
       onError: () => {
@@ -80,7 +80,7 @@ export function createPlatformApp(
     }),
   );
   app.use(
-    '/api/v2/*',
+    '/api/v1/*',
     cors({
       origin: (origin) => (config.allowedOrigins.includes(origin) ? origin : undefined),
       credentials: true,
@@ -100,7 +100,7 @@ export function createPlatformApp(
   });
   // Sign-in is a password check open to anyone: 20 attempts per client, 300 in total, per minute.
   app.post(
-    '/api/v2/session',
+    '/api/v1/session',
     rateLimit({ windowMs: 60_000, perClient: 20, total: 300 }),
     async (c, next) => {
       if (!config.allowedOrigins.includes(c.req.header('Origin') || ''))
@@ -121,7 +121,7 @@ export function createPlatformApp(
       return c.json({ principal: session.principal, csrf: session.csrf });
     },
   );
-  app.use('/api/v2/*', async (c, next) => {
+  app.use('/api/v1/*', async (c, next) => {
     const origin = c.req.header('Origin');
     if (origin && !config.allowedOrigins.includes(origin))
       throw new ApiError('ORIGIN_NOT_ALLOWED', 403);
@@ -139,39 +139,39 @@ export function createPlatformApp(
     }
     await next();
   });
-  app.get('/api/v2/session', (c) =>
+  app.get('/api/v1/session', (c) =>
     c.json({ principal: c.get('principal'), csrf: auth.csrf(getCookie(c, cookie) || '') }),
   );
-  app.post('/api/v2/logout', json(z.strictObject({})), async (c) => {
+  app.post('/api/v1/logout', json(z.strictObject({})), async (c) => {
     if (c.get('principal').kind !== 'human') throw new ApiError('UNAUTHORIZED_ACTION', 403);
     await auth.logout(getCookie(c, cookie) || '');
     deleteCookie(c, cookie, { path: '/' });
     return c.json({ signedOut: true });
   });
-  app.get('/api/v2/organizations', async (c) => c.json({ items: await db.organizations() }));
-  app.get('/api/v2/handoffs', query(HandoffQuery), async (c) =>
+  app.get('/api/v1/organizations', async (c) => c.json({ items: await db.organizations() }));
+  app.get('/api/v1/handoffs', query(HandoffQuery), async (c) =>
     c.json(await db.list(c.get('principal'), c.req.valid('query'))),
   );
-  app.post('/api/v2/handoffs', json(CreateHandoff), async (c) =>
+  app.post('/api/v1/handoffs', json(CreateHandoff), async (c) =>
     c.json(await db.create(c.get('principal'), c.req.valid('json')), 201),
   );
-  app.get('/api/v2/handoffs/:id', params(HandoffParams), async (c) =>
+  app.get('/api/v1/handoffs/:id', params(HandoffParams), async (c) =>
     c.json(await db.get(c.get('principal'), c.req.valid('param').id)),
   );
-  app.post('/api/v2/handoffs/:id/approve', params(HandoffParams), json(VersionCommand), async (c) =>
+  app.post('/api/v1/handoffs/:id/approve', params(HandoffParams), json(VersionCommand), async (c) =>
     c.json(await db.approve(c.get('principal'), c.req.valid('param').id, c.req.valid('json'))),
   );
-  app.post('/api/v2/handoffs/:id/accept', params(HandoffParams), json(VersionCommand), async (c) =>
+  app.post('/api/v1/handoffs/:id/accept', params(HandoffParams), json(VersionCommand), async (c) =>
     c.json(await db.accept(c.get('principal'), c.req.valid('param').id, c.req.valid('json'))),
   );
-  app.post('/api/v2/handoffs/:id/reject', params(HandoffParams), json(VersionCommand), async (c) =>
+  app.post('/api/v1/handoffs/:id/reject', params(HandoffParams), json(VersionCommand), async (c) =>
     c.json(await db.accept(c.get('principal'), c.req.valid('param').id, c.req.valid('json'), true)),
   );
-  app.post('/api/v2/handoffs/:id/cancel', params(HandoffParams), json(VersionCommand), async (c) =>
+  app.post('/api/v1/handoffs/:id/cancel', params(HandoffParams), json(VersionCommand), async (c) =>
     c.json(await db.cancel(c.get('principal'), c.req.valid('param').id, c.req.valid('json'))),
   );
   app.post(
-    '/api/v2/handoffs/:id/revisions',
+    '/api/v1/handoffs/:id/revisions',
     params(HandoffParams),
     json(ProposeRevision),
     async (c) =>
@@ -181,7 +181,7 @@ export function createPlatformApp(
       ),
   );
   app.post(
-    '/api/v2/handoffs/:id/revisions/:revisionId/decision',
+    '/api/v1/handoffs/:id/revisions/:revisionId/decision',
     params(RevisionParams),
     json(RevisionDecision),
     async (c) =>
@@ -194,11 +194,11 @@ export function createPlatformApp(
         ),
       ),
   );
-  app.post('/api/v2/handoffs/:id/finish', params(HandoffParams), json(FinishHandoff), async (c) =>
+  app.post('/api/v1/handoffs/:id/finish', params(HandoffParams), json(FinishHandoff), async (c) =>
     c.json(await db.finish(c.get('principal'), c.req.valid('param').id, c.req.valid('json'))),
   );
   app.get(
-    '/api/v2/handoffs/:id/authorization',
+    '/api/v1/handoffs/:id/authorization',
     params(HandoffParams),
     query(AuthorizationQuery),
     async (c) =>
@@ -210,11 +210,11 @@ export function createPlatformApp(
         ),
       ),
   );
-  app.get('/api/v2/approvals', query(z.strictObject({})), async (c) =>
+  app.get('/api/v1/approvals', query(z.strictObject({})), async (c) =>
     c.json(await db.pending(c.get('principal'))),
   );
   app.post(
-    '/api/v2/handoffs/:id/authorization/verify',
+    '/api/v1/handoffs/:id/authorization/verify',
     params(HandoffParams),
     json(VerifyAuthorization),
     async (c) =>
@@ -227,7 +227,7 @@ export function createPlatformApp(
       ),
   );
   app.post(
-    '/api/v2/handoffs/:id/clarifications',
+    '/api/v1/handoffs/:id/clarifications',
     params(HandoffParams),
     json(RequestClarification),
     async (c) =>
@@ -241,7 +241,7 @@ export function createPlatformApp(
       ),
   );
   app.post(
-    '/api/v2/handoffs/:id/clarifications/resolve',
+    '/api/v1/handoffs/:id/clarifications/resolve',
     params(HandoffParams),
     json(ResolveClarification),
     async (c) =>
@@ -254,7 +254,7 @@ export function createPlatformApp(
       ),
   );
   app.post(
-    '/api/v2/handoffs/:id/executions',
+    '/api/v1/handoffs/:id/executions',
     params(HandoffParams),
     json(ReserveExecution),
     async (c) =>
@@ -264,7 +264,7 @@ export function createPlatformApp(
       ),
   );
   app.post(
-    '/api/v2/handoffs/:id/executions/settle',
+    '/api/v1/handoffs/:id/executions/settle',
     params(HandoffParams),
     json(SettleExecution),
     async (c) =>
@@ -272,10 +272,10 @@ export function createPlatformApp(
         await db.settleExecution(c.get('principal'), c.req.valid('param').id, c.req.valid('json')),
       ),
   );
-  app.get('/api/v2/workflows/:id', params(HandoffParams), async (c) =>
+  app.get('/api/v1/workflows/:id', params(HandoffParams), async (c) =>
     c.json(await db.workflow(c.get('principal'), c.req.valid('param').id)),
   );
-  app.get('/api/v2/operations/:id', params(HandoffParams), async (c) =>
+  app.get('/api/v1/operations/:id', params(HandoffParams), async (c) =>
     c.json(await db.reconcile(c.get('principal'), c.req.valid('param').id)),
   );
   return app;

@@ -56,7 +56,7 @@ const terms = (): TaskTerms => ({
 function client(token?: string) {
   let cookie = '';
   return createHandoffClient({
-    baseUrl: origin + '/api/v2',
+    baseUrl: origin + '/api/v1',
     token,
     fetch: async (input, init) => {
       const headers = new Headers(init?.headers);
@@ -218,12 +218,12 @@ integration(
   'platform route boundary rejects malformed, oversized and forged input before persistence',
   async () => {
     const send = (path: string, body: unknown) =>
-      app.request('/api/v2' + path, {
+      app.request('/api/v1' + path, {
         method: 'POST',
         headers: { Authorization: `Bearer ${tokenA}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
-    expect((await app.request('/api/v2/handoffs')).status).toBe(401);
+    expect((await app.request('/api/v1/handoffs')).status).toBe(401);
     expect(
       (
         await send('/handoffs', {
@@ -289,14 +289,14 @@ integration(
     ).toBe(413);
     expect(
       (
-        await app.request('/api/v2/handoffs/not-uuid', {
+        await app.request('/api/v1/handoffs/not-uuid', {
           headers: { Authorization: `Bearer ${tokenA}` },
         })
       ).status,
     ).toBe(400);
     expect(
       (
-        await app.request('/api/v2/handoffs?limit=0&organizationId=x', {
+        await app.request('/api/v1/handoffs?limit=0&organizationId=x', {
           headers: { Authorization: `Bearer ${tokenA}` },
         })
       ).status,
@@ -621,7 +621,7 @@ integration(
   async () => {
     let writes = 0;
     const unstable = createHandoffClient({
-      baseUrl: origin + '/api/v2',
+      baseUrl: origin + '/api/v1',
       token: tokenA,
       fetch: async (input, init) => {
         const response = await app.request(input, init);
@@ -904,7 +904,7 @@ integration(
 
 integration('sessions enforce origin, CSRF, logout, expiry and CORS', async () => {
   for (const login of ['a', 'missing-user']) {
-    const invalid = await app.request('/api/v2/session', {
+    const invalid = await app.request('/api/v1/session', {
       method: 'POST',
       headers: { Origin: origin, 'Content-Type': 'application/json' },
       body: JSON.stringify({ login, password: 'incorrect-password' }),
@@ -912,7 +912,7 @@ integration('sessions enforce origin, CSRF, logout, expiry and CORS', async () =
     expect(invalid.status).toBe(401);
     expect((await invalid.json()).error.code).toBe('UNAUTHORIZED_ACTION');
   }
-  const login = await app.request('/api/v2/session', {
+  const login = await app.request('/api/v1/session', {
     method: 'POST',
     headers: { Origin: origin, 'Content-Type': 'application/json' },
     body: JSON.stringify({ login: 'a', password }),
@@ -921,7 +921,7 @@ integration('sessions enforce origin, CSRF, logout, expiry and CORS', async () =
   const cookie = login.headers.get('set-cookie')!.split(';')[0];
   expect(
     (
-      await app.request('/api/v2/handoffs', {
+      await app.request('/api/v1/handoffs', {
         method: 'POST',
         headers: { Origin: origin, Cookie: cookie, 'Content-Type': 'application/json' },
         body: '{}',
@@ -930,17 +930,17 @@ integration('sessions enforce origin, CSRF, logout, expiry and CORS', async () =
   ).toBe(403);
   expect(
     (
-      await app.request('/api/v2/session', {
+      await app.request('/api/v1/session', {
         headers: { Origin: 'https://evil.example', Cookie: cookie },
       })
     ).status,
   ).toBe(403);
-  const cors = await app.request('/api/v2/handoffs', {
+  const cors = await app.request('/api/v1/handoffs', {
     method: 'OPTIONS',
     headers: { Origin: origin, 'Access-Control-Request-Method': 'GET' },
   });
   expect(cors.headers.get('access-control-allow-origin')).toBe(origin);
-  const evil = await app.request('/api/v2/handoffs', {
+  const evil = await app.request('/api/v1/handoffs', {
     method: 'OPTIONS',
     headers: { Origin: 'https://evil.example', 'Access-Control-Request-Method': 'POST' },
   });
@@ -950,5 +950,5 @@ integration('sessions enforce origin, CSRF, logout, expiry and CORS', async () =
   await temporary.signOut();
   await expect(temporary.session()).rejects.toMatchObject({ status: 401 });
   await database`UPDATE platform_sessions SET expires_at=now()-interval '1 second'`;
-  expect((await app.request('/api/v2/session', { headers: { Cookie: cookie } })).status).toBe(401);
+  expect((await app.request('/api/v1/session', { headers: { Cookie: cookie } })).status).toBe(401);
 });

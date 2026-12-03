@@ -50,7 +50,7 @@ test('public receipt verification trusts configured keys and detects event tampe
   const payload=Buffer.from(JSON.stringify(claims)).toString('base64url');
   const data=header+'.'+payload;
   const signature=sign('sha256',Buffer.from(data),{key:privateKey,dsaEncoding:'ieee-p1363'}).toString('base64url');
-  const client=createHandoffClient({baseUrl:'https://platform.example/api/v2',fetch:async url=>{
+  const client=createHandoffClient({baseUrl:'https://platform.example/api/v1',fetch:async url=>{
     expect(url).toBe('https://platform.example/.well-known/jwks.json');
     return Response.json({keys:[{...publicKey.export({format:'jwk'}),kid:'test',alg:'ES256',use:'sig'}]});
   }});

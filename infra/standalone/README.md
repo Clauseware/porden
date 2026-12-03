@@ -9,8 +9,8 @@ Only Caddy publishes host ports 80 and 443. All eight services share one project
 | HTTPS hostname | Routing |
 | --- | --- |
 | `PLATFORM_DOMAIN` | Platform API, port 5300 |
-| `MERCHANT_DOMAIN` | `/api/v2` goes to platform; other paths go to merchant, port 5100 |
-| `COURIER_DOMAIN` | `/api/v2` goes to platform; other paths go to courier, port 5200 |
+| `MERCHANT_DOMAIN` | `/porden/v1` goes to platform (as `/api/v1`); other paths go to merchant, port 5100 |
+| `COURIER_DOMAIN` | `/porden/v1` goes to platform (as `/api/v1`); other paths go to courier, port 5200 |
 
 Business JWKS routes remain on the owning merchant/courier API. Platform receipts must be verified using the platform API origin, not a business origin's key. SDK contracts and business logic are unchanged. nsDeploy manifests and owned popup/action assets use the configured public HTTPS business origins. The existing frontend applications are not included in this backend stack; their eventual same-origin hosting must preserve these route and key boundaries.
 
@@ -22,8 +22,8 @@ Named volumes `postgres_data`, `caddy_data` and `caddy_config` persist database 
 
 | Host | Sent to the API | Everything else |
 |---|---|---|
-| `PLATFORM_DOMAIN` | `/api/v2*`, `/.well-known/*`, `/health`, `/ready` → platform | dashboard site |
-| `MERCHANT_DOMAIN` | `/api/v2*` → platform; `/api/*`, `/runtime/*`, `/.well-known/*`, `/agent-manifest.json`, `/links.json`, `/agent-mcp.json`, `/merchant.network.json`, `/actions.js`, `/action-policy.json`, `/action-bridge.html`, `/health`, `/ready` → merchant API | merchant site |
+| `PLATFORM_DOMAIN` | `/api/v1*`, `/.well-known/*`, `/health`, `/ready` → platform | dashboard site |
+| `MERCHANT_DOMAIN` | `/porden/v1*` → platform (as `/api/v1`); `/api/*`, `/runtime/*`, `/.well-known/*`, `/agent-manifest.json`, `/links.json`, `/agent-mcp.json`, `/merchant.network.json`, `/actions.js`, `/action-policy.json`, `/action-bridge.html`, `/health`, `/ready` → merchant API | merchant site |
 | `COURIER_DOMAIN` | same paths, with `/courier.network.json` → courier API | courier site |
 
 - **The dashboard shares `PLATFORM_DOMAIN`**, which is the default `DASHBOARD_PUBLIC_ORIGIN`. It therefore needs no extra DNS name.

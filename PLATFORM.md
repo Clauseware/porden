@@ -29,9 +29,9 @@ bun run dev:courier
 | Company A consumer | http://localhost:4100/tasks | `a.member` |
 | Company B consumer | http://localhost:4200/tasks | `b.member` |
 | Porden dashboard | http://localhost:4300 | `a.approver` or `b.approver` |
-| Central API | http://127.0.0.1:5300/api/v2 | Integration Bearer token or human session |
+| Central API | http://127.0.0.1:5300/api/v1 | Integration Bearer token or human session |
 
-Use each local identity in a separate browser profile/context. Cookies are shared across ports on the same hostname, so signing into another account in the same browser changes that browser's identity. Both UIs detect changed accounts, clear private data, and require sign-in again. A deployed installation should give the independent applications their own hostnames. Each app proxies `/api/v2` to the central service so browser sessions use first-party cookies. `PORDEN_API_INTERNAL_ORIGIN` configures the upstream at build time; it contains no API credential.
+Use each local identity in a separate browser profile/context. Cookies are shared across ports on the same hostname, so signing into another account in the same browser changes that browser's identity. Both UIs detect changed accounts, clear private data, and require sign-in again. A deployed installation should give the independent applications their own hostnames. The dashboard proxies `/api/v1` and the merchant and courier apps proxy `/porden/v1` to the central service's `/api/v1` so browser sessions use first-party cookies. `PORDEN_API_INTERNAL_ORIGIN` configures the upstream at build time; it contains no API credential.
 
 ## Demo
 
@@ -68,7 +68,7 @@ import { createHandoffClient } from '@porden/sdk';
 
 // Server-side integration: keep this token out of browser bundles.
 const porden = createHandoffClient({
-  baseUrl: 'https://porden.example/api/v2',
+  baseUrl: 'https://porden.example/api/v1',
   token: process.env.PORDEN_INTEGRATION_TOKEN,
 });
 const requestId = crypto.randomUUID(); // Persist before sending; reuse for an identical explicit retry.

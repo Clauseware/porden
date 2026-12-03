@@ -159,7 +159,7 @@ export async function registerActions(actions) {
     },
   };
   const session = async (signal) => {
-    const response = await fetch('/api/v2/session', { credentials: 'include', signal });
+    const response = await fetch('/porden/v1/session', { credentials: 'include', signal });
     if (!response.ok) throw Error('Sign in to the Porden platform first');
     return response.json();
   };
@@ -167,7 +167,7 @@ export async function registerActions(actions) {
     const headers = { 'Content-Type': 'application/json', 'X-CSRF-Token': context.csrf };
     let response;
     try {
-      response = await fetch(`/api/v2${path}`, {
+      response = await fetch(`/porden/v1${path}`, {
         method: body === undefined ? 'GET' : 'POST',
         credentials: 'include',
         signal: context.signal,

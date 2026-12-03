@@ -7,7 +7,7 @@
 # Caddy alone (the APIs' rate limits rely on it). All other paths are pages from the Next.js sites.
 
 {$PLATFORM_DOMAIN} {
-	@platform path /api/v2 /api/v2/* /.well-known/* /health /ready
+	@platform path /api/v1 /api/v1/* /.well-known/* /health /ready
 	handle @platform {
 		reverse_proxy platform:5300
 	}
@@ -17,8 +17,10 @@
 }
 
 {$MERCHANT_DOMAIN} {
-	@platform path /api/v2 /api/v2/*
+	# /api/v1 is this organization's own API, so the platform API is forwarded at /porden/v1.
+	@platform path /porden/v1/*
 	handle @platform {
+		uri replace /porden/v1/ /api/v1/ 1
 		reverse_proxy platform:5300
 	}
 	@api path /api/* /runtime/* /.well-known/* /agent-manifest.json /links.json /agent-mcp.json /merchant.network.json /actions.js /action-policy.json /action-bridge.html /health /ready
@@ -31,8 +33,9 @@
 }
 
 {$COURIER_DOMAIN} {
-	@platform path /api/v2 /api/v2/*
+	@platform path /porden/v1/*
 	handle @platform {
+		uri replace /porden/v1/ /api/v1/ 1
 		reverse_proxy platform:5300
 	}
 	@api path /api/* /runtime/* /.well-known/* /agent-manifest.json /links.json /agent-mcp.json /courier.network.json /actions.js /action-policy.json /action-bridge.html /health /ready

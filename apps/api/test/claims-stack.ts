@@ -142,18 +142,18 @@ export async function startClaimsStack(options: {
   const courierStore = store(courierSql, configs.courier, signing.courier);
   apps.courier = createApp(configs.courier, courierStore, signing.courier, routeFetch);
   const courierPlatform = createHandoffClient({
-    baseUrl: origins.platform + '/api/v2',
+    baseUrl: origins.platform + '/api/v1',
     token: tokens.courier,
     fetch: routeFetch,
   });
   const merchantPlatform = createHandoffClient({
-    baseUrl: origins.platform + '/api/v2',
+    baseUrl: origins.platform + '/api/v1',
     token: tokens.merchant,
     fetch: routeFetch,
   });
   let cookie = '';
   const approver = createHandoffClient({
-    baseUrl: origins.platform + '/api/v2',
+    baseUrl: origins.platform + '/api/v1',
     fetch: async (input, init) => {
       const headers = new Headers(init?.headers);
       headers.set('Origin', origins.platform);
