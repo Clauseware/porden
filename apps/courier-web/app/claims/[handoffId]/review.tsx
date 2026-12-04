@@ -149,7 +149,7 @@ export default function Review({ handoffId }: { handoffId: string }) {
       state: 'unknown',
       operationId,
       checking: true,
-      text: 'Checking what the server recorded. New changes stay off until this is settled.',
+      text: 'Checking what the server recorded. You cannot make new changes until the outcome is known.',
     });
     try {
       await client.operation(operationId);
@@ -157,7 +157,7 @@ export default function Review({ handoffId }: { handoffId: string }) {
         state: 'result',
         tone: 'ok',
         title: 'Outcome confirmed',
-        text: 'The server recorded the result. The claim was reloaded.',
+        text: 'The server recorded the result. This page reloaded the claim.',
       });
       reload();
     } catch {
@@ -165,7 +165,7 @@ export default function Review({ handoffId }: { handoffId: string }) {
         state: 'unknown',
         operationId,
         checking: false,
-        text: 'The server has not confirmed the outcome yet. Check again. Nothing is sent again automatically.',
+        text: 'The server did not confirm the outcome yet. Check again. Nothing is sent again automatically.',
       });
     }
   }
@@ -182,7 +182,7 @@ export default function Review({ handoffId }: { handoffId: string }) {
         state: 'result',
         tone: 'error',
         title: 'Not sent',
-        text: `The assistant could not be reached. ${ADAPTER_NOTE} Try again.`,
+        text: `This page could not reach the assistant. ${ADAPTER_NOTE} Try again.`,
       });
       return;
     }
@@ -211,7 +211,7 @@ export default function Review({ handoffId }: { handoffId: string }) {
         state: 'result',
         tone: 'error',
         title: 'No valid proposal',
-        text: `The assistant proposed a decision that does not fit this step. ${ADAPTER_NOTE} Try again.`,
+        text: `The assistant proposed a decision that is not valid for this step. ${ADAPTER_NOTE} Try again.`,
       });
       return;
     }
@@ -223,7 +223,7 @@ export default function Review({ handoffId }: { handoffId: string }) {
           state: 'result',
           tone: 'ok',
           title: 'Sent',
-          text: 'The server accepted this. The claim was reloaded.',
+          text: 'The server accepted this. This page reloaded the claim.',
         });
         reload();
       } else if (outcome.status === 'refused') {
@@ -238,7 +238,7 @@ export default function Review({ handoffId }: { handoffId: string }) {
           state: 'result',
           tone: 'info',
           title: 'Cancelled',
-          text: 'You declined in the review dialog. Nothing changed.',
+          text: 'You cancelled in the review dialog. Nothing changed.',
         });
       } else if (outcome.operationId) {
         await checkOperation(outcome.operationId);
@@ -264,7 +264,7 @@ export default function Review({ handoffId }: { handoffId: string }) {
       const result = await client.recoverExecutions(handoffId);
       const text =
         result.recovered.length === 0
-          ? 'No interrupted execution was found. Nothing was changed.'
+          ? 'The server found no interrupted execution. Nothing changed.'
           : result.recovered
               .map((item) =>
                 item.outcome === 'completed'
@@ -319,7 +319,7 @@ export default function Review({ handoffId }: { handoffId: string }) {
     return (
       <section className="claims-page" aria-live="polite">
         <h1 ref={titleRef} tabIndex={-1}>
-          {load.state === 'missing' ? 'Claim not found' : 'The claim could not be loaded'}
+          {load.state === 'missing' ? 'Claim not found' : 'This page could not load the claim'}
         </h1>
         <p className="notice danger" role="alert">
           {load.state === 'missing' ? 'This claim is not in your inbox.' : load.message}
@@ -330,7 +330,7 @@ export default function Review({ handoffId }: { handoffId: string }) {
           </button>
         </div>
         <p>
-          <Link href="/claims">Back to the claims inbox</Link>
+          <Link href="/claims">Go back to the claims inbox</Link>
         </p>
       </section>
     );
@@ -354,7 +354,7 @@ export default function Review({ handoffId }: { handoffId: string }) {
       </p>
       {stale && waiting && (
         <p className="hint" role="status">
-          This page could not refresh just now. It will try again.
+          This page could not refresh. It will try again.
         </p>
       )}
 
@@ -363,7 +363,8 @@ export default function Review({ handoffId }: { handoffId: string }) {
           <h2>Decide this claim</h2>
           {evaluation.state === 'error' && (
             <p className="notice danger" role="alert">
-              The evaluation could not be loaded, so no decision can be sent. Reload the page.
+              This page could not load the evaluation, so you cannot send a decision. Reload the
+              page.
             </p>
           )}
           {evaluation.state === 'ready' && (
@@ -408,7 +409,7 @@ export default function Review({ handoffId }: { handoffId: string }) {
                   });
                 }}
               >
-                {action.state === 'working' ? 'Working…' : 'Run the claims agent'}
+                {action.state === 'working' ? 'Working…' : 'Run the claims assistant'}
               </button>
               <p className="hint" id="staff-note-hint">
                 The assistant proposes one decision. You review it before anything is sent.
@@ -421,7 +422,7 @@ export default function Review({ handoffId }: { handoffId: string }) {
       {stage === 'execution_unresolved' && (
         <div className="claims-step">
           <h2>Recover the execution</h2>
-          <p>Recovery settles it from what the courier database committed.</p>
+          <p>Recovery reads the courier database and records the outcome of the execution.</p>
           <button type="button" disabled={busy} onClick={() => void recover()}>
             {action.state === 'working' ? 'Working…' : 'Recover execution'}
           </button>
@@ -431,7 +432,9 @@ export default function Review({ handoffId }: { handoffId: string }) {
       {stage === 'ready_to_complete' && (
         <div className="claims-step">
           <h2>Complete the claim</h2>
-          <p>The assistant proposes completing the claim. You review it before anything is sent.</p>
+          <p>
+            The assistant proposes to complete the claim. You review it before anything is sent.
+          </p>
           <button
             type="button"
             disabled={busy}

@@ -12,7 +12,7 @@ export default function GlobalError({
       >
         <main>
           <h1>Porden could not display this page.</h1>
-          <p>Check your courier receipt before submitting again.</p>
+          <p>Check your courier receipt before you submit again.</p>
           <button onClick={reset}>Reopen page</button>
         </main>
       </body>

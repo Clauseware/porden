@@ -11,9 +11,9 @@ const LIMIT = 50;
 const REFRESH_MS = 5_000;
 
 const GROUPS: readonly { title: string; stages: readonly ClaimStage[] }[] = [
-  { title: 'Needs you', stages: ['review', 'execution_unresolved', 'ready_to_complete'] },
+  { title: 'Needs your action', stages: ['review', 'execution_unresolved', 'ready_to_complete'] },
   {
-    title: 'Waiting on the merchant',
+    title: 'Waiting for the merchant',
     stages: ['waiting_for_customer', 'waiting_for_merchant_approval', 'waiting_for_execution'],
   },
   { title: 'Closed', stages: ['closed'] },
@@ -115,7 +115,7 @@ export default function Inbox() {
         <>
           {stale && (
             <p className="hint" role="status">
-              This list could not refresh just now. It will try again.
+              This list could not refresh. It will try again.
             </p>
           )}
           {inbox.items.length === 0 && (
