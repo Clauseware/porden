@@ -1,20 +1,13 @@
-import { SQL } from 'bun';
-import { loadPlatformConfig } from './platform-config';
-import { signer } from './security';
+import type { SQL } from 'bun';
 import { reportError } from './observability/logger';
-import { handoffService } from './services/handoffs';
-import { platformAuth } from './platform-auth';
-import { createPlatformApp } from './platform-app';
+import { startPlatformApi } from './start';
 
 async function main() {
   let client: SQL | undefined;
   try {
-    const config = loadPlatformConfig(),
-      signing = signer(config);
-    client = new SQL({ url: config.databaseUrl, prepare: false });
-    const db = handoffService(client, signing);
-    await db.ready();
-    const app = createPlatformApp(config, db, platformAuth(client, config), signing);
+    const api = await startPlatformApi();
+    client = api.client;
+    const { config, app } = api;
     const server = Bun.serve({ hostname: config.host, port: config.port, fetch: app.fetch });
     console.log(`Porden platform API on http://${config.host}:${server.port}`);
     const database = client;

@@ -8,6 +8,7 @@ import {
   verify,
 } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { z } from 'zod';
 import {
   canonicalize,
@@ -53,10 +54,29 @@ function retiredKeys(path: string | undefined, currentKid: string) {
   }
   return parsed.data.keys;
 }
+/** The private signing key comes from a PEM file, or from base64 PEM text where no files can be mounted. */
+export type SigningKeySource =
+  | { keyPath: string; keyPemBase64?: undefined }
+  | { keyPemBase64: string; keyPath?: undefined };
+export function signingKeySource(
+  base64: { name: string; value: string | undefined },
+  path: { name: string; value: string | undefined },
+): SigningKeySource {
+  if (base64.value && !path.value) return { keyPemBase64: base64.value };
+  if (path.value && !base64.value) return { keyPath: resolve(path.value) };
+  throw Object.assign(new Error(`Set exactly one of ${base64.name} or ${path.name}`), {
+    code: 'CONFIGURATION_INVALID',
+    configurationField: base64.name,
+  });
+}
 export function signer(
-  config: Pick<Config, 'keyPath' | 'keyId'> & { retiredKeysPath?: string | undefined },
+  config: SigningKeySource & { keyId: string; retiredKeysPath?: string | undefined },
 ) {
-  const key = createPrivateKey(readFileSync(config.keyPath));
+  const key = createPrivateKey(
+    config.keyPemBase64 === undefined
+      ? readFileSync(config.keyPath)
+      : Buffer.from(config.keyPemBase64, 'base64'),
+  );
   if (key.asymmetricKeyType !== 'ec' || key.asymmetricKeyDetails?.namedCurve !== 'prime256v1')
     throw new Error('ES256 P-256 key required');
   const jwk = {
