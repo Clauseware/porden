@@ -30,7 +30,7 @@ export function routerProblem(router: string): string | null {
   if (url.username || url.password || url.search || url.hash)
     return 'The router URL must not contain credentials or parameters.';
   if (url.origin === location.origin)
-    return 'Your key must not be sent to this site. Enter your model provider’s router.';
+    return 'Do not send your key to this site. Enter the router of your model provider.';
   return null;
 }
 

@@ -20,14 +20,10 @@ export default async function Page({
         </nav>
       </header>
       <section className="intro">
-        <h1>
-          A clear next step.
-          <br />
-          An accountable receipt.
-        </h1>
+        <h1>Approve a delivery case.</h1>
         <p>
-          Approve a delivery case on the courier’s own site. Your receipt records acceptance for
-          investigation.
+          You approve the case on the courier’s own site. Your receipt records that the courier
+          accepted the case for investigation.
         </p>
       </section>
       <SignIn receiptId={receiptId} />

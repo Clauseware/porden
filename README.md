@@ -110,7 +110,7 @@ This starts the platform demo, which uses no model. [PLATFORM.md](PLATFORM.md) w
 
 ## SDK
 
-`@porden/sdk` is the typed client for the REST API. It is a workspace package and is not published to npm, so for now you use it from inside this repository.
+The core client is published to npm as `@porden/sdk` (`npm install @porden/sdk`). The workspace package also holds the delivery demo client and fixtures, which are not published.
 
 ```typescript
 import { createHandoffClient, HandoffWriteUnknown } from '@porden/sdk';

@@ -76,16 +76,16 @@ export default function Verifier() {
       <header className="topbar">
         <Link className="wordmark" href="/">
           <PordenSymbol />
-          porden<span> / check a receipt</span>
+          porden<span> / verify a receipt</span>
         </Link>
       </header>
 
       <section className="intro verify">
-        <h1>Check a receipt</h1>
+        <h1>Verify a receipt</h1>
         <p>
           Paste a signed receipt (a long text that usually starts with <code>eyJ</code>). This page
-          asks the server to check its signature. It needs no sign-in, and nothing is saved. Change
-          any character and check again: a changed receipt is not valid.
+          asks the server to verify the signature. It needs no sign-in, and this site saves nothing.
+          Change any character and verify the receipt again. A changed receipt is not valid.
         </p>
 
         <form
@@ -112,15 +112,15 @@ export default function Verifier() {
             {tooLong ? '. Too long: a receipt is at most 16,384 characters.' : ''}
           </p>
           <button type="submit" disabled={!canCheck}>
-            {checking ? 'Checking…' : 'Check receipt'}
+            {checking ? 'Verifying…' : 'Verify receipt'}
           </button>
         </form>
 
         <div className="verify-result" aria-live="polite" aria-atomic="true">
           {view.state === 'idle' && (
-            <p className="verify-hint">No receipt checked yet. The result will appear here.</p>
+            <p className="verify-hint">No receipt is verified yet. The result shows here.</p>
           )}
-          {view.state === 'checking' && <p role="status">Checking the signature…</p>}
+          {view.state === 'checking' && <p role="status">Verifying the signature…</p>}
           {view.state !== 'idle' && view.state !== 'checking' && (
             <section className={`verify-card ${view.state}`}>
               <h2 ref={headingRef} tabIndex={-1}>

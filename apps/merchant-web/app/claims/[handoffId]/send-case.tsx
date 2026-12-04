@@ -28,16 +28,16 @@ export type SentCase = { receipt: VerifiedReceipt; approvedFields: readonly Clai
 // "Open action site" box that opens the courier window from a real click, then approval in that
 // window.
 const STEPS = [
-  'Your consent is recorded, for these fields only',
+  'This site records your consent, for these fields only',
   'Your assistant asks the courier’s assistant how to file the case',
   'You approve the write in the courier’s own window',
-  'This site checks the courier’s signed receipt',
+  'This site verifies the courier’s signed receipt',
 ];
 const STEP_HINT = [
   'Recording your consent…',
   'This can take up to a minute with the current model. Keep this tab open.',
   'Waiting for you. Open the courier window when this page asks, and approve the case there. If your browser blocks the window, allow pop-ups for this site.',
-  'Checking the receipt…',
+  'Verifying the receipt…',
 ];
 // The SDK transfer() has no timeout of its own, so each wait gets a limit here.
 const PREPARE_LIMIT_MS = 120_000;
@@ -78,7 +78,7 @@ export function SendCase(props: {
         if (active)
           setSaved({
             state: 'error',
-            message: failureText(error, 'This claim was not filed from this merchant account.'),
+            message: failureText(error, 'This merchant account did not file this claim.'),
           });
       });
     return () => {
@@ -103,7 +103,7 @@ export function SendCase(props: {
         state: 'result',
         tone: 'ok',
         title: 'Case sent',
-        text: 'The courier accepted the case. A receipt means accepted, not resolved.',
+        text: 'The courier accepted the case. The receipt confirms acceptance, not resolution.',
       });
       props.onChanged();
     } else if (outcome.status === 'rejected') {
@@ -111,14 +111,14 @@ export function SendCase(props: {
         state: 'result',
         tone: 'refused',
         title: 'Refused',
-        text: 'The courier refused the case. Nothing was changed on your claim.',
+        text: 'The courier refused the case. Nothing changed on your claim.',
       });
     } else if (outcome.status === 'cancelled') {
       setState({
         state: 'result',
         tone: 'info',
         title: 'Cancelled',
-        text: 'The case was not sent. Nothing was changed.',
+        text: 'The case was not sent. Nothing changed.',
       });
     } else {
       setState({
@@ -155,7 +155,7 @@ export function SendCase(props: {
       state: 'result',
       tone: 'error',
       title: 'Not sent',
-      text: 'The assistant took too long to prepare the transfer, so it was stopped. Nothing was sent to the courier. Try again.',
+      text: 'The assistant did not prepare the transfer in time, so this page stopped the transfer. Nothing was sent to the courier. Try again.',
     });
   }
 
@@ -166,7 +166,7 @@ export function SendCase(props: {
     setState({
       state: 'unknown',
       transferId: id,
-      text: 'The courier window did not open, or the approval was not finished. Allow pop-ups for this site. The courier may not have recorded the case: use “Check courier receipt” before you try again. Nothing is sent again automatically.',
+      text: 'The courier window did not open, or you did not finish the approval. Allow pop-ups for this site. It is not known whether the courier recorded the case. Use “Check courier receipt” before you try again. Nothing is sent again automatically.',
     });
   }
 
@@ -280,9 +280,8 @@ export function SendCase(props: {
     <div className="claims-step">
       <h2>Send case to courier</h2>
       <p>
-        The courier accepted version {version}. Your consent covers this version only, and the
-        courier’s own site ({new URL(props.courierOrigin).host}) writes the case after you approve
-        it there.
+        The courier accepted version {version}. Your consent covers this version only. The courier’s
+        own site ({new URL(props.courierOrigin).host}) writes the case after you approve it there.
       </p>
       {saved.state === 'loading' && <p role="status">Loading the details you agreed to share…</p>}
       {saved.state === 'error' && (
@@ -292,8 +291,8 @@ export function SendCase(props: {
       )}
       {saved.state === 'ready' && !consent && !props.executionReserved && (
         <p className="notice">
-          The details you agreed to share are no longer kept for this claim, so the case can’t be
-          sent. File a new claim if you still need one.
+          This site no longer keeps the details you agreed to share for this claim. You cannot send
+          the case. File a new claim if you still need one.
         </p>
       )}
       {consent && (

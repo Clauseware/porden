@@ -73,23 +73,19 @@ export function strokeCurve(
 /**
  * A canvas that redraws every frame while it is on screen. Pointer input is read
  * from its parent, so text laid over the canvas still steers it. With reduced
- * motion it draws one still frame at `still` seconds and stops; a new `redrawKey`
- * draws that still frame again, for figures whose shape follows page state.
+ * motion it draws one still frame at `still` seconds and stops.
  */
 export function ThreadCanvas({
   draw,
   className,
   still = 4,
-  redrawKey,
 }: {
   draw: (frame: Frame) => void;
   className?: string;
   still?: number;
-  redrawKey?: number;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const drawRef = useRef(draw);
-  const redrawStill = useRef<() => void>(() => {});
 
   useEffect(() => {
     drawRef.current = draw;
@@ -137,9 +133,6 @@ export function ThreadCanvas({
       colors = readPalette(canvas);
       if (reduced || !visible) render(reduced ? still : t, 0);
     };
-    redrawStill.current = () => {
-      if (reduced) render(still, 0);
-    };
 
     const local = (event: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
@@ -169,7 +162,6 @@ export function ThreadCanvas({
     resize();
 
     return () => {
-      redrawStill.current = () => {};
       cancelAnimationFrame(frame);
       frame = 0;
       visible = false;
@@ -179,10 +171,6 @@ export function ThreadCanvas({
       host.removeEventListener('pointerleave', onLeave);
     };
   }, [still]);
-
-  useEffect(() => {
-    redrawStill.current();
-  }, [redrawKey]);
 
   return <canvas aria-hidden="true" className={cn('block size-full', className)} ref={ref} />;
 }

@@ -214,7 +214,7 @@ try{
     await a.route('**/porden/v1/handoffs',async route=>{if(route.request().method()==='POST'){writes++;await route.fetch();await route.abort('failed');}else await route.continue();});
     await a.getByLabel('Task goal',{exact:true}).fill('Recover lost acknowledgement');await a.getByRole('button',{name:'Create handoff',exact:true}).click();await a.getByRole('heading',{name:'Write outcome unknown',exact:true}).waitFor();
     assert.equal(await a.getByRole('button',{name:'Create handoff',exact:true}).isDisabled(),true);
-    await a.reload();await a.getByRole('button',{name:'Check operation receipt',exact:true}).click();await a.getByRole('status').filter({hasText:'no write was repeated'}).waitFor();
+    await a.reload();await a.getByRole('button',{name:'Check operation receipt',exact:true}).click();await a.getByRole('status').filter({hasText:'No write was repeated'}).waitFor();
     const [{count:after}]=await database`SELECT count(*)::int AS count FROM handoffs`;assert.equal(after,before+1);assert.equal(writes,1);await a.unroute('**/porden/v1/handoffs');
   });
   await run('malformed evidence, stale decisions and duplicate request conflicts fail predictably',async()=>{

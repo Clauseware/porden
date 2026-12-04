@@ -1,6 +1,6 @@
 ---
 title: Quickstart
-description: Create a client, send a handoff, and verify the receipt.
+description: Create a client, create a handoff and verify its receipt.
 ---
 
 ## Create a client
@@ -14,12 +14,12 @@ const porden = createHandoffClient({
 });
 ```
 
-- `token` is a Porden API token. It is a secret, so use it on a server only.
-- In a browser, leave `token` out. The client then uses the signed-in session cookie and handles
-  the CSRF token for you.
-- `fetch` is optional. Pass your own to add tracing or to test.
+- `token` is a Porden API token. It is a secret. Use it only on a server.
+- In a browser, do not set `token`. The client then uses the session cookie of the signed-in user.
+  It also gets the CSRF token and sends it with each write.
+- `fetch` is optional. Pass your own `fetch` to add tracing or to run tests.
 
-## Send a handoff
+## Create a handoff
 
 ```ts
 const { handoff, receipt } = await porden.createHandoff({
@@ -34,8 +34,8 @@ const { handoff, receipt } = await porden.createHandoff({
 console.log(handoff.id, handoff.status, handoff.currentVersion);
 ```
 
-Input is checked before any request is sent. Invalid input throws a `PordenError` with the code
-`INVALID_INPUT`.
+The client validates the input before it sends a request. If the input is invalid, the client
+throws a `PordenError` with the code `INVALID_INPUT`.
 
 ## Verify the receipt
 
@@ -44,8 +44,8 @@ const claims = await porden.verifyReceipt(receipt.signedReceipt);
 console.log(claims.action, claims.version, claims.termsSha256);
 ```
 
-`verifyReceipt` checks the signature against Porden's public keys. A receipt with even one changed
-character throws `SIGNATURE_INVALID`.
+`verifyReceipt` checks the signature against Porden's public keys. If one character of the receipt
+is different, `verifyReceipt` throws a `PordenError` with the code `SIGNATURE_INVALID`.
 
 ## Receive a handoff
 
@@ -59,5 +59,5 @@ for (const item of items) {
 }
 ```
 
-Every write names the version it acts on. If the handoff has moved to a newer version, the server
-answers `REQUEST_CONFLICT` and nothing changes.
+Each write names the version that it acts on. If the handoff is at a newer version, the server
+answers `REQUEST_CONFLICT`. Nothing changes.

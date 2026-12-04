@@ -147,7 +147,7 @@ Behaviour:
 
 **Abuse limits and key handling:**
 - **Size:** requests are capped at 64 KB, and the `receipt` field at 16,384 characters.
-- **Rate:** **30 checks per client and 600 in total per minute per API process**. Beyond that the endpoint returns `429 RATE_LIMITED` with `Retry-After`. The UI should show "Too many checks; try again in N seconds".
+- **Rate:** **30 checks per client and 600 in total per minute per API process**. Beyond that the endpoint returns `429 RATE_LIMITED` with `Retry-After`. The UI should show "Too many checks. Try again in N seconds".
 - **Key fetches:**
   - Issuer keys are fetched with a 5-second timeout and no redirects.
   - They are cached for 5 minutes.
@@ -218,13 +218,13 @@ A counter-offer creates a new version. Consent for execution must therefore be g
 | `WITHIN_POLICY` | "Within the courier's claims policy." |
 | `PHOTO_REQUIRED` | "The courier needs a photo of the damage for refunds above 25.00 USD." |
 | `REFUND_EXCEEDS_COVER` | "The request is above the courier's cover for this parcel." |
-| `RESHIP_NOT_AVAILABLE` | "The courier can't reship this kind of item." |
+| `RESHIP_NOT_AVAILABLE` | "The courier cannot reship this kind of item." |
 | `CURRENCY_NOT_SUPPORTED` | "The courier only handles claims in USD." |
 | status `approved` | "Waiting for the courier" |
 | status `awaiting_approval` | "The courier made a counter-offer: needs your approval" |
 | status `accepted` | "Courier accepted. Ready to send the case." |
 | status `completed` | "Done. Signed receipt verified." |
-| `POLICY_VIOLATION` | "That decision isn't allowed by the courier's policy. Nothing was changed." |
+| `POLICY_VIOLATION` | "The courier's policy does not allow that decision. Nothing changed." |
 
 Do not show internal IDs, hashes or the "Claim parameters (canonical)" constraint line to customers.
 

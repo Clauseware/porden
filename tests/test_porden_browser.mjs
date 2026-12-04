@@ -213,7 +213,7 @@ try {
       const before=await count(),s=await prepare();try {await proposal(s);await s.page.getByRole('button',{name:'Cancel',exact:true}).click();await s.page.locator('[data-status="unknown"]').waitFor();assert.equal(await count(),before);} finally {await s.context.close();}
     });
     await run('courier refusal is unknown and creates no case',async()=>{
-      const before=await count(),s=await prepare();try {const pop=await popup(s);await pop.getByRole('button',{name:'Cancel',exact:true}).click();await s.page.getByRole('heading',{name:'Courier approval declined',exact:true}).waitFor();assert.equal(await count(),before);await s.page.getByRole('button',{name:'Check courier receipt',exact:true}).click();await s.page.locator('[data-status="unknown"]').waitFor();assert.equal(await count(),before);} finally {await s.context.close();}
+      const before=await count(),s=await prepare();try {const pop=await popup(s);await pop.getByRole('button',{name:'Cancel',exact:true}).click();await s.page.getByRole('heading',{name:'Courier approval refused',exact:true}).waitFor();assert.equal(await count(),before);await s.page.getByRole('button',{name:'Check courier receipt',exact:true}).click();await s.page.locator('[data-status="unknown"]').waitFor();assert.equal(await count(),before);} finally {await s.context.close();}
     });
     for (const option of ['mutateDelegation','mutateAction']) await run(`${option} rejected without courier write`,async()=>{
       const before=await count(),s=await prepare({[option]:true});try {await begin(s);await s.page.getByRole('button',{name:'Approve sharing',exact:true}).click();await s.page.locator('.notice[role="alert"]').waitFor();assert.equal(await count(),before);} finally {await s.context.close();}

@@ -19,10 +19,10 @@ export default function ErrorPage({
     <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-5 text-center">
       <LogoMark className="size-10" />
       <h1 className="font-heading text-4xl font-medium tracking-[-0.04em]">
-        This page didn’t load.
+        This page did not load.
       </h1>
       <p className="max-w-sm text-pretty text-muted-foreground">
-        Something went wrong while showing it. Try again, or go back to the home page.
+        An error stopped this page. Try again, or go to the home page.
       </p>
       <div className="flex flex-wrap justify-center gap-3">
         <Button className="rounded-full" onClick={reset}>

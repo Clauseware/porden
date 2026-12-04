@@ -189,7 +189,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
       state: 'unknown',
       operationId,
       checking: true,
-      text: 'Checking what the server recorded. New changes stay off until this is settled.',
+      text: 'Checking what the server recorded. You cannot make new changes until the outcome is known.',
     });
     try {
       await client.operation(operationId);
@@ -197,7 +197,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
         state: 'result',
         tone: 'ok',
         title: 'Outcome confirmed',
-        text: 'The server recorded the result. The claim was reloaded.',
+        text: 'The server recorded the result. This page reloaded the claim.',
       });
       reload();
     } catch {
@@ -205,7 +205,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
         state: 'unknown',
         operationId,
         checking: false,
-        text: 'The server has not confirmed the outcome yet. Check again. Nothing is sent again automatically.',
+        text: 'The server did not confirm the outcome yet. Check again. Nothing is sent again automatically.',
       });
     }
   }
@@ -241,7 +241,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
           state: 'result',
           tone: 'ok',
           title: 'Sent',
-          text: 'The server accepted this. The claim was reloaded.',
+          text: 'The server accepted this. This page reloaded the claim.',
         });
         reload();
       } else if (outcome.status === 'refused') {
@@ -256,7 +256,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
           state: 'result',
           tone: 'info',
           title: 'Cancelled',
-          text: 'You declined in the review dialog. Nothing changed. Your answer is still in the box.',
+          text: 'You cancelled in the review dialog. Nothing changed. Your answer is still in the box.',
         });
       } else if (outcome.operationId) {
         await checkOperation(outcome.operationId);
@@ -272,7 +272,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
         state: 'result',
         tone: 'error',
         title: 'Not sent',
-        text: 'The assistant could not be reached. Nothing was sent. Your answer is still in the box. Try again.',
+        text: 'This page could not reach the assistant. Nothing was sent. Your answer is still in the box. Try again.',
       });
     }
   }
@@ -343,7 +343,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
     return (
       <section className="claims-page" aria-live="polite">
         <h1 ref={titleRef} tabIndex={-1}>
-          The claim could not be loaded
+          This page could not load the claim
         </h1>
         <p className="notice danger" role="alert">
           {load.message}
@@ -383,7 +383,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
       </p>
       {stale && waiting && (
         <p className="hint" role="status">
-          This page could not refresh just now. It will try again.
+          This page could not refresh. It will try again.
         </p>
       )}
 
@@ -393,7 +393,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
           <p>{item.reason}</p>
           <p className="hint">
             Needed: {item.missingInformation.map((entry) => entry.replaceAll('_', ' ')).join(', ')}.
-            Photos can’t be attached here, so describe in words what the photo shows.
+            You cannot attach photos here, so describe in words what the photo shows.
           </p>
           <label htmlFor="answer">Your answer</label>
           <textarea
@@ -477,13 +477,13 @@ export default function Status({ handoffId }: { handoffId: string }) {
               'The courier signed its completion receipt, and this site verified the signature.'}
             {completionCheck?.state === 'invalid' && (
               <span className="claims-invalid">
-                The courier’s completion receipt did not verify. Do not rely on it.
+                The courier’s completion receipt is not valid. Do not rely on it.
               </span>
             )}
             {completionCheck?.state === 'not_checked' &&
-              `${completionCheck.message} Use “Check receipts” below to try again.`}
+              `${completionCheck.message} Use “Verify receipts” below to try again.`}
             {(!completionCheck || completionCheck.state === 'checking') &&
-              'Checking the courier’s completion receipt…'}
+              'Verifying the courier’s completion receipt…'}
           </p>
           <p>
             <Link href="/claims/new">File another claim</Link>
@@ -554,7 +554,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
                 <span className="end">
                   {ALL_FIELDS.filter((field) => !sentCase.approvedFields.includes(field))
                     .map((field) => FIELD_LABEL[field])
-                    .join(', ') || 'Nothing was held back'}
+                    .join(', ') || 'Nothing'}
                 </span>
               </li>
               <li>
@@ -632,7 +632,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
                   disabled={busy}
                   onClick={() => void cancelClaim(handoff.currentVersion)}
                 >
-                  Confirm cancel
+                  Confirm cancellation
                 </button>
                 <button type="button" className="secondary" onClick={() => setConfirmCancel(false)}>
                   Keep claim

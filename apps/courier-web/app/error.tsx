@@ -7,10 +7,10 @@ export default function ErrorPage({
 }) {
   return (
     <section className="panel result" role="alert">
-      <h1>This page could not be displayed.</h1>
+      <h1>Porden could not display this page.</h1>
       <p>
-        A failed page does not tell us whether a case was created. Reopen the page and check your
-        receipt before submitting again.
+        The error does not show whether this site created a case. Reopen the page and check your
+        receipt before you submit again.
       </p>
       <button onClick={reset}>Reopen page</button>
     </section>

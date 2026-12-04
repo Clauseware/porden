@@ -1,19 +1,24 @@
 // Writes dist/package.json for the package in the current directory: the manifest npm users get.
 // The workspace manifest points at TypeScript source, which only this repository can load.
+// Usage: bun npm-manifest.ts [entry], where dist/<entry>.js is the package's only export (default: index).
 import { existsSync } from 'node:fs';
 import { z } from 'zod';
 
 const Manifest = z.object({
   name: z.string(),
   version: z.string(),
+  description: z.string(),
   license: z.string(),
+  repository: z.strictObject({ type: z.literal('git'), url: z.string(), directory: z.string() }),
+  homepage: z.url(),
   dependencies: z.record(z.string(), z.string()),
 });
 const read = async (path: string) => Manifest.parse(await Bun.file(path).json());
 
+const entry = process.argv[2] ?? 'index';
 const source = await read('package.json');
-if (!existsSync('dist/index.js') || !existsSync('dist/index.d.ts'))
-  throw new Error(`${source.name}: dist/index.js and dist/index.d.ts must be built first.`);
+if (!existsSync(`dist/${entry}.js`) || !existsSync(`dist/${entry}.d.ts`))
+  throw new Error(`${source.name}: dist/${entry}.js and dist/${entry}.d.ts must be built first.`);
 
 // A workspace dependency is published too, so it is pinned to that package's own version.
 const dependencies: Record<string, string> = {};
@@ -27,9 +32,12 @@ await Bun.write(
     {
       name: source.name,
       version: source.version,
+      description: source.description,
       license: source.license,
+      repository: source.repository,
+      homepage: source.homepage,
       type: 'module',
-      exports: { '.': { types: './index.d.ts', default: './index.js' } },
+      exports: { '.': { types: `./${entry}.d.ts`, default: `./${entry}.js` } },
       dependencies,
     },
     null,

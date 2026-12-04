@@ -11,7 +11,7 @@ export function HowItWorks() {
         <div className="grid gap-6 lg:grid-cols-2 lg:items-end">
           <div className="flex flex-col gap-4">
             <h2 className="sx-rise font-heading text-4xl leading-[1.02] font-medium tracking-[-0.045em] text-balance sm:text-6xl">
-              Four steps. <span className="thread-text">Nothing extra crosses.</span>
+              Four steps. <span className="thread-text">Only approved data leaves.</span>
             </h2>
           </div>
         </div>

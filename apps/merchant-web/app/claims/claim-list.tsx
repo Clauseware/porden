@@ -73,7 +73,7 @@ export default function ClaimList() {
       )}
       {view.state === 'ready' && !view.list.items.length && (
         <p>
-          You have not filed any claims yet. <Link href="/claims/new">File a claim</Link>
+          You have no claims yet. <Link href="/claims/new">File a claim</Link>
         </p>
       )}
       {view.state === 'ready' && view.list.items.length > 0 && (

@@ -543,7 +543,7 @@ try {
     await bridge.getByRole('button', { name: 'Confirm actions', exact: true }).click();
     // After a successful send the claim reloads and its status line says so.
     await other
-      .getByText('The case was sent.', { exact: false })
+      .getByText('You sent the case.', { exact: false })
       .first()
       .waitFor({ timeout: 30_000 })
       .catch(async (error: unknown) => {

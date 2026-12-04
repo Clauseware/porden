@@ -32,7 +32,7 @@ export const FINDING_TEXT: Record<ClaimEvaluation['findings'][number], string> =
   WITHIN_POLICY: 'Within the courier’s claims policy.',
   PHOTO_REQUIRED: 'The courier needs a photo of the damage for refunds above 25.00 USD.',
   REFUND_EXCEEDS_COVER: 'The request is above the courier’s cover for this parcel.',
-  RESHIP_NOT_AVAILABLE: 'The courier can’t reship this kind of item.',
+  RESHIP_NOT_AVAILABLE: 'The courier cannot reship this kind of item.',
   CURRENCY_NOT_SUPPORTED: 'The courier only handles claims in USD.',
 };
 
@@ -63,10 +63,10 @@ export function when(iso: string) {
 // A refusal means the server decided and nothing changed.
 export function refusalText(code: string) {
   if (code === 'POLICY_VIOLATION')
-    return 'That decision isn’t allowed by the courier’s policy. Nothing was changed.';
+    return 'The courier’s policy does not allow that decision. Nothing changed.';
   if (code === 'STALE_VERSION')
-    return 'The claim changed after you opened it. Reload the claim and review it again. Nothing was changed.';
-  return `The server refused this request (${code}). Nothing was changed.`;
+    return 'The claim changed after you opened it. Your request changed nothing. Reload the claim and review it again.';
+  return `The server refused this request (${code}). Nothing changed.`;
 }
 
 export function isSignedOut(error: unknown) {
@@ -77,14 +77,13 @@ export function isSignedOut(error: unknown) {
 export function failureText(error: unknown) {
   if (isSignedOut(error))
     return 'You are not signed in to the courier site. Reload this page to sign in.';
-  let sentence = 'We could not reach the service. Nothing was changed. Try again.';
+  let sentence = 'We could not reach the server. Nothing changed. Try again.';
   if (error instanceof PordenError) {
     if (error.status === 404) sentence = 'We could not find this claim.';
     else if (error.status === 429) sentence = 'Too many requests. Wait a moment and try again.';
     else if (error.status >= 500)
-      sentence = 'The service had a problem. Nothing was changed. Try again.';
-    else if (error.status >= 400)
-      sentence = 'The service refused this request. Nothing was changed.';
+      sentence = 'The server had a problem. Nothing changed. Try again.';
+    else if (error.status >= 400) sentence = 'The server refused this request. Nothing changed.';
     const ref = error.requestId ? ', reference ' + error.requestId : '';
     return sentence + ' (' + error.code + ref + ')';
   }

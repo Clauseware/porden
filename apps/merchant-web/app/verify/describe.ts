@@ -17,8 +17,8 @@ export type Outcome =
 
 // Plain words for each reasonCode. Each sentence says no more than the code does.
 const REASONS: Record<Extract<ReceiptVerification, { valid: false }>['reasonCode'], string> = {
-  MALFORMED: 'The text is not in the shape of a signed receipt.',
-  UNSUPPORTED_TYPE: 'This is not a kind of receipt this page can check.',
+  MALFORMED: 'The text does not have the format of a signed receipt.',
+  UNSUPPORTED_TYPE: 'This page cannot verify this kind of receipt.',
   UNTRUSTED_ISSUER: 'The receipt names an issuer this site does not trust.',
   SIGNATURE_INVALID: 'The signature does not match the issuer’s keys.',
   CLAIMS_INVALID: 'The signed content does not have the expected fields.',
@@ -69,18 +69,18 @@ export function describeFailure(error: unknown): Outcome {
     if (error.code === 'VERIFICATION_UNAVAILABLE' || error.status === 502) {
       return {
         state: 'not_checked',
-        message: 'The issuer’s keys could not be reached. Try again.',
+        message: 'This site could not reach the issuer’s keys. Try again.',
       };
     }
     if (error.code === 'RATE_LIMITED' || error.status === 429) {
       return {
         state: 'rate_limited',
-        message: 'Too many checks; try again in a minute.',
+        message: 'Too many checks. Try again in a minute.',
       };
     }
   }
   return {
     state: 'error',
-    message: 'The receipt could not be checked. Nothing was decided. Try again.',
+    message: 'This site could not check the receipt. There is no result. Try again.',
   };
 }

@@ -84,60 +84,121 @@
   }
 }
 
-/* Text panels in the weave: the active one comes forward. */
-.weave-step {
-  opacity: 0.28;
-  transform: translateX(-6px);
-  transition:
-    opacity 450ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+/* Hero (features/landing/components/hero.tsx). The headline, the gap the ribbon crosses and the
+   padding follow the screen's height as well as its width, so the buttons stay on the first
+   screen of a short laptop or a phone. --hero-short is how far the screen is under 900px tall.
+   At 900px and above every size has its full value. Below that, the sizes together give back
+   about one pixel for each pixel the screen loses. svh is the height while the browser's bars
+   show, so nothing resizes when they hide. */
+.hero-frame {
+  --hero-short: clamp(0px, 900px - 100svh, 340px);
+  padding-block: min(3rem, 4rem - var(--hero-short) * 0.128)
+    calc(2.5rem - var(--hero-short) * 0.064);
 }
 
-.weave-step[data-active] {
-  opacity: 1;
-  transform: none;
-}
-
-/* Unpinned (the `pin` variant in globals.css does not match): every step is readable. */
-@media (max-width: 63.999rem), (max-height: 47.999rem) {
-  .weave-step {
-    opacity: 1;
-    transform: none;
+@media (min-width: 64rem) {
+  .hero-frame {
+    padding-top: calc(4rem - var(--hero-short) * 0.128);
   }
 }
 
-/* The stage of a handoff that is in progress breathes: a ring that fades and
-   grows on its own layer, so nothing repaints. */
-.record-pulse {
-  position: relative;
+/* On a narrow phone the smallest size follows the width, so the first line of the headline
+   stays on one row. Measure 13.8vw again if that line changes. */
+.hero-title {
+  font-size: clamp(min(3.2rem, 13.8vw), min(8.6vw, 8.75rem - var(--hero-short) * 0.17), 8.75rem);
 }
 
-.record-pulse::after {
-  content: '';
-  position: absolute;
-  inset: -5px;
-  border: 4px solid color-mix(in srgb, var(--brand-lavender) 25%, transparent);
-  border-radius: inherit;
-  opacity: 0;
-  transform: scale(0.8);
-  animation: record-pulse 1.3s ease-in-out infinite;
-  pointer-events: none;
+.hero-gap {
+  height: max(5.5rem, min(14rem, 24svh) - var(--hero-short) * 0.156);
 }
 
-@keyframes record-pulse {
-  50% {
+.hero-copy {
+  padding-top: calc(3.5rem - var(--hero-short) * 0.096);
+}
+
+/* Guarantees (features/landing/components/guarantee-list.tsx). Each promise holds its copy and
+   its drawing; --copy and --plate are the columns they take once there is room for both. */
+.guarantees {
+  --gutter: 2.5rem;
+  --copy: calc((100% - var(--gutter)) * 0.39);
+  --plate: calc((100% - var(--gutter)) * 0.61);
+  container-type: inline-size;
+}
+
+.guarantee {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@container (min-width: 48rem) {
+  .guarantee {
+    grid-template-columns: var(--copy) var(--plate);
+    align-items: center;
+    gap: var(--gutter);
+  }
+}
+
+/* Pinned (the `pin` variant in globals.css): the copy keeps its column and every drawing shares
+   the other, so the drawing changes in place as you read down the list. */
+@media (min-width: 64rem) and (min-height: 48rem) {
+  .guarantees {
+    position: relative;
+  }
+
+  .guarantees > h2 {
+    max-width: var(--copy);
+  }
+
+  /* The promise you are reading comes forward. */
+  .guarantee-copy {
+    opacity: 0.28;
+    transform: translateX(-6px);
+    transition:
+      opacity 450ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .guarantee[data-active] .guarantee-copy {
     opacity: 1;
     transform: none;
+  }
+
+  .guarantee-figure {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    display: grid;
+    align-content: center;
+    width: var(--plate);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 200ms ease-out,
+      visibility 0s 200ms;
+  }
+
+  .guarantee[data-active] .guarantee-figure {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity 500ms cubic-bezier(0.22, 1, 0.36, 1) 120ms,
+      visibility 0s;
+  }
+
+  /* Only the drawing on show keeps moving. */
+  .guarantee:not([data-active]) .guarantee-figure svg {
+    --illos-play: paused;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .thread-text,
-  .record-pulse::after {
+  .thread-text {
     animation: none;
   }
 
-  .weave-step {
+  .guarantee-copy,
+  .guarantee-figure,
+  .guarantee[data-active] .guarantee-figure {
     transition: none;
   }
 }
@@ -185,6 +246,22 @@
 
 .illo .lt--active {
   fill: var(--illos-accent);
+}
+
+/* A labelled illustration whose frame is too small for its labels, which hide above, trims
+   itself to its art so the drawing stays centred. illo.tsx puts the art's box on the svg as
+   --ix, --iy, --iw and --ih, in the asset's 720×460 units. */
+.illo--crop-small {
+  display: flow-root;
+  overflow: clip;
+}
+
+@container (max-width: 440px) {
+  .illo--crop-small svg {
+    width: calc(72000% / var(--iw));
+    margin: calc(var(--iy) / var(--iw) * -100%) 0
+      calc((460 - var(--iy) - var(--ih)) / var(--iw) * -100%) calc(var(--ix) / var(--iw) * -100%);
+  }
 }
 
 /* An illustration on the lavender band: drawn in near black on the light path. */

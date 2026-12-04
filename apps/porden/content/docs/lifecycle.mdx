@@ -1,63 +1,63 @@
 ---
 title: Handoff lifecycle
-description: The states a handoff moves through, and which side can make each move.
+description: The states of a handoff, and which organization can make each state change.
 ---
 
-The server decides every state change from what it has stored. The client only asks.
+The server decides each state change from the data that it stored. The client only sends requests.
 
 ## States
 
-| Status              | Meaning                                                       |
-| ------------------- | ------------------------------------------------------------- |
-| `draft`             | Created. Waiting for a person at the sender to approve.       |
-| `approved`          | Terms approved. Waiting for the receiver.                     |
-| `accepted`          | The receiver accepted this version. Work can start.           |
-| `awaiting_approval` | The receiver proposed new terms. Waiting for the sender.      |
-| `completed`         | The receiver finished and every acceptance criterion was met. |
-| `failed`            | The receiver finished and could not meet the criteria.        |
-| `rejected`          | The receiver refused the terms.                               |
-| `cancelled`         | The sender withdrew the handoff.                              |
+| Status              | Meaning                                                                    |
+| ------------------- | -------------------------------------------------------------------------- |
+| `draft`             | The handoff is created. It waits for a person at the sender to approve it. |
+| `approved`          | The terms are approved. The handoff waits for the receiver.                |
+| `accepted`          | The receiver accepted this version. Work can start.                        |
+| `awaiting_approval` | The receiver proposed new terms. The handoff waits for the sender.         |
+| `completed`         | The receiver finished the work and met each acceptance criterion.          |
+| `failed`            | The receiver finished the work and did not meet the criteria.              |
+| `rejected`          | The receiver refused the terms.                                            |
+| `cancelled`         | The sender cancelled the handoff.                                          |
 
 A new handoff starts as `draft` when the sender's organization requires human approval. Otherwise
 it starts as `approved`.
 
 ## Sender
 
-| Method                 | What it does                                                   |
-| ---------------------- | -------------------------------------------------------------- |
-| `createHandoff`        | Creates version 1 with the terms.                              |
-| `approveHandoff`       | Approves a draft. Only a human approver can call it.           |
-| `decideRevision`       | Approves or rejects proposed terms. Only a human approver can. |
-| `resolveClarification` | Answers a question from the receiver.                          |
-| `cancelHandoff`        | Withdraws a handoff that has not finished.                     |
+| Method                 | What it does                                                               |
+| ---------------------- | -------------------------------------------------------------------------- |
+| `createHandoff`        | Creates version 1 with the terms.                                          |
+| `approveHandoff`       | Approves a draft. Only a human approver can call it.                       |
+| `decideRevision`       | Approves or refuses the proposed terms. Only a human approver can call it. |
+| `resolveClarification` | Answers a question from the receiver.                                      |
+| `cancelHandoff`        | Cancels a handoff that is not finished.                                    |
 
 ## Receiver
 
-| Method                 | What it does                                                         |
-| ---------------------- | -------------------------------------------------------------------- |
-| `acceptHandoff`        | Accepts the approved version.                                        |
-| `rejectHandoff`        | Refuses the approved version.                                        |
-| `proposeRevision`      | Proposes new terms with a reason. This creates a new version.        |
-| `requestClarification` | Asks the sender for missing information.                             |
-| `reserveExecution`     | Reserves one protected action before doing it.                       |
-| `settleExecution`      | Records how that action ended.                                       |
-| `finishHandoff`        | Ends the handoff as `completed` or `failed`, criterion by criterion. |
+| Method                 | What it does                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| `acceptHandoff`        | Accepts the approved version.                                                  |
+| `rejectHandoff`        | Refuses the approved version.                                                  |
+| `proposeRevision`      | Proposes new terms with a reason. This creates a new version.                  |
+| `requestClarification` | Asks the sender for missing information.                                       |
+| `reserveExecution`     | Reserves one protected action before the receiver does it.                     |
+| `settleExecution`      | Records the result of that action.                                             |
+| `finishHandoff`        | Ends the handoff as `completed` or `failed`, with a result for each criterion. |
 
-## Reading
+## Reads
 
-| Method                 | What it returns                                            |
-| ---------------------- | ---------------------------------------------------------- |
-| `getHandoff`           | One handoff with its versions, revisions and receipts.     |
-| `listHandoffs`         | A page of handoffs, filtered by `status` and `direction`.  |
-| `getAuthorization`     | Whether a version may be acted on now, with a reason code. |
-| `listPendingApprovals` | Handoffs waiting for the signed-in approver.               |
-| `getWorkflowHistory`   | Every handoff in one workflow.                             |
-| `reconcileOperation`   | What the server recorded for one write.                    |
+| Method                 | What it returns                                                    |
+| ---------------------- | ------------------------------------------------------------------ |
+| `getHandoff`           | One handoff with its versions, revisions and receipts.             |
+| `listHandoffs`         | A page of handoffs, filtered by `status` and `direction`.          |
+| `getAuthorization`     | Whether the receiver can act on a version now, with a reason code. |
+| `listPendingApprovals` | Handoffs that wait for the signed-in approver.                     |
+| `getWorkflowHistory`   | All handoffs in one workflow.                                      |
+| `reconcileOperation`   | What the server recorded for one write.                            |
 
-## Acting on an accepted handoff
+## Act on an accepted handoff
 
-Terms can list `executionScopes`: the exact actions the receiver may take, each with a hash of its
-parameters. Use `hashParameters` to compute that hash.
+Terms can list `executionScopes`. These are the exact actions that the receiver can do. Each action
+has a hash of its parameters. Use `hashParameters` to calculate that hash.
 
 ```ts
 import { hashParameters } from '@porden/sdk';
@@ -74,7 +74,7 @@ const { handoff } = await porden.reserveExecution(handoffId, {
 });
 const execution = handoff.executions.find((item) => item.operationReference === 'case-1042');
 
-// Do the protected write in your own system here. Settle only once you know how it ended.
+// Do the protected write in your own system here. Settle only after you know its result.
 
 if (execution) {
   await porden.settleExecution(handoffId, {
@@ -86,5 +86,10 @@ if (execution) {
 }
 ```
 
-The server refuses a reservation when the version is stale, the action is outside the approved
-scope, a clarification is open, or the action is already reserved or completed.
+The server refuses a reservation in these cases:
+
+- The version is not the current version.
+- The action or its parameters are not in the approved scope.
+- A clarification is open.
+- An action on this handoff is reserved and not settled.
+- The same action is already completed.

@@ -52,9 +52,9 @@ export const marqueeWords = [
   'Accepted',
   'Signed',
   'Verified',
-  'Never resent',
+  'Never sent twice',
   'One record',
-  'Your data, your side',
+  'Your data stays yours',
 ];
 
 /** The SDK example in the Developers section. */
@@ -75,55 +75,45 @@ try {
     },
   });
 
-  // Signed by Porden. Check it before you rely on it.
+  // Porden signed this receipt. Verify it before you trust it.
   await porden.verifyReceipt(receipt.signedReceipt);
 } catch (error) {
   if (!(error instanceof HandoffWriteUnknown)) throw error;
-  // Unknown outcome? Reconcile read-only. Never repeat the write.
+  // The result is unknown. Do not send the write again.
+  // Read what Porden recorded.
   await porden.reconcileOperation(error.operationId);
 }`;
-
-/** What the developer stack is made of, shown under the Developers heading. */
-export const developerStack = ['Node, Bun and browsers', 'No model key', 'Signed receipts'];
 
 /** The FAQ, in order. The first one starts open. */
 export const faqs = [
   {
     q: 'Does a receipt mean the work is done?',
-    a: 'No. It proves the other organization accepted the handoff into its system, not that the work behind it is finished.',
+    a: 'No. A receipt proves that the receiver accepted the handoff into its system. It does not prove that the work is finished.',
   },
   {
-    q: 'What if the other side says no?',
-    a: 'Nothing is created there, and your side shows the refusal plainly. A refusal is never presented as a success.',
+    q: 'What happens if the receiver refuses?',
+    a: 'The receiver creates nothing. Your system shows the refusal. A refusal never shows as a success.',
   },
   {
     q: 'Can a model change what was approved?',
-    a: 'No. Extra or altered fields are caught before anything leaves, and the handoff stops there.',
+    a: 'No. Porden finds added fields and changed fields before the data leaves. Then the handoff stops.',
   },
   {
-    q: 'What happens when a response is lost?',
-    a: 'The SDK reports the write as unknown and never sends it again. You ask Porden what it recorded, which is a read and safe to repeat.',
+    q: 'What happens when the answer to a write is lost?',
+    a: 'The SDK reports that the result is unknown. It does not send the write again. Ask Porden what it recorded. That request is a read, so it is safe to repeat.',
   },
   {
     q: 'Does the SDK need a model key?',
-    a: 'No. The handoff client takes a Porden API token and never calls a language model. Keep the token on your server. In a browser the client uses the signed-in session instead.',
+    a: 'No. The SDK uses a Porden API token and does not call a language model. Keep the token on your server. In a browser, the SDK uses the signed-in session.',
   },
   {
     q: 'Can I install the SDK today?',
-    a: 'Not from npm yet. The package is built and tested, and the docs show how to use it, but it has not been published.',
+    a: 'Yes. Run npm install @porden/sdk. The docs show how to create your first handoff.',
   },
   {
     q: 'Is Porden ready for production?',
-    a: 'Not yet. It is a working build for the Open Agentic Web Challenge. Public deployment and repeated live-model runs are still being verified.',
+    a: 'Not yet. Porden is a working build for the Open Agentic Web Challenge. The public deployment and repeated runs with live models are not verified yet.',
   },
-];
-
-/** The states a handoff moves through, shown in the hero's handoff record. */
-export const handoffStages = [
-  { label: 'Approved', detail: 'Three fields, by a person on your side' },
-  { label: 'Handed off', detail: 'Through the Agentic Web runtime' },
-  { label: 'Accepted', detail: 'Checked against their own rules' },
-  { label: 'Receipt verified', detail: 'Signature checked on your side' },
 ];
 
 /** The four steps of a handoff. `figure` picks the illustration on each card. */
@@ -131,48 +121,45 @@ export const steps = [
   {
     figure: 'approval',
     title: 'Approve',
-    body: 'Someone approves exactly which details may leave. Everything else stays where it is.',
+    body: 'A person approves the exact data that can leave. All other data stays in your system.',
   },
   {
     figure: 'handoff-transfer',
     title: 'Hand off',
-    body: 'Your agent delegates to theirs through the open Agentic Web runtime. No private relay.',
+    body: 'Your agent hands off the task to the receiver’s agent. It uses the open Agentic Web runtime, not a private relay.',
   },
   {
     figure: 'acceptance',
     title: 'Accept',
-    body: 'The other organization checks the request against its own rules and confirms the write itself.',
+    body: 'The receiver checks the request against its own rules. The receiver confirms the write in its own system.',
   },
   {
     figure: 'receipts',
-    title: 'Prove',
-    body: 'A signed receipt comes back, and your side verifies it before anything is called done.',
+    title: 'Verify',
+    body: 'You get a signed receipt. Your system verifies it before it reports the task as done.',
   },
 ] as const satisfies readonly { figure: IlloName; title: string; body: string }[];
 
-/**
- * The four promises in the Guarantees section, in the order their shapes morph.
- * `label` captions the drawing while that promise is active.
- */
+/** The four promises in the Guarantees section. `figure` picks the drawing beside each one. */
 export const guarantees = [
   {
-    title: 'Only approved details travel',
-    body: 'Approval is bound to the exact values and the recipient. Whatever was left out stops at the gate.',
-    label: 'Approved',
+    figure: 'locked-version',
+    title: 'Only approved data leaves',
+    body: 'An approval covers exact values and one receiver. Porden stops all other data.',
   },
   {
-    title: 'Never resent blindly',
-    body: 'A lost response stays unknown. Porden checks the other side read-only and never sends the same work twice.',
-    label: 'Unknown, checking',
+    figure: 'versions',
+    title: 'Never sent twice',
+    body: 'If an answer is lost, the result stays unknown. Porden reads what the receiver recorded. It does not send the task again.',
   },
   {
+    figure: 'receiver',
     title: 'One request, one record',
-    body: 'However many times a request arrives, the other side keeps exactly one record and one receipt.',
-    label: 'One record',
+    body: 'A request can arrive many times. The receiver keeps one record and one receipt.',
   },
   {
-    title: 'Each side keeps its own data',
-    body: 'Separate APIs, databases and keys. Neither organization can reach into the other.',
-    label: 'Two sides',
+    figure: 'handoff-stage',
+    title: 'Each organization keeps its data',
+    body: 'Each organization has its own API, database and keys. Neither can access the systems of the other.',
   },
-];
+] as const satisfies readonly { figure: IlloName; title: string; body: string }[];

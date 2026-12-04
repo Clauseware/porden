@@ -11,7 +11,7 @@
     "types": [],
     "rootDir": "src",
     "outDir": "dist",
-    "paths": { "@porden/contracts": ["../contracts/dist/index.d.ts"] }
+    "paths": { "@porden/contracts": ["../contracts/dist/handoffs.d.ts"] }
   },
   "include": ["src/index.ts"]
 }

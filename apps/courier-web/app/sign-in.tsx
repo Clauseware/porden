@@ -45,7 +45,7 @@ export default function SignIn({ receiptId }: { receiptId?: string }) {
         </form>
         {signedIn && (
           <p className="notice">
-            Return to the merchant site. When it prompts you, open the courier approval window and
+            Return to the merchant site. When it asks you, open the courier approval window and
             review the exact case details.
           </p>
         )}
@@ -60,7 +60,7 @@ export default function SignIn({ receiptId }: { receiptId?: string }) {
             <p>
               <strong>Case accepted</strong>
             </p>
-            <p>This record is stored by the courier. It confirms acceptance, not resolution.</p>
+            <p>The courier stores this record. It confirms acceptance, not resolution.</p>
             <dl>
               <div>
                 <dt>Case</dt>
@@ -101,8 +101,7 @@ export default function SignIn({ receiptId }: { receiptId?: string }) {
               a separate courier window.
             </p>
             <p>
-              You can refuse the request there. An uncertain result must be checked before another
-              submission.
+              You can refuse the request there. Check an uncertain result before you submit again.
             </p>
             {receiptId && <p className="hint">Sign in to view your receipt.</p>}
           </>

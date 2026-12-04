@@ -26,14 +26,14 @@ export async function checkReceipt(signedReceipt: string): Promise<Check> {
       state: 'not_checked',
       message: limited
         ? 'Too many checks. Try again in a minute.'
-        : 'Not checked: the issuer’s keys could not be reached.',
+        : 'Not checked: this site could not reach the issuer’s keys.',
     };
   }
 }
 
 function CheckText({ check }: { check: Check | undefined }) {
   if (!check) return null;
-  if (check.state === 'checking') return 'Checking…';
+  if (check.state === 'checking') return 'Verifying…';
   if (check.state === 'valid') return <span className="claims-valid">Signature valid</span>;
   if (check.state === 'invalid') return <span className="claims-invalid">Not valid</span>;
   return check.message;
@@ -59,7 +59,7 @@ export function History(props: {
             disabled={checking}
             onClick={props.onCheckAll}
           >
-            {checking ? 'Checking…' : 'Check receipts'}
+            {checking ? 'Verifying…' : 'Verify receipts'}
           </button>
         )}
       </div>
@@ -86,10 +86,9 @@ export function History(props: {
       {latest && (
         <p>
           <a href={`/verify#${latest.signedReceipt}`} target="_blank" rel="noreferrer">
-            Try to break a receipt (new tab)
+            Open the latest receipt on the verify page (new tab)
           </a>
-          . It opens the latest receipt in the checker: change one character and it stops being
-          valid.
+          . Change one character there, and the receipt is not valid.
         </p>
       )}
       <p className="hint">{RECEIPT_NOTICE}</p>

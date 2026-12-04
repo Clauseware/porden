@@ -55,7 +55,7 @@ export default function ModelAccess() {
         if (!current) return;
         setNote({
           tone: 'error',
-          text: 'Model settings could not be loaded. Reload the page to try again.',
+          text: 'This page could not load the model settings. Reload the page to try again.',
         });
       },
     );
@@ -79,14 +79,14 @@ export default function ModelAccess() {
     } catch {
       return setNote({
         tone: 'error',
-        text: 'Your key could not be kept in this tab, so it is not in use. Check that the browser allows site storage.',
+        text: 'This tab could not keep your key, so your key is not in use. Check that the browser allows site storage.',
       });
     }
     setActive(setup);
     setRouter(setup.router);
     setModel(setup.model);
     setKey('');
-    setNote({ tone: 'ok', text: 'Your key is in use for agent runs in this tab.' });
+    setNote({ tone: 'ok', text: 'The assistant in this tab now uses your key.' });
   }
 
   async function remove() {
@@ -95,12 +95,15 @@ export default function ModelAccess() {
     } catch {
       return setNote({
         tone: 'error',
-        text: 'Your key could not be removed. Close this tab to remove it.',
+        text: 'This tab could not remove your key. Close this tab to remove it.',
       });
     }
     setActive(null);
     setKey('');
-    setNote({ tone: 'ok', text: 'Your key was removed. Agent runs use this site’s model again.' });
+    setNote({
+      tone: 'ok',
+      text: 'This tab no longer has your key. The assistant uses this site’s model again.',
+    });
   }
 
   return (
@@ -108,8 +111,8 @@ export default function ModelAccess() {
       <summary>Model access: {active ? 'your own key' : 'this site’s model'}</summary>
       <p>
         {active
-          ? `Agent runs in this tab use your key with ${new URL(active.router).host}, model ${active.model}.`
-          : 'Agent runs use the model this site pays for. You can use your own key instead.'}
+          ? `The assistant in this tab uses your key with ${new URL(active.router).host}, model ${active.model}.`
+          : 'The assistant uses the model this site pays for. You can use your own key instead.'}
       </p>
       <form
         onSubmit={(event) => {
@@ -148,8 +151,8 @@ export default function ModelAccess() {
           aria-describedby={`${id}-hint`}
         />
         <p className="hint" id={`${id}-hint`}>
-          Your key stays in this browser tab. It is sent only to the router above, never to this
-          site or to the other organization. Closing the tab removes it.
+          Your key stays in this browser tab. Your browser sends it only to the router above, never
+          to this site or to the other organization. Close the tab to remove it.
         </p>
         <div className="actions">
           <button type="submit" disabled={!ready}>
