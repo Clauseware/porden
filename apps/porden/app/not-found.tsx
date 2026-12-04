@@ -8,7 +8,7 @@ export default function NotFound() {
       <LogoMark className="size-10" />
       <h1 className="font-heading text-4xl font-medium tracking-[-0.04em]">Page not found.</h1>
       <p className="max-w-sm text-pretty text-muted-foreground">
-        There’s nothing at this address. It may have moved, or the link may be wrong.
+        There is no page at this address. Either the page moved or the link is wrong.
       </p>
       <Button className="rounded-full" render={<Link href="/" />}>
         Go to the home page

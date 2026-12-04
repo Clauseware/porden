@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Reveal } from '@/components/reveal';
 import { Button } from '@/components/ui/button';
 import { alpha, strokeCurve, ThreadCanvas, type Frame } from '@/lib/canvas/thread-canvas';
-import { developerStack, sdkSnippet } from '../content';
+import { sdkSnippet } from '../content';
 
 /* ---------- Developers: real code over a quiet thread field ---------- */
 
@@ -77,19 +77,10 @@ export function Developers() {
             className="sx-rise max-w-md text-lg text-pretty text-muted-foreground"
             style={{ '--d': '120ms' } as React.CSSProperties}
           >
-            Create a handoff, verify its signed receipt, and reconcile a lost answer. The client
-            runs in Node, Bun and browsers, and your API and database stay yours.
+            Create a handoff. Verify its signed receipt. If the answer to a write is lost, read what
+            Porden recorded. The SDK runs in Node, Bun and browsers, and it needs no model key. Your
+            API and your database stay in your control.
           </p>
-          <ul
-            className="sx-rise flex flex-wrap gap-2"
-            style={{ '--d': '200ms' } as React.CSSProperties}
-          >
-            {developerStack.map((item) => (
-              <li className="glass rounded-full px-3 py-1 text-sm text-muted-foreground" key={item}>
-                {item}
-              </li>
-            ))}
-          </ul>
         </div>
         <figure
           className="sx-rise glow-frame glass min-w-0 overflow-hidden rounded-[1.75rem] shadow-2xl shadow-black/50"

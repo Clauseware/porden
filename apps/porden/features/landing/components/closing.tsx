@@ -116,17 +116,17 @@ export function Closing() {
           className="max-w-[min(14ch,100%)] font-heading text-[clamp(3rem,7vw,6.5rem)] leading-[0.92] font-medium tracking-[-0.05em] text-balance hyphens-auto wrap-break-word"
           ref={headingRef}
         >
-          Pass work on with confidence.
+          Hand off work with confidence.
         </h2>
         <p className="max-w-md text-lg text-pretty text-muted-foreground">
-          Start with the SDK. Your API and your database stay yours.
+          Start with the SDK docs. Your API and your database stay in your control.
         </p>
         <Button
           className="pointer-events-auto rounded-full"
           render={<Link href="/docs" />}
           size="lg"
         >
-          Read the SDK
+          Read the docs
           <ArrowRightIcon
             aria-hidden="true"
             className="transition-transform in-[[data-slot=button]:hover]:translate-x-0.5"

@@ -10,9 +10,9 @@ const heading = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-head
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-mono' });
 
 export const metadata: Metadata = {
-  title: 'Porden: Pass with confidence',
+  title: 'Porden: handoffs between AI agents in different organizations',
   description:
-    'Porden moves customer-approved cases between independent organizations and their AI agents, and returns a signed receipt the sender can verify.',
+    'Porden moves a task between AI agents in two organizations. A person approves exactly what is sent, the receiver accepts or refuses it, and Porden signs a receipt for each step.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -38,8 +38,7 @@ export function SiteFooter() {
           <div className="flex flex-col items-start gap-5">
             <Logo className="text-foreground" />
             <p className="max-w-xs text-pretty text-muted-foreground">
-              Handoffs between AI agents at different companies, with a signed receipt for every
-              one.
+              Handoffs between AI agents in different organizations. Each step has a signed receipt.
             </p>
             <Button
               className="rounded-full"
