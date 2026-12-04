@@ -1,7 +1,8 @@
 # @porden/sdk
 
-Typed client for the Porden handoff API. One organization hands a task to another with exact terms;
-the other accepts or refuses; every step leaves a signed receipt you can verify.
+Typed client for the Porden handoff API. One organization hands off a task to another organization
+with exact terms. The receiver accepts or refuses those terms. Porden signs a receipt for each
+step, and you can verify it.
 
 ## Install
 
@@ -28,12 +29,12 @@ try {
       acceptanceCriteria: ['A written inspection report'],
     },
   });
-  // The receipt is signed by Porden. Check it before you rely on it.
+  // Porden signed this receipt. Verify it before you trust it.
   const claims = await porden.verifyReceipt(receipt.signedReceipt);
   console.log(handoff.id, handoff.status, claims.action);
 } catch (error) {
   if (error instanceof HandoffWriteUnknown) {
-    // The write may or may not have happened. Never send it again: ask what was recorded.
+    // The result of the write is unknown. Do not send it again. Read what the server recorded.
     const { handoff } = await porden.reconcileOperation(error.operationId);
     console.log('recorded as', handoff.status);
   } else throw error;
@@ -42,17 +43,19 @@ try {
 
 ## Keys
 
-- `token` is a Porden API token. It is a secret: use it on a server only.
-- In a browser, leave `token` out. The client then uses the signed-in session cookie.
-- The client never calls a language model, so it needs no model key.
+- `token` is a Porden API token. It is a secret. Use it only on a server.
+- In a browser, do not set `token`. The client then uses the session cookie of the signed-in user.
+- The client does not call a language model, so it needs no model key.
 
 ## Uncertain writes
 
-A write whose answer was lost (a dropped connection, a 5xx, an unreadable reply) throws
-`HandoffWriteUnknown` with the `operationId` it was sent under. The client does not retry writes.
-Call `reconcileOperation(operationId)` to read what the server recorded.
+The answer to a write can be lost: the connection drops, the server returns a 5xx, or the client
+cannot read the answer. Then the client throws `HandoffWriteUnknown`, which has the `operationId`
+of the write. The client does not send the write again. Call `reconcileOperation(operationId)` to
+read what the server recorded.
 
 ## Errors
 
-Every other failure is a `PordenError` with a `code`, the HTTP `status`, and the server's
-`requestId` when there is one. `getErrorMessage(error)` gives a sentence that is safe to show.
+All other failures are a `PordenError` with a `code`, the HTTP `status` and, if there is one, the
+`requestId` from the server. `getErrorMessage(error)` returns a sentence that is safe to show to a
+person.
