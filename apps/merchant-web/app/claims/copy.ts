@@ -48,7 +48,7 @@ export function statusLine(handoff: Handoff, receiptVerified: boolean) {
   if (handoff.status === 'completed')
     return receiptVerified ? 'Done. Signed receipt verified.' : 'The courier completed the claim.';
   if (handoff.status === 'rejected') return 'The courier refused this claim.';
-  if (handoff.status === 'cancelled') return 'This claim was cancelled.';
+  if (handoff.status === 'cancelled') return 'This claim is cancelled.';
   if (handoff.status === 'failed') return 'This claim could not be completed.';
   if (handoff.executions.some((item) => item.status === 'reserved'))
     return 'Checking: sending the case was interrupted, and its outcome is not confirmed yet.';
@@ -60,7 +60,7 @@ export function statusLine(handoff: Handoff, receiptVerified: boolean) {
     return 'The courier made a counter-offer: needs your approval';
   if (handoff.status === 'accepted')
     return executed(handoff.acceptedVersion)
-      ? 'The case was sent. Waiting for the courier to complete the claim.'
+      ? 'You sent the case. Waiting for the courier to complete the claim.'
       : 'Courier accepted. Ready to send the case.';
   return 'Waiting for the courier';
 }
@@ -74,7 +74,7 @@ const ACTION_TEXT: Record<string, string> = {
   cancelled: 'Claim cancelled',
   revision_proposed: 'Courier made a counter-offer',
   revision_approved: 'Counter-offer approved',
-  revision_rejected: 'Counter-offer declined',
+  revision_rejected: 'Counter-offer refused',
   clarification_requested: 'Courier asked a question',
   clarification_resolved: 'Question answered',
   execution_reserved: 'Sending the case started',
@@ -88,13 +88,13 @@ export function actionText(action: string) {
 
 export function refusalText(code: string) {
   if (code === 'CONSENT_SCOPE_MISMATCH')
-    return 'The fields to share did not match the claim. Nothing was changed.';
+    return 'The fields to share did not match the claim. Nothing changed.';
   if (code === 'STALE_VERSION')
-    return 'The claim changed after you opened it. Reload the claim and try again. Nothing was changed.';
+    return 'The claim changed after you opened it. Your request changed nothing. Reload the claim and try again.';
   if (code === 'POLICY_VIOLATION')
-    return 'That is not allowed by the courier’s policy. Nothing was changed.';
+    return 'The courier’s policy does not allow that. Nothing changed.';
   // Customers get plain words; the code stays only as a reference for support.
-  return `The claim service could not accept this request. Nothing was changed. Reference: ${code}.`;
+  return `The server refused this request. Nothing changed. Reference: ${code}.`;
 }
 
 export function isSignedOut(error: unknown) {
@@ -107,8 +107,8 @@ export function failureText(error: unknown, notFound = 'We could not find this c
   if (error instanceof PordenError) {
     if (error.status === 404) return notFound;
     if (error.status === 429) return 'Too many requests. Wait a moment and try again.';
-    if (error.status >= 500) return 'The service had a problem. Nothing was changed. Try again.';
-    if (error.status >= 400) return 'The service refused this request. Nothing was changed.';
+    if (error.status >= 500) return 'The server had a problem. Nothing changed. Try again.';
+    if (error.status >= 400) return 'The server refused this request. Nothing changed.';
   }
-  return 'We could not reach the service. Nothing was changed. Try again.';
+  return 'We could not reach the server. Nothing changed. Try again.';
 }

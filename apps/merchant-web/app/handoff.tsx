@@ -62,7 +62,7 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(
     debug === 'error'
-      ? 'Debug: the service could not complete the request. Your details are preserved.'
+      ? 'Debug: the service could not complete the request. Your details are still in the form.'
       : '',
   );
   const [notice, setNotice] = useState('');
@@ -176,7 +176,7 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
       });
       setOutcome(result);
     } catch (cause) {
-      showError(cause, ' Your details are preserved.');
+      showError(cause, ' Your details are still in the form.');
     } finally {
       setLoading(false);
       setReview(null);
@@ -192,7 +192,7 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
     const id = transferId || sessionStorage.getItem('porden-transfer');
     if (!id) {
       setError('');
-      setNotice('No transfer has been started in this tab yet.');
+      setNotice('This tab has no transfer yet.');
       return;
     }
     setLoading(true);
@@ -245,14 +245,10 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
         </nav>
       </header>
       <section className="intro">
-        <h1>
-          Share the context.
-          <br />
-          Keep the choice.
-        </h1>
+        <h1>Send a damage case to the courier.</h1>
         <p>
-          Send a delivery damage case to the courier, with only the details you approve. Get a
-          receipt when the courier accepts it.
+          Share only the details that you approve. You get a receipt when the courier accepts the
+          case.
         </p>
       </section>
       <Workspace>
@@ -279,7 +275,7 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
               <label htmlFor="order">Order reference</label>
               <input id="order" value="DEMO-1042" readOnly aria-describedby="order-hint" />
               <p className="hint" id="order-hint">
-                Demo order. It cannot be changed.
+                Demo order. You cannot change it.
               </p>
               <label htmlFor="description">What happened?</label>
               <textarea
@@ -299,7 +295,9 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
                 />
                 Include my delivery address
               </label>
-              <p className="hint">Your address stays out of the handoff unless you select it.</p>
+              <p className="hint">
+                The handoff does not include your address unless you select it.
+              </p>
               {shareAddress && (
                 <>
                   <label htmlFor="address">Delivery address</label>
@@ -322,8 +320,7 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
             </fieldset>
             {unconfigured && (
               <p className="notice" id="config-notice">
-                This demo is awaiting service configuration. Ask the demo operator to enable
-                transfers.
+                This demo is not configured yet. Ask the demo operator to enable transfers.
               </p>
             )}
           </form>
@@ -349,7 +346,8 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
             result={{ headingId: 'result-heading', status: 'accepted' }}
           >
             <p className="hint">
-              Accepted for investigation. This does not mean the issue is resolved.
+              The courier accepted your case for investigation. This does not mean that the issue is
+              resolved.
             </p>
             <dl>
               <div>
@@ -394,9 +392,9 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
             </button>
           </Zone>
         ) : (
-          <Zone side step="02" title="A handoff you can follow">
+          <Zone side step="02" title="How this handoff works">
             <p>
-              You approve what is shared. The courier asks for a separate approval before creating
+              You approve what you share. The courier asks for a separate approval before it creates
               your case.
             </p>
             {config && (
@@ -446,7 +444,7 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
               </div>
             ))}
           </dl>
-          <p>The courier will ask for a separate approval before creating a case.</p>
+          <p>The courier will ask for a separate approval before it creates a case.</p>
           <div className="actions">
             <button onClick={() => decide(true)}>Approve sharing</button>
             <button className="secondary" onClick={() => decide(false)}>
@@ -463,15 +461,15 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
               : outcome.status === 'rejected'
                 ? 'Transfer refused'
                 : outcome.reasonCode === 'RECEIVER_DECLINED'
-                  ? 'Courier approval declined'
+                  ? 'Courier approval refused'
                   : 'Receipt not yet confirmed'}
           </h2>
           {outcome.status === 'unknown' ? (
             <>
               <p>
                 {outcome.reasonCode === 'RECEIVER_DECLINED'
-                  ? 'The courier window reported that the case was declined. This transfer stays unconfirmed until the courier receipt check agrees.'
-                  : 'The courier may have received this case.'}{' '}
+                  ? 'The courier window reported a refusal. The outcome of this transfer is not confirmed until the courier receipt check gives the same result.'
+                  : 'It is possible that the courier received this case.'}{' '}
                 Check the courier receipt before you send this case again. If the courier still has
                 no record, contact the courier first.
               </p>

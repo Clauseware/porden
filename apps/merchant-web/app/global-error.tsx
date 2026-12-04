@@ -12,7 +12,7 @@ export default function GlobalError({
       >
         <main>
           <h1>Porden could not display this page.</h1>
-          <p>Check your existing transfer before starting another one.</p>
+          <p>Check your existing transfer before you start another one.</p>
           <button onClick={reset}>Reopen page</button>
         </main>
       </body>

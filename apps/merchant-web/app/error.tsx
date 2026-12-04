@@ -7,10 +7,10 @@ export default function ErrorPage({
 }) {
   return (
     <section className="panel result" role="alert">
-      <h1>This page could not be displayed.</h1>
+      <h1>Porden could not display this page.</h1>
       <p>
-        Your transfer may still be processing. After reopening this page, sign in and check the
-        existing transfer before starting another one.
+        Your transfer may still be in progress. Reopen this page, sign in, and check the existing
+        transfer before you start another one.
       </p>
       <button onClick={reset}>Reopen page</button>
     </section>

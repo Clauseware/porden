@@ -128,7 +128,7 @@ export default function FileClaim() {
           state: 'result',
           tone: 'error',
           title: 'No valid claim',
-          text: 'The claim the assistant prepared did not pass the checks on its details. Nothing was sent. Try again.',
+          text: 'The assistant prepared a claim with details that are not valid. Nothing was sent. Try again.',
         });
         return;
       }
@@ -142,7 +142,7 @@ export default function FileClaim() {
         state: 'result',
         tone: 'error',
         title: 'Not sent',
-        text: 'The assistant could not be reached. Nothing was sent. Your message is still in the box. Try again.',
+        text: 'This page could not reach the assistant. Nothing was sent. Your message is still in the box. Try again.',
       });
     }
   }
@@ -169,7 +169,7 @@ export default function FileClaim() {
         state: 'unknown',
         operationId,
         checking: false,
-        text: 'The server has not confirmed the outcome yet. Check again. Nothing is sent again automatically.',
+        text: 'The server did not confirm the outcome yet. Check again. Nothing is sent again automatically.',
       });
     }
   }
@@ -187,7 +187,7 @@ export default function FileClaim() {
           title: 'Claim sent',
           text: view.success
             ? 'The server recorded your claim.'
-            : 'The server accepted your claim. Its status could not be read back here.',
+            : 'The server accepted your claim. This page could not read its status.',
           ...(view.success ? { claimId: view.data.handoff.id } : {}),
         });
       } else if (outcome.status === 'refused') {
@@ -202,7 +202,7 @@ export default function FileClaim() {
           state: 'result',
           tone: 'info',
           title: 'Cancelled',
-          text: 'You declined in the review dialog. Nothing changed. Your message is still in the box.',
+          text: 'You cancelled in the review dialog. Nothing changed. Your message is still in the box.',
         });
       } else if (outcome.operationId) {
         await checkOperation(outcome.operationId);
@@ -210,14 +210,14 @@ export default function FileClaim() {
         setPhase({
           state: 'unknown',
           checking: false,
-          text: 'The outcome is not known. Nothing is sent again automatically. If you are unsure, check with the merchant before you file this claim again.',
+          text: 'The outcome is not known. Nothing is sent again automatically. If you are unsure, ask the merchant before you file this claim again.',
         });
       }
     } catch {
       setPhase({
         state: 'unknown',
         checking: false,
-        text: 'The outcome is not known. Nothing is sent again automatically. If you are unsure, check with the merchant before you file this claim again.',
+        text: 'The outcome is not known. Nothing is sent again automatically. If you are unsure, ask the merchant before you file this claim again.',
       });
     }
   }
@@ -332,9 +332,9 @@ export default function FileClaim() {
             </button>
           </div>
           <p className="hint" id="damage-hint">
-            The assistant drafts the claim and you review it before anything is sent. The sample
-            asks for a replacement, which the courier’s policy accepts. Asking for a refund shows
-            the courier’s question and counter-offer.
+            The assistant drafts the claim. You review it before anything is sent. The sample asks
+            for a replacement, which the courier’s policy accepts. Ask for a refund to see the
+            courier’s question and counter-offer.
           </p>
         </form>
       )}
