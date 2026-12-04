@@ -181,11 +181,11 @@ export default function TaskConsumer({ company }: { company: string }) {
       setSelectedId(result.handoff.id);
       setSelected(result.handoff);
       clearPending();
-      setNotice(`Recovered ${result.receipt.action}; no write was repeated.`);
+      setNotice(`Recovered ${result.receipt.action}. No write was repeated.`);
     } catch (cause) {
       setError(
         cause instanceof PordenError && cause.status === 404
-          ? 'No committed operation receipt is visible yet. Keep checking before another submission.'
+          ? 'No receipt for this operation is visible yet. Check again before you submit again.'
           : getErrorMessage(cause),
       );
     } finally {
@@ -263,7 +263,7 @@ export default function TaskConsumer({ company }: { company: string }) {
       </header>
       <h1>{company} tasks</h1>
       <p>
-        This application uses the Porden SDK. Human authorization happens separately in the Porden
+        This application uses the Porden SDK. Human approval happens separately in the Porden
         dashboard.
       </p>
       {error && (
@@ -491,7 +491,7 @@ export default function TaskConsumer({ company }: { company: string }) {
                 </p>
               )}
               <h4>Provided evidence</h4>
-              <p>Supplied provenance, not verified facts.</p>
+              <p>This evidence is not verified.</p>
               {current.terms.evidence?.map((reference, index) => {
                 const claim = 'claim' in reference ? reference.claim : undefined;
                 const source = 'source' in reference ? reference.source : undefined;
@@ -506,7 +506,7 @@ export default function TaskConsumer({ company }: { company: string }) {
                     {claim && <p>{claim}</p>}
                     {sourceUrl && (
                       <a href={sourceUrl} target="_blank" rel="noopener noreferrer">
-                        Open source
+                        Open the source
                       </a>
                     )}
                     {locator && <p>{locator}</p>}
@@ -515,7 +515,7 @@ export default function TaskConsumer({ company }: { company: string }) {
                 );
               })}
               {selected.status === 'draft' && (
-                <p>Awaiting a sender-side human approver in the Porden dashboard.</p>
+                <p>Waiting for the sender’s approver in the Porden dashboard.</p>
               )}
               {selected.clarifications.map((item) => (
                 <section key={item.id}>
@@ -582,7 +582,7 @@ export default function TaskConsumer({ company }: { company: string }) {
               )}
               {selected.executions.some((item) => item.status === 'reserved') && (
                 <p role="status">
-                  An execution is unresolved. Reconcile its outcome before changing this handoff.
+                  An execution is unresolved. Reconcile its outcome before you change this handoff.
                 </p>
               )}
               {selected.status === 'awaiting_approval' && (
@@ -692,7 +692,7 @@ export default function TaskConsumer({ company }: { company: string }) {
                   }}
                 >
                   <h3>Report task outcome</h3>
-                  <p>Results are reported by the receiving agent.</p>
+                  <p>The receiving agent reports the results.</p>
                   {selected.versions
                     .find((item) => item.version === selected.currentVersion)
                     ?.terms.acceptanceCriteria.map((criterion, index) => (
@@ -757,7 +757,7 @@ export default function TaskConsumer({ company }: { company: string }) {
                   disabled={disabled}
                   onClick={() => {
                     setPrevious(selected);
-                    setNotice('Linked return form is ready above.');
+                    setNotice('The linked return form is ready above.');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
                 >
