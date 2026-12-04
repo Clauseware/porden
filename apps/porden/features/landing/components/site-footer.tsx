@@ -67,13 +67,6 @@ export function SiteFooter() {
           ))}
         </div>
         <div className="flex flex-col gap-3 border-t border-border px-8 py-5 text-sm text-muted-foreground sm:px-12 md:flex-row md:items-center md:justify-between">
-          <p className="flex items-start gap-2 text-pretty">
-            <span
-              aria-hidden="true"
-              className="mt-1.5 size-2 shrink-0 rounded-full bg-[var(--thread-amber)]"
-            />
-            A working build for the Open Agentic Web Challenge. Not yet production ready.
-          </p>
           <p>Open source under Apache-2.0.</p>
         </div>
       </div>
