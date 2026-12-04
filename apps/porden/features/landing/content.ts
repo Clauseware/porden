@@ -108,7 +108,7 @@ export const faqs = [
   },
   {
     q: 'Can I install the SDK today?',
-    a: 'Not from npm yet. The package is built and tested, and the docs show how to use it, but it has not been published.',
+    a: 'Yes. Run npm install @porden/sdk. The docs show how to create your first handoff.',
   },
   {
     q: 'Is Porden ready for production?',
