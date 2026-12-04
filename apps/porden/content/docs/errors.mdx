@@ -1,6 +1,6 @@
 ---
 title: Errors
-description: Every failure is a PordenError with a code, an HTTP status and a request id.
+description: Each failure is a PordenError with a code, an HTTP status and a request id.
 ---
 
 ```ts
@@ -14,20 +14,20 @@ try {
 }
 ```
 
-`getErrorMessage` returns a sentence that is safe to show a person. It adds the request id when
-there is one, so support can find the request.
+`getErrorMessage` returns a sentence that is safe to show to a person. If there is a request id,
+the sentence includes it. Then support can find the request.
 
 ## Codes
 
-| Code                  | Status | Meaning                                                |
-| --------------------- | ------ | ------------------------------------------------------ |
-| `INVALID_INPUT`       | 400    | The input failed validation. No request was sent.      |
-| `UNAUTHORIZED_ACTION` | 403    | This account may not make this move.                   |
-| `SIGNATURE_INVALID`   | 403    | The receipt did not verify.                            |
-| `NOT_FOUND`           | 404    | No such record for this organization.                  |
-| `REQUEST_CONFLICT`    | 409    | The handoff is in another state or at another version. |
-| `OUTCOME_UNKNOWN`     | varies | The answer to a write was lost. See Uncertain writes.  |
-| `NETWORK_ERROR`       | 0      | A read could not reach the server.                     |
-| `INVALID_RESPONSE`    | 502    | A read returned something the client could not parse.  |
+| Code                  | Status | Meaning                                                                         |
+| --------------------- | ------ | ------------------------------------------------------------------------------- |
+| `INVALID_INPUT`       | 400    | The input is invalid. If the client finds the problem, it sends no request.     |
+| `UNAUTHORIZED_ACTION` | 403    | This account is not permitted to do this action.                                |
+| `SIGNATURE_INVALID`   | 403    | The client could not verify the receipt.                                        |
+| `NOT_FOUND`           | 404    | This organization has no such record.                                           |
+| `REQUEST_CONFLICT`    | 409    | The handoff is in another state or at another version.                          |
+| `OUTCOME_UNKNOWN`     | varies | The answer to a write was lost. See [Uncertain writes](./uncertain-writes.mdx). |
+| `NETWORK_ERROR`       | 0      | A read could not reach the server.                                              |
+| `INVALID_RESPONSE`    | 502    | A read returned data that the client could not parse.                           |
 
-Other codes from the server pass through unchanged in `error.code`.
+The client does not change other codes from the server. Read them in `error.code`.

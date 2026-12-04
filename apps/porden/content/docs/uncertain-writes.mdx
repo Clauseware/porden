@@ -1,13 +1,14 @@
 ---
 title: Uncertain writes
-description: When the answer to a write is lost, the client says so. It never sends the write again.
+description: When the answer to a write is lost, the client reports it. It never sends the write again.
 ---
 
-A write can reach the server and still lose its answer: the connection drops, the server returns a
-5xx, or the reply cannot be read. The client cannot tell whether the write happened.
+A write can reach the server, and its answer can still be lost. The connection drops, the server
+returns a 5xx, or the client cannot read the answer. Then the client cannot know if the server
+recorded the write.
 
-In that case it throws `HandoffWriteUnknown`, with the `operationId` the write was sent under. It
-does not retry.
+In that case, the client throws `HandoffWriteUnknown`. The error has the `operationId` of the
+write, which is its `requestId`. The client does not send the write again.
 
 ## Reconcile
 
@@ -25,18 +26,18 @@ try {
 }
 ```
 
-If the server never recorded the write, `reconcileOperation` throws a `PordenError` with the code
-`NOT_FOUND`. Only then is it safe to decide whether to send the write again.
+If the server did not record the write, `reconcileOperation` throws a `PordenError` with the code
+`NOT_FOUND`. It is safe to send the write again only after this error.
 
-## Sending the same write twice
+## Send the same write twice
 
-Every write carries a `requestId`. The client makes one for you. Pass your own to make a write
-safe to repeat on purpose:
+Each write has a `requestId`. The client creates one for you. To make a write safe to repeat, pass
+your own `requestId`:
 
 ```ts
 const requestId = crypto.randomUUID();
 await porden.acceptHandoff(handoffId, { version: 1, requestId });
 ```
 
-The server answers a repeated `requestId` with the result it already stored. The same `requestId`
-with different input is refused with `REQUEST_CONFLICT`.
+If you repeat a `requestId`, the server answers with the result that it stored. If the same
+`requestId` has different input, the server refuses it with `REQUEST_CONFLICT`.
