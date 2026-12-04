@@ -6,6 +6,9 @@
 //
 // Required env: PORDEN_DEPLOYED_HTTPS_PORT, MERCHANT_DEMO_PASSWORD, COURIER_DEMO_PASSWORD,
 // TEST_HUMAN_PASSWORD, PORDEN_DEPLOYED_PROOF (evidence directory).
+// For a public deployment (for example on Vercel), set PORDEN_DEPLOYED_DASHBOARD_ORIGIN,
+// PORDEN_DEPLOYED_MERCHANT_ORIGIN and PORDEN_DEPLOYED_COURIER_ORIGIN instead of the port. The
+// browser then uses public DNS and verifies certificates normally.
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -17,14 +20,24 @@ const required = (name: string) => {
   if (!value) throw Error(`${name} is required`);
   return value;
 };
-const port = required('PORDEN_DEPLOYED_HTTPS_PORT');
 const proof = resolve(required('PORDEN_DEPLOYED_PROOF'));
 mkdirSync(proof, { recursive: true });
-const origins = {
-  dashboard: 'https://api.porden.test',
-  merchant: 'https://merchant.porden.test',
-  courier: 'https://courier.porden.test',
-};
+const publicDeployment = Boolean(process.env.PORDEN_DEPLOYED_DASHBOARD_ORIGIN);
+const origins = publicDeployment
+  ? {
+      dashboard: new URL(required('PORDEN_DEPLOYED_DASHBOARD_ORIGIN')).origin,
+      merchant: new URL(required('PORDEN_DEPLOYED_MERCHANT_ORIGIN')).origin,
+      courier: new URL(required('PORDEN_DEPLOYED_COURIER_ORIGIN')).origin,
+    }
+  : {
+      dashboard: 'https://api.porden.test',
+      merchant: 'https://merchant.porden.test',
+      courier: 'https://courier.porden.test',
+    };
+// The local stack is reached on its loopback port through Caddy's internal CA.
+const localStack = publicDeployment
+  ? undefined
+  : { port: required('PORDEN_DEPLOYED_HTTPS_PORT') };
 const model = 'porden-scripted-test';
 
 const entry = resolve(proof, 'entry.ts');
@@ -124,12 +137,12 @@ async function approveInDashboard(dashboard: Page, handoffId: string, version: n
 const results: Array<{ name: string; passed: boolean; error?: string }> = [];
 const browser = await chromium.launch({
   headless: true,
-  args: [`--host-resolver-rules=MAP *.porden.test:443 127.0.0.1:${port}`],
+  args: localStack ? [`--host-resolver-rules=MAP *.porden.test:443 127.0.0.1:${localStack.port}`] : [],
   ...(process.env.HANDOFF_CHROME ? { executablePath: process.env.HANDOFF_CHROME } : {}),
 });
 let context: BrowserContext | undefined;
 try {
-  context = await browser.newContext({ ignoreHTTPSErrors: true });
+  context = await browser.newContext({ ignoreHTTPSErrors: Boolean(localStack) });
   const errors: string[] = [];
   context.on('page', (page: Page) => page.on('pageerror', (error) => errors.push(error.message)));
   for (const origin of [origins.merchant, origins.courier])
