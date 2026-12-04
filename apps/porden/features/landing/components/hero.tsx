@@ -4,7 +4,6 @@ import { ArrowDownIcon, ArrowRightIcon } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { HandoffNavCta } from '@/components/ui/handoff-nav';
 import { alpha, strokeCurve, ThreadCanvas, type Frame } from '@/lib/canvas/thread-canvas';
-import { HandoffRecord } from './handoff-record';
 
 const THREADS = 170;
 const STEPS = 96;
@@ -180,13 +179,17 @@ export function Hero() {
         <ThreadCanvas draw={(frame) => drawRibbon(frame, ends.current, bend.current)} still={6} />
       </div>
 
-      <div className="pointer-events-none mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-[88rem] flex-col px-5 pt-12 pb-10 sm:px-8 lg:px-12 lg:pt-16">
-        <h1 className="flex flex-col font-heading text-[clamp(3.2rem,8.6vw,8.75rem)] leading-[0.9] font-medium tracking-[-0.05em]">
+      {/* The hero-* classes size the headline, the gap and the padding from the screen's height.
+          They are in landing.css. */}
+      <div className="hero-frame pointer-events-none mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-[88rem] flex-col px-5 sm:px-8 lg:px-12">
+        <h1 className="hero-title flex flex-col font-heading leading-[0.9] font-medium tracking-[-0.05em]">
           <span className="reveal-line">
             <span style={d(60)}>Hand off work.</span>
           </span>
+          {/* A space between the two lines, for software that reads the heading as one string.
+              A flex container does not draw it. */}{' '}
           {/* The ribbon's two ends: your agent here, theirs at the far side. */}
-          <span aria-hidden="true" className="relative block h-[clamp(8rem,24vh,14rem)]">
+          <span aria-hidden="true" className="hero-gap relative block">
             <span className="absolute top-[22%] left-[0.4rem] size-0" ref={aRef} />
             <span className="absolute right-[0.4rem] bottom-[22%] size-0" ref={bRef} />
           </span>
@@ -195,33 +198,28 @@ export function Hero() {
           </span>
         </h1>
 
-        <div className="mt-auto grid grid-cols-1 gap-8 pt-14 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-          <div className="enter-fade flex max-w-lg flex-col gap-6" style={d(380)}>
-            <p className="text-lg leading-relaxed text-pretty text-muted-foreground">
-              Porden passes work between AI agents at different companies. Each side approves what
-              leaves, checks what arrives and keeps a signed receipt. When something is unclear, a
-              person decides.
-            </p>
-            <div className="pointer-events-auto flex flex-wrap items-center gap-x-6 gap-y-3">
-              {/* As the hero scrolls away, this button flies up into the nav. */}
-              <HandoffNavCta className="group" href="/docs">
-                Read the SDK
-                <ArrowRightIcon
-                  aria-hidden="true"
-                  className="size-4 transition-transform group-hover:translate-x-0.5"
-                />
-              </HandoffNavCta>
-              <a
-                className="inline-flex items-center gap-1.5 rounded-full text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                href="#how"
-              >
-                How a handoff works
-                <ArrowDownIcon aria-hidden="true" className="size-4" />
-              </a>
-            </div>
-          </div>
-          <div className="enter-fade pointer-events-auto" style={d(520)}>
-            <HandoffRecord />
+        <div className="hero-copy enter-fade mt-auto flex max-w-lg flex-col gap-6" style={d(380)}>
+          <p className="text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">
+            Porden moves a task between AI agents in two organizations. A person approves exactly
+            what your agent sends. The receiver accepts or refuses it. Porden signs a receipt for
+            each step.
+          </p>
+          <div className="pointer-events-auto flex flex-wrap items-center gap-x-6 gap-y-3">
+            {/* As the hero scrolls away, this button flies up into the nav. */}
+            <HandoffNavCta className="group" href="/docs">
+              Read the docs
+              <ArrowRightIcon
+                aria-hidden="true"
+                className="size-4 transition-transform group-hover:translate-x-0.5"
+              />
+            </HandoffNavCta>
+            <a
+              className="inline-flex items-center gap-1.5 rounded-full text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              href="#how"
+            >
+              How a handoff works
+              <ArrowDownIcon aria-hidden="true" className="size-4" />
+            </a>
           </div>
         </div>
       </div>
