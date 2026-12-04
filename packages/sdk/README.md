@@ -6,6 +6,8 @@ step, and you can verify it.
 
 ## Install
 
+The package is published on [npm](https://www.npmjs.com/package/@porden/sdk).
+
 ```sh
 npm install @porden/sdk
 ```

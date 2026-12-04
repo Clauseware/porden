@@ -61,7 +61,7 @@ The API uses Pino JSON logs. Request completion records include the server reque
 
 ## API and SDK
 
-`createHandoffClient` is exported by `@porden/sdk`. The existing `createPordenClient` and official nsDeploy adapter retain their behavior.
+`createHandoffClient` is exported by `@porden/sdk`, which is published on [npm](https://www.npmjs.com/package/@porden/sdk). The existing `createPordenClient` and official nsDeploy adapter retain their behavior.
 
 ```typescript
 import { createHandoffClient } from '@porden/sdk';
