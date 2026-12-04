@@ -321,6 +321,7 @@ integration(
     const rotated = {
       ...stack.configs.courier,
       keyPath: newKey('courier-v2'),
+      keyPemBase64: undefined,
       keyId: 'porden-courier-v2',
     };
     const withRetired = signer({ ...rotated, retiredKeysPath: retired });

@@ -1,22 +1,13 @@
-import { SQL } from 'bun';
-import { loadConfig } from './config';
-import { signer } from './security';
+import type { SQL } from 'bun';
 import { reportError } from './observability/logger';
-import { store } from './db/store';
-import { createApp } from './app';
+import { startOrganizationApi } from './start';
 
 async function main() {
   let client: SQL | undefined;
   try {
-    const config = loadConfig(),
-      signing = signer(config);
-    // Drizzle serializes JSON itself; prepared Bun JSONB parameters would encode it twice.
-    client = new SQL({ url: config.databaseUrl, prepare: false });
-    const db = store(client, config, signing);
-    await db.ready();
-    if (!(await Bun.file(`${config.runtimePath}/engine.js`).exists()))
-      throw Error('Pinned official nsDeploy runtime missing');
-    const app = createApp(config, db, signing);
+    const api = await startOrganizationApi();
+    client = api.client;
+    const { config, app } = api;
     // The model route may wait up to 20 s for OpenRouter and 60 s for a Groq rate limit before
     // sending a byte; Bun's default 10 s idle timeout would drop that connection.
     const server = Bun.serve({

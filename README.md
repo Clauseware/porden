@@ -190,6 +190,7 @@ In the reference workflow, the merchant and courier also run their own organizat
 | [`packages/sdk`](packages/sdk)             | Typed clients: `createHandoffClient` and the delivery client             |
 | [`infra/postgres`](infra/postgres)         | Docker Compose file and init script for local PostgreSQL                 |
 | [`infra/standalone`](infra/standalone)     | Single-host Compose deployment with Caddy                                |
+| [`infra/vercel`](infra/vercel)             | Vercel and Neon deployment: seven projects and one database project      |
 | [`scripts`](scripts)                       | Demo setup, key generation and the nsDeploy fetch                        |
 | [`vendor`](vendor)                         | Pin for the nsDeploy runtime. The checkout itself is not in Git          |
 
@@ -251,6 +252,7 @@ The API tests create their own schemas and remove them afterwards. Browser and r
 | [docs/WORKSPACE.md](docs/WORKSPACE.md)                                     | Organization API setup, the transfer flow and the prototype      |
 | [docs/claims-integration-contract.md](docs/claims-integration-contract.md) | The claim workflow: endpoints, agent tasks and receipt verifier  |
 | [infra/standalone/README.md](infra/standalone/README.md)                   | Running the single-host deployment                               |
+| [infra/vercel/README.md](infra/vercel/README.md)                           | Deploying on Vercel with Neon                                    |
 | [PROOF_RESULTS.md](PROOF_RESULTS.md)                                       | Observed test results for each workflow and the prototype        |
 | [CONTRIBUTING.md](CONTRIBUTING.md)                                         | Branch rules and the full test matrix                            |
 | [vendor/README.md](vendor/README.md)                                       | The nsDeploy pin and how to update it                            |

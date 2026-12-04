@@ -2,9 +2,10 @@ import { afterAll, describe, expect, test, spyOn } from 'bun:test';
 import { DrizzleQueryError } from 'drizzle-orm';
 import { ErrorResponse, errorMessages } from '@porden/contracts';
 import { createHmac, generateKeyPairSync } from 'node:crypto';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { loadConfig } from '../src/config';
+import { loadPlatformConfig } from '../src/platform-config';
 import { signer, verifyToken, sessionTools, hash } from '../src/security';
 import { createApp } from '../src/app';
 import type { store } from '../src/db/store';
@@ -72,6 +73,37 @@ test('sessions expire and cannot be forged; canonical hashes ignore object key o
   expect(tools.valid(`${expired}.${mac}`)).toBe(false);
   expect(hash({ b: 2, a: 1 })).toBe(hash({ a: 1, b: 2 }));
 });
+test('the signing key comes from exactly one of a PEM file or base64 PEM text', () => {
+  const keyPemBase64 = readFileSync(keyPath).toString('base64');
+  const fromText = loadConfig({
+    ...env,
+    SIGNING_KEY_PATH: undefined,
+    SIGNING_KEY_BASE64: keyPemBase64,
+  });
+  expect(signer(fromText).jwk).toEqual(signing.jwk);
+  expect(() => loadConfig({ ...env, SIGNING_KEY_BASE64: keyPemBase64 })).toThrow(
+    'Set exactly one of SIGNING_KEY_BASE64 or SIGNING_KEY_PATH',
+  );
+  expect(() => loadConfig({ ...env, SIGNING_KEY_PATH: undefined })).toThrow(
+    'Set exactly one of SIGNING_KEY_BASE64 or SIGNING_KEY_PATH',
+  );
+  expect(() =>
+    signer(loadConfig({ ...env, SIGNING_KEY_PATH: undefined, SIGNING_KEY_BASE64: 'bm90IGEga2V5' })),
+  ).toThrow();
+  const platformEnv = {
+    PORDEN_DATABASE_URL: 'postgres://localhost/platform',
+    PORDEN_PUBLIC_ORIGIN: 'http://localhost:4300',
+    PORDEN_ALLOWED_ORIGINS: 'http://localhost:4300',
+    PORDEN_SESSION_SECRET: 's'.repeat(32),
+  };
+  expect(
+    signer(loadPlatformConfig({ ...platformEnv, PORDEN_SIGNING_KEY_BASE64: keyPemBase64 })).jwk.x,
+  ).toBe(signing.jwk.x);
+  expect(() => loadPlatformConfig(platformEnv)).toThrow(
+    'Set exactly one of PORDEN_SIGNING_KEY_BASE64 or PORDEN_SIGNING_KEY_PATH',
+  );
+});
+
 test('configuration rejects shared origins and SQLite', () => {
   expect(() => loadConfig({ ...env, PEER_ORIGIN: env.PUBLIC_ORIGIN })).toThrow();
   expect(() => loadConfig({ ...env, DATABASE_URL: 'sqlite:test' })).toThrow();
@@ -605,11 +637,11 @@ describe('Groq fallback for the model route', () => {
       expect(calls[2].body).toEqual(calls[1].body);
       expect(calls[3].body).toEqual(calls[1].body);
       expect(JSON.stringify(logs.mock.calls)).toContain('llm.provider_rate_limit_wait');
-      // A Retry-After that would take the total wait past 90 s is reported, not waited out.
+      // A Retry-After that would take the total wait past 60 s is reported, not waited out.
       let budgetCalls = 0;
       const exhausted = route(
         async () => new Response('busy', { status: 503 }),
-        async () => ((budgetCalls += 1) === 1 ? limited('1') : limited('90')),
+        async () => ((budgetCalls += 1) === 1 ? limited('1') : limited('60')),
       );
       const failed = await exhausted.send();
       expect(failed.status).toBe(429);

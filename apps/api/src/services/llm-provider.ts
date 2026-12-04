@@ -31,10 +31,12 @@ const primaryHeaderTimeoutMs = 20_000;
 // Groq's free tier enforces 7,000 input tokens per minute, one or two Porden agent calls, and
 // answers 429 with a Retry-After of seconds. That Retry-After can be too short for a large request,
 // so the turn keeps waiting while the total stays within this budget; a longer wait (for example
-// the daily quota) fails fast. The budget plus the primary's header timeout stays under the API
-// server's idle timeout. Inference has no side effects, so a retry repeats nothing; writes are
+// the daily quota) fails fast. Inference has no side effects, so a retry repeats nothing; writes are
 // never retried here.
-const maxFallbackWaitMs = 90_000;
+const maxFallbackWaitMs = 60_000;
+// Every provider must answer with headers within this time of the request, waits included. It stays
+// under the API server's 120 s idle timeout and Vercel's 120 s limit for a proxied request.
+const firstByteBudgetMs = 110_000;
 
 function pause(ms: number, signal: AbortSignal) {
   return new Promise<void>((resolve) => {
@@ -137,6 +139,7 @@ export function llmProvider(config: Config, fetcher: Fetcher) {
       signal: AbortSignal,
       requestId?: string,
     ): Promise<Response> {
+      const deadline = Date.now() + firstByteBudgetMs;
       const switchTo = (fromReason: string) =>
         logger.warn(
           {
@@ -161,7 +164,7 @@ export function llmProvider(config: Config, fetcher: Fetcher) {
       // Groq requests repeat after each stated Retry-After until the total wait would exceed the budget.
       for (let waited = 0; ;) {
         const waitMs = (coolingUntil.get(fallback.name) || 0) - Date.now();
-        if (waited + waitMs > maxFallbackWaitMs) {
+        if (waited + waitMs > maxFallbackWaitMs || Date.now() + waitMs >= deadline) {
           logger.warn(
             {
               event: 'llm.provider_fallback_failed',
@@ -194,7 +197,7 @@ export function llmProvider(config: Config, fetcher: Fetcher) {
           if (signal.aborted)
             throw failure({ kind: 'network', timedOut: true, cause: signal.reason }, fallback);
         }
-        const result = await attempt(fallback, body, signal);
+        const result = await attempt(fallback, body, signal, deadline - Date.now());
         if (result.kind === 'response') return result.response;
         // Every 429 sets a cooldown of at least 1 s, so each repeat adds to the bounded wait.
         if (result.kind === 'http' && result.status === 429 && !signal.aborted) continue;
