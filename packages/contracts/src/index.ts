@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { Resolution } from './delivery-claims.ts';
-import { HandoffReceiptClaims } from './handoffs.ts';
+import { HandoffReceiptClaims, errorMessages as handoffErrorMessages } from './handoffs.ts';
 export * from './handoffs.ts';
 
 export const Origin = z.url().refine(value => {
@@ -96,27 +96,17 @@ export type EventName = 'draft_created' | 'recipient_discovered' | 'consent_requ
   'delegating' | 'receiver_confirmation_required' | 'submitted' | 'receipt_verified' | 'rejected' | 'cancelled' | 'outcome_unknown';
 export type PordenEvent = {type: EventName; transferId: string};
 export const Session = z.strictObject({customerId: z.literal('demo-user'), csrf: z.string().min(1)});
-export const ErrorResponse = z.object({error:z.object({code:z.string().min(1),message:z.string().optional(),requestId:z.uuid().optional()})});
-export type ErrorResponse = z.infer<typeof ErrorResponse>;
+// Local exports win over `export *`, so in this workspace `errorMessages` is the handoff catalog plus
+// the delivery demo's codes and wording. The published package exports only the handoff catalog.
 export const errorMessages: Record<string,string> = {
-  CLARIFICATION_REQUIRED:'Essential information is missing. Resolve the clarification before execution.',
-  SCOPE_MISMATCH:'The action parameters differ from the authorized terms.',
-  EXECUTION_RESERVED:'An execution is unresolved. Reconcile it before changing this handoff.',
-  EXECUTION_ALREADY_COMPLETED:'This action has already been completed.',
-  AUTHORIZATION_UNAVAILABLE:'Authorization could not be verified. Check the saved operation before submitting again.',
-  AUTHORIZED:'The action is authorized.', STALE_VERSION:'The handoff version has changed.',
-  AWAITING_APPROVAL:'The revised terms require approval.', ACCEPTANCE_REQUIRED:'The exact version requires approval and receiver acceptance.',
-  TERMINAL_STATE:'This handoff is already closed.',
-  OUTCOME_UNKNOWN:'The write outcome is unknown. Check the saved operation before submitting anything else.',
-  SESSION_CHANGED:'The signed-in account changed. Sign in again before continuing.',
-  INVALID_INPUT:'Check the supplied details and try again.', INVALID_RESPONSE:'The service returned an invalid response. Check the transfer before trying again.',
+  ...handoffErrorMessages,
+  INVALID_RESPONSE:'The service returned an invalid response. Check the transfer before trying again.',
   NETWORK_ERROR:'Could not reach the service. Check your connection and the existing transfer before trying again.',
-  UNAUTHORIZED_ACTION:'Sign in again before continuing.', ORIGIN_NOT_ALLOWED:'This site is not allowed to make that request.',
-  CSRF_MISMATCH:'Your session has changed. Sign in again before continuing.', REQUEST_CONFLICT:'This transfer has already changed. Check its current status.',
+  REQUEST_CONFLICT:'This transfer has already changed. Check its current status.',
   CONSENT_REQUIRED:'Sharing approval is required or has expired. Review a new transfer.',
   CONSENT_SCOPE_MISMATCH:'The proposed details differ from your approval. The transfer was stopped.',
-  RECIPIENT_NOT_ALLOWED:'This recipient is not allowed.', RATE_LIMITED:'Too many requests. Wait a minute and try again.', VERIFICATION_UNAVAILABLE:'The signing keys of the issuing site could not be reached, so this receipt was not checked. Try again later.', POLICY_VIOLATION:'The proposed decision is not allowed by the courier claims policy.', NOT_FOUND:'The requested record was not found.',
-  PAYLOAD_TOO_LARGE:'The request is too large. Shorten the case details.', NOT_READY:'The service is not ready. Try again later.',
+  RECIPIENT_NOT_ALLOWED:'This recipient is not allowed.', VERIFICATION_UNAVAILABLE:'The signing keys of the issuing site could not be reached, so this receipt was not checked. Try again later.', POLICY_VIOLATION:'The proposed decision is not allowed by the courier claims policy.',
+  PAYLOAD_TOO_LARGE:'The request is too large. Shorten the case details.',
   DATABASE_UNAVAILABLE:'Case storage is unavailable. Check the transfer before trying again.',
   PROVIDER_NOT_CONFIGURED:'The AI service is not configured. Contact the demo operator.',
   MODEL_NOT_ALLOWED:'This site only runs its configured AI model. Reload the page and try again.',
@@ -129,7 +119,7 @@ export const errorMessages: Record<string,string> = {
   PROVIDER_TIMEOUT:'The AI provider timed out. Check the existing transfer before trying again.',
   PROVIDER_UNAVAILABLE:'The AI provider is unavailable. Try again later.',
   RECIPIENT_UNAVAILABLE:'The courier could not be reached. Check the receipt again later; no new case was submitted.',
-  SIGNATURE_INVALID:'The signed approval or receipt could not be verified.', RECEIPT_INVALID:'The courier receipt does not match this transfer.',
+  RECEIPT_INVALID:'The courier receipt does not match this transfer.',
   MODEL_REQUIRED:'The demo needs an AI model configured before sharing.', CONFIG_UNAVAILABLE:'The service configuration is unavailable. Reload the page later.',
   INVALID_PROPOSAL:'The courier did not return a valid proposal. No case was confirmed.',
   DELEGATION_FAILED:'The courier handoff could not be completed. No case was confirmed.',
@@ -137,18 +127,6 @@ export const errorMessages: Record<string,string> = {
   INTERNAL_ERROR:'The service could not complete the request. Check the transfer before trying again.',
   HTTP_ERROR:'The service could not complete the request. Check the transfer before trying again.',
 };
-
-// All protocol payloads are JSON values; sorting keys makes hashes independent of property order.
-export function canonicalize(value: unknown): string {
-  if (value === null || typeof value === 'string' || typeof value === 'boolean') return JSON.stringify(value);
-  if (typeof value === 'number' && Number.isFinite(value)) return JSON.stringify(value);
-  if (Array.isArray(value)) return '[' + value.map(canonicalize).join(',') + ']';
-  if (typeof value === 'object' && value && Object.getPrototypeOf(value) === Object.prototype) {
-    return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' +
-      canonicalize((value as Record<string, unknown>)[key])).join(',') + '}';
-  }
-  throw new Error('Expected a JSON value');
-}
 export const actionSchema = {
   type: 'object', additionalProperties: false,
   properties: {
