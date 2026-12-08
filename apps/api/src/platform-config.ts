@@ -17,6 +17,8 @@ export const PlatformEnvironment = z.object({
   PORDEN_SIGNING_KEY_BASE64: z.string().min(1).optional(),
   PORDEN_SIGNING_KEY_ID: z.string().min(1).default('porden-platform-v1'),
   PORDEN_SIGNING_RETIRED_KEYS_PATH: z.string().min(1).optional(),
+  // Optional: the login of a human principal that anyone may sign in as with one click (demo only).
+  PORDEN_DEMO_LOGIN: z.string().trim().min(1).max(200).optional(),
   PORDEN_PORT: z.coerce.number().int().min(1).max(65535).default(5300),
   PORDEN_HOST: z.string().min(1).default('127.0.0.1'),
 });
@@ -46,6 +48,7 @@ export function loadPlatformConfig(env: Record<string, string | undefined> = pro
     retiredKeysPath: value.PORDEN_SIGNING_RETIRED_KEYS_PATH
       ? resolve(value.PORDEN_SIGNING_RETIRED_KEYS_PATH)
       : undefined,
+    demoLogin: value.PORDEN_DEMO_LOGIN,
     port: value.PORDEN_PORT,
     host: value.PORDEN_HOST,
   };

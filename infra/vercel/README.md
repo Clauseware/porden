@@ -80,6 +80,7 @@ Settings for one organization have the prefix `MERCHANT_` or `COURIER_`. The API
 | `PORDEN_SESSION_SECRET`     | Random secret                                  |
 | `PORDEN_SIGNING_KEY_BASE64` | Platform signing key                           |
 | `PORDEN_API_ORIGIN`         | `PORDEN`                                       |
+| `PORDEN_DEMO_LOGIN`         | Login of the merchant's human approver from `provision.json`, for the dashboard's one-click demo sign-in. Leave it out to turn the button off. |
 | `PARTNER_SECRET`            | Random secret, shared by both organizations    |
 | `GROQ_API_KEY`              | Groq key                                       |
 | `GROQ_MODEL`                | `openai/gpt-oss-120b`                          |
@@ -150,6 +151,7 @@ bun --env-file=tmp/vercel/browser-check.env tests/test_deployed_browser.ts
 
 - **One function, three databases.** Each cold start opens a pool to each of the three databases before it answers.
 - **No sign-in on the merchant and courier sites.** Anyone with a site URL starts a demo session, can file or decide claims as the demo user, and uses the site's model. Only the rate limits bound this.
+- **One-click dashboard sign-in.** With `PORDEN_DEMO_LOGIN` set, anyone with the Porden URL can sign in as that approver and decide the merchant's handoffs.
 - **Rate limits are per instance.** The session, sign-in and receipt-verifier limits are counted in each function instance's memory, so on Vercel they are weaker than on one server.
 - **The Bun runtime on Vercel is in beta.**
 - **120 seconds before the first byte.** Vercel ends a rewritten request that has not answered in 120 seconds. The model route always answers within 110 seconds. Listing courier claims can take longer only if the platform API is slow on every item.

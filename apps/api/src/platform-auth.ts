@@ -21,26 +21,39 @@ export function platformAuth(client: SQL, config: PlatformConfig) {
   }
   const csrf = (token: string) =>
     createHmac('sha256', config.sessionSecret).update(`csrf:${token}`).digest('base64url');
+  async function activeHuman(login: string) {
+    const [row] = await db
+      .select()
+      .from(principals)
+      .where(
+        and(eq(principals.login, login), eq(principals.kind, 'human'), eq(principals.active, 1)),
+      );
+    return row;
+  }
+  async function startSession(row: typeof principals.$inferSelect) {
+    const token = randomBytes(32).toString('base64url');
+    await db.insert(platformSessions).values({
+      tokenHash: digest(token),
+      principalId: row.id,
+      expiresAt: new Date(Date.now() + 3600000),
+    });
+    return { token, principal: publicPrincipal(row), csrf: csrf(token) };
+  }
   return {
     csrf,
     async login(login: string, password: string) {
-      const [row] = await db
-        .select()
-        .from(principals)
-        .where(
-          and(eq(principals.login, login), eq(principals.kind, 'human'), eq(principals.active, 1)),
-        );
+      const row = await activeHuman(login);
       // Verify a dummy hash for unknown logins before returning the same authentication error.
       const invalidHash = '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
       if (!(await Bun.password.verify(password, row?.secretHash || invalidHash)) || !row)
         throw new ApiError('UNAUTHORIZED_ACTION', 401);
-      const token = randomBytes(32).toString('base64url');
-      await db.insert(platformSessions).values({
-        tokenHash: digest(token),
-        principalId: row.id,
-        expiresAt: new Date(Date.now() + 3600000),
-      });
-      return { token, principal: publicPrincipal(row), csrf: csrf(token) };
+      return startSession(row);
+    },
+    /** Signs in as the configured demo principal without a password. */
+    async demoLogin() {
+      const row = config.demoLogin ? await activeHuman(config.demoLogin) : undefined;
+      if (!row) throw new ApiError('NOT_FOUND', 404);
+      return startSession(row);
     },
     async authenticate(token: string, bearer: boolean) {
       if (!token || token.length > 256) throw new ApiError('UNAUTHORIZED_ACTION', 401);

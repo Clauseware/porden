@@ -30,7 +30,7 @@ The merchant and courier sites have no sign-in. Each page starts a demo session 
 The damaged-parcel claim workflow at `/claims` needs the platform as well as both organization APIs. Each organization API calls the platform with its own integration token. `bun run setup:platform:demo` writes these values to `.env`: the merchant acts as Company A and the courier as Company B. An organization API refuses to start if only some of its platform values are set.
 
 1. File a claim at http://localhost:4100/claims/new and work it at http://localhost:4200/claims.
-2. A courier counter-offer is decided in the dashboard at http://localhost:4000/dashboard by `a.approver`, whose password is its `secret` in `tmp/platform-demo/accounts.json`.
+2. A courier counter-offer is decided in the dashboard at http://localhost:4000/dashboard by `a.approver`. Select **Sign in as the demo approver**, or sign in with the `secret` in `tmp/platform-demo/accounts.json`. The button uses `PORDEN_DEMO_LOGIN`, which `setup:platform:demo` sets.
 
 Sending the case opens the courier's confirmation in a pop-up window, so use a browser that allows pop-ups for `localhost`. If the model returns an unusable proposal, the page reports "Not sent" and nothing is written; send the case again.
 

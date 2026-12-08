@@ -63,7 +63,7 @@ try{
   await admin.unsafe(`CREATE SCHEMA ${schema}`);
   database=new SQL({url,prepare:false,connection:{search_path:schema}});await migratePlatform(database);
   const keyPath=resolve(proof,'platform.pem');writeFileSync(keyPath,generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey.export({type:'pkcs8',format:'pem'}),{mode:0o600});
-  const config=loadPlatformConfig({PORDEN_DATABASE_URL:url,PORDEN_PUBLIC_ORIGIN:origins.dashboard,PORDEN_ALLOWED_ORIGINS:Object.values(origins).join(','),PORDEN_SESSION_SECRET:'s'.repeat(40),PORDEN_SIGNING_KEY_PATH:keyPath});
+  const config=loadPlatformConfig({PORDEN_DATABASE_URL:url,PORDEN_PUBLIC_ORIGIN:origins.dashboard,PORDEN_ALLOWED_ORIGINS:Object.values(origins).join(','),PORDEN_SESSION_SECRET:'s'.repeat(40),PORDEN_SIGNING_KEY_PATH:keyPath,PORDEN_DEMO_LOGIN:'a.approver'});
   await provisionPlatform(database,{organizations:[{id:orgA,name:'Company A'},{id:orgB,name:'Company B'},{id:orgC,name:'Unrelated company'}],principals:[
     {id:crypto.randomUUID(),organizationId:orgA,name:'Company A operator',login:'a.member',kind:'human',role:'member',secret:password},
     {id:crypto.randomUUID(),organizationId:orgB,name:'Company B operator',login:'b.member',kind:'human',role:'member',secret:password},
@@ -197,6 +197,13 @@ try{
     await a.getByLabel('Outcome note',{exact:true}).fill('Report received');await a.getByRole('button',{name:'Record outcome',exact:true}).click();await status(a,'completed');
     const history=await agentA.getWorkflowHistory((await agentA.getHandoff(firstId)).workflowId);assert.equal(history.items.length,2);assert.notEqual(history.items[0].receipts[0].receiptId,history.items[1].receipts[0].receiptId);
     await dashboardA.reload();await dashboardA.getByRole('heading',{name:'Linked workflow',exact:true}).waitFor();await dashboardA.getByRole('link',{name:/Company B → Company A: Return purchase report/}).waitFor();
+  });
+  await run('the demo approver button signs in without a password',async()=>{
+    const visitor=await page();await visitor.goto(dashboard);
+    await visitor.getByRole('heading',{name:'Sign in to Porden',exact:true}).waitFor();
+    await visitor.getByRole('button',{name:'Sign in as the demo approver',exact:true}).click();
+    await visitor.getByRole('button',{name:/^Account: Company A approver/}).waitFor();
+    assert.equal(new URL(visitor.url()).pathname,'/dashboard');
   });
   await run('unrelated organization cannot inspect or decide a private handoff',async()=>{
     const stranger=await page();await dashboardLogin(stranger,'c.approver');await stranger.getByText('No handoffs match these filters.',{exact:true}).waitFor();

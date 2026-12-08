@@ -27,6 +27,7 @@ const tokenA = 'a'.repeat(40),
   tokenC = 'c'.repeat(40),
   password = 'platform-test-password';
 let admin: SQL, database: SQL, app: ReturnType<typeof createPlatformApp>;
+let withDemoLogin: (demoLogin: string) => ReturnType<typeof createPlatformApp>;
 let agentA: ReturnType<typeof createHandoffClient>,
   agentB: ReturnType<typeof createHandoffClient>,
   agentC: ReturnType<typeof createHandoffClient>;
@@ -195,6 +196,13 @@ beforeAll(async () => {
     store = handoffService(database, signing);
   await store.ready();
   app = createPlatformApp(config, store, platformAuth(database, config), signing);
+  withDemoLogin = (demoLogin) =>
+    createPlatformApp(
+      { ...config, demoLogin },
+      store,
+      platformAuth(database, { ...config, demoLogin }),
+      signing,
+    );
   agentA = client(tokenA);
   agentB = client(tokenB);
   agentC = client(tokenC);
@@ -951,4 +959,20 @@ integration('sessions enforce origin, CSRF, logout, expiry and CORS', async () =
   await expect(temporary.session()).rejects.toMatchObject({ status: 401 });
   await database`UPDATE platform_sessions SET expires_at=now()-interval '1 second'`;
   expect((await app.request('/api/v1/session', { headers: { Cookie: cookie } })).status).toBe(401);
+});
+integration('the demo sign-in works only when configured, from an allowed origin', async () => {
+  const demo = (target: ReturnType<typeof createPlatformApp>, from = origin) =>
+    target.request('/api/v1/session/demo', { method: 'POST', headers: { Origin: from } });
+  expect((await demo(app)).status).toBe(404);
+  const configured = withDemoLogin('a');
+  expect((await demo(configured, 'https://evil.example')).status).toBe(403);
+  const started = await demo(configured);
+  expect(started.status).toBe(200);
+  expect((await started.json()).principal).toMatchObject({ organizationId: orgA, kind: 'human' });
+  const cookie = started.headers.get('set-cookie')!.split(';')[0];
+  expect(
+    (await configured.request('/api/v1/session', { headers: { Cookie: cookie } })).status,
+  ).toBe(200);
+  // Only an existing, active human principal can be the demo approver.
+  expect((await demo(withDemoLogin('missing-user'))).status).toBe(404);
 });

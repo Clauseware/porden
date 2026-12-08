@@ -8,7 +8,7 @@ import { useSignIn } from '../hooks/use-sign-in';
 
 /** Signed-out page: the two halves of the Porden mark join on load above a single centred form. */
 export function SignIn({ next }: { next: string }) {
-  const { busy, error, submit } = useSignIn(next);
+  const { busy, error, submit, demo } = useSignIn(next);
   return (
     <main className="flex flex-1 items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm">
@@ -31,13 +31,31 @@ export function SignIn({ next }: { next: string }) {
           <p className="mt-3 text-center text-muted-foreground">
             Review and decide your organization&apos;s handoffs.
           </p>
-          <form action={submit} className="mt-10 space-y-5">
-            {error && (
-              <Alert variant="error" role="alert">
-                <CircleAlert aria-hidden="true" />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
+          {error && (
+            <Alert variant="error" role="alert" className="mt-10">
+              <CircleAlert aria-hidden="true" />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+          <div className="mt-10 space-y-3">
+            <Button
+              type="button"
+              className="w-full"
+              size="xl"
+              loading={busy === 'demo'}
+              disabled={busy !== null}
+              onClick={() => void demo()}
+            >
+              Sign in as the demo approver
+            </Button>
+            <p className="text-center text-muted-foreground text-sm">
+              No password. You approve handoffs for the demo merchant.
+            </p>
+          </div>
+          <p className="mt-10 text-center text-muted-foreground text-sm">
+            Or sign in with your account.
+          </p>
+          <form action={submit} className="mt-4 space-y-5">
             <Field>
               <FieldLabel>Login</FieldLabel>
               <Input name="login" size="lg" autoComplete="username" required maxLength={200} />
@@ -53,7 +71,14 @@ export function SignIn({ next }: { next: string }) {
                 maxLength={256}
               />
             </Field>
-            <Button type="submit" className="w-full" size="xl" loading={busy}>
+            <Button
+              type="submit"
+              variant="outline"
+              className="w-full"
+              size="xl"
+              loading={busy === 'form'}
+              disabled={busy !== null}
+            >
               Sign in
             </Button>
           </form>
