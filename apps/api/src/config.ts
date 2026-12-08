@@ -60,7 +60,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     databaseUrl,
     sessionSecret,
     partnerSecret,
-    demoPassword: required('DEMO_PASSWORD'),
     ...signingKeySource(
       { name: 'SIGNING_KEY_BASE64', value: env.SIGNING_KEY_BASE64 },
       { name: 'SIGNING_KEY_PATH', value: env.SIGNING_KEY_PATH },

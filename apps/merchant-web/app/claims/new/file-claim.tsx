@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { proposeClaimAction, submitClaimProposal, type ClaimTurn } from '../../../../claims-agent';
 import { createMerchantClaimsClient } from '../../../../claims-client';
-import ClaimsSignIn from '../../../../claims-sign-in';
+import ClaimsSession from '../../../../claims-session';
 import ModelAccess from '../../../../model-access';
 import { loadAgent, type Agent } from '../agent';
 import { deriveClaim } from './claim-args';
@@ -239,10 +239,8 @@ export default function FileClaim() {
         <h1 ref={titleRef} tabIndex={-1}>
           File a claim
         </h1>
-        <p>Sign in with the merchant demo account to file a claim.</p>
-        <ClaimsSignIn
-          site="merchant"
-          onSignedIn={() => {
+        <ClaimsSession
+          onStarted={() => {
             setFacts({ state: 'loading' });
             setTick(tick + 1);
           }}

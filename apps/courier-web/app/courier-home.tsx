@@ -1,49 +1,47 @@
 'use client';
-import { useState, type FormEvent } from 'react';
-import { createPordenClient, getErrorMessage } from '@porden/sdk/delivery';
+import { useEffect, useState } from 'react';
+import { createPordenClient, getErrorMessage, PordenError } from '@porden/sdk/delivery';
 import type { ReceivedCase } from '@porden/contracts';
 import { Workspace, Zone } from '../../workspace';
-export default function SignIn({ receiptId }: { receiptId?: string }) {
-  const [status, setStatus] = useState('');
-  const [client] = useState(() => createPordenClient());
-  const [signedIn, setSignedIn] = useState(false);
-  const [loading, setLoading] = useState(false);
+type Session = { state: 'starting' } | { state: 'ready' } | { state: 'error'; message: string };
+// The demo has no password: this page starts a courier session itself.
+export default function CourierHome({ receiptId }: { receiptId?: string }) {
+  const [session, setSession] = useState<Session>({ state: 'starting' });
   const [receipt, setReceipt] = useState<ReceivedCase | null>(null);
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const password = String(new FormData(event.currentTarget).get('password'));
-    setLoading(true);
-    setStatus('');
-    try {
-      await client.signIn(password);
-      setSignedIn(true);
-      setStatus('Signed in. You can now approve a courier case.');
-      if (receiptId) setReceipt(await client.getReceipt(receiptId));
-    } catch (cause) {
-      setStatus(getErrorMessage(cause));
-    } finally {
-      setLoading(false);
-    }
-  }
+  useEffect(() => {
+    let active = true;
+    const client = createPordenClient();
+    client
+      .getSession()
+      .catch((cause) => {
+        if (cause instanceof PordenError && cause.status === 401) return client.startSession();
+        throw cause;
+      })
+      .then(async () => {
+        if (!active) return;
+        setSession({ state: 'ready' });
+        if (receiptId) {
+          const found = await client.getReceipt(receiptId);
+          if (active) setReceipt(found);
+        }
+      })
+      .catch((cause) => {
+        if (active) setSession({ state: 'error', message: getErrorMessage(cause) });
+      });
+    return () => {
+      active = false;
+    };
+  }, [receiptId]);
   return (
     <Workspace>
       <Zone step="01" title="Courier account">
-        <form onSubmit={submit}>
-          <label htmlFor="password">Courier demo password</label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            required
-            maxLength={256}
-            autoComplete="current-password"
-          />
-          <button type="submit" disabled={loading}>
-            {loading ? 'Loading…' : signedIn ? 'Sign in again' : 'Sign in to courier'}
-          </button>
-          <p role="status">{status}</p>
-        </form>
-        {signedIn && (
+        {session.state === 'starting' && <p role="status">Starting your demo session…</p>}
+        {session.state === 'error' && (
+          <p className="notice danger" role="alert">
+            {session.message} Reload this page to try again.
+          </p>
+        )}
+        {session.state === 'ready' && (
           <p className="notice">
             Return to the merchant site. When it asks you, open the courier approval window and
             review the exact case details.
@@ -97,13 +95,12 @@ export default function SignIn({ receiptId }: { receiptId?: string }) {
         ) : (
           <>
             <p>
-              Signing in does not create a case. You will review and approve the requested write in
-              a separate courier window.
+              Opening this page does not create a case. You will review and approve the requested
+              write in a separate courier window.
             </p>
             <p>
               You can refuse the request there. Check an uncertain result before you submit again.
             </p>
-            {receiptId && <p className="hint">Sign in to view your receipt.</p>}
           </>
         )}
       </Zone>

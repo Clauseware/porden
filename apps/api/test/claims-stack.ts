@@ -127,7 +127,6 @@ export async function startClaimsStack(options: {
       DATABASE_URL: options.url,
       SESSION_SECRET: role.repeat(32),
       PARTNER_SECRET: 'p'.repeat(32),
-      DEMO_PASSWORD: 'claims-test',
       SIGNING_KEY_PATH: key(role),
       PORDEN_API_ORIGIN: origins.platform,
       PORDEN_INTEGRATION_TOKEN: tokens[role],

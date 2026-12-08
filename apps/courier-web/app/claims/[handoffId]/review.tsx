@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { proposeClaimAction, submitClaimProposal, type ClaimTask } from '../../../../claims-agent';
 import { createCourierClaimsClient } from '../../../../claims-client';
-import ClaimsSignIn from '../../../../claims-sign-in';
+import ClaimsSession from '../../../../claims-session';
 import ModelAccess from '../../../../model-access';
 import { loadAgent } from '../agent';
 import {
@@ -309,8 +309,7 @@ export default function Review({ handoffId }: { handoffId: string }) {
         <h1 ref={titleRef} tabIndex={-1}>
           Claim review
         </h1>
-        <p>Sign in with the courier demo account to review this claim.</p>
-        <ClaimsSignIn site="courier" onSignedIn={reload} />
+        <ClaimsSession onStarted={reload} />
       </section>
     );
   }

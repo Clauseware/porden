@@ -91,7 +91,6 @@ Settings for one organization have the prefix `MERCHANT_` or `COURIER_`. The API
 | `…PUBLIC_ORIGIN`                    | `MERCHANT`                          | `COURIER`                          |
 | `…DATABASE_URL`                     | Pooled string for `porden_merchant` | Pooled string for `porden_courier` |
 | `…SESSION_SECRET`                   | Random secret                       | A different random secret          |
-| `…DEMO_PASSWORD`                    | Merchant demo sign-in password      | Courier demo sign-in password      |
 | `…SIGNING_KEY_BASE64`               | Merchant signing key                | Courier signing key                |
 | `…PORDEN_INTEGRATION_TOKEN`         | Merchant integration secret         | Courier integration secret         |
 | `…PORDEN_ORGANIZATION_ID`           | Merchant organization ID            | Courier organization ID            |
@@ -145,12 +144,13 @@ PORDEN_DEPLOYED_PROOF=tmp/vercel/proof \
 bun --env-file=tmp/vercel/browser-check.env tests/test_deployed_browser.ts
 ```
 
-`browser-check.env` holds `MERCHANT_DEMO_PASSWORD`, `COURIER_DEMO_PASSWORD`, and `TEST_HUMAN_LOGIN` and `TEST_HUMAN_PASSWORD`: the merchant organization's human approver from `provision.json`.
+`browser-check.env` holds `TEST_HUMAN_LOGIN` and `TEST_HUMAN_PASSWORD`: the merchant organization's human approver from `provision.json`.
 
 ## Known limits
 
 - **One function, three databases.** Each cold start opens a pool to each of the three databases before it answers.
-- **Rate limits are per instance.** The sign-in and receipt-verifier limits are counted in each function instance's memory, so on Vercel they are weaker than on one server.
+- **No sign-in on the merchant and courier sites.** Anyone with a site URL starts a demo session, can file or decide claims as the demo user, and uses the site's model. Only the rate limits bound this.
+- **Rate limits are per instance.** The session, sign-in and receipt-verifier limits are counted in each function instance's memory, so on Vercel they are weaker than on one server.
 - **The Bun runtime on Vercel is in beta.**
 - **120 seconds before the first byte.** Vercel ends a rewritten request that has not answered in 120 seconds. The model route always answers within 110 seconds. Listing courier claims can take longer only if the platform API is slow on every item.
 - **The organization APIs reach the platform through the Porden site.** `PORDEN_API_ORIGIN` is the Porden site, because the platform signs its receipts with that origin. A call goes from porden-api to porden and back to porden-api.

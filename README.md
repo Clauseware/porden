@@ -89,7 +89,7 @@ bun run keys:generate
 cp .env.example .env
 ```
 
-In `.env`, set `PARTNER_SECRET`, the two `*_SESSION_SECRET` values, the two demo passwords and `GROQ_API_KEY`. Then create the platform database and the demo accounts, and migrate:
+In `.env`, set `PARTNER_SECRET`, the two `*_SESSION_SECRET` values and `GROQ_API_KEY`. Then create the platform database and the demo accounts, and migrate:
 
 ```sh
 bun run setup:platform:demo

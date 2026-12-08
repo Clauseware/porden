@@ -23,15 +23,14 @@ The organization APIs do not start without `GROQ_API_KEY` and `GROQ_MODEL`. Keep
 
 Merchant website: http://localhost:4100; courier: http://localhost:4200. Each site forwards its API, discovery, runtime and receiver bridge paths to `PORDEN_API_INTERNAL_ORIGIN` (default `http://127.0.0.1:5300`) under its own prefix. There are no private `NEXT_PUBLIC_*` settings.
 
-Open the courier site and sign in with `COURIER_DEMO_PASSWORD`, then sign in on the merchant site with `MERCHANT_DEMO_PASSWORD`. Fill in the synthetic damage case, review the exact fields, approve sharing, confirm the merchant review, and open the courier window for its independent approval. The merchant shows a verified receipt and links to the authenticated courier-owned record. Unknown outcomes offer read-only receipt recovery and disable new submissions. Demo authentication uses a one-hour session, with separate cookie names for each organization. It is not production identity or a production rate-limiting solution.
+The merchant and courier sites have no sign-in. Each page starts a demo session for the visitor. Open the courier site, then the merchant site. Fill in the synthetic damage case, review the exact fields, approve sharing, confirm the merchant review, and open the courier window for its independent approval. The merchant shows a verified receipt and links to the authenticated courier-owned record. Unknown outcomes offer read-only receipt recovery and disable new submissions. A demo session lasts one hour, with separate cookie names for each organization. It is not production identity: anyone who opens a site can act as its demo user.
 
 ## Claim workflow
 
 The damaged-parcel claim workflow at `/claims` needs the platform as well as both organization APIs. Each organization API calls the platform with its own integration token. `bun run setup:platform:demo` writes these values to `.env`: the merchant acts as Company A and the courier as Company B. An organization API refuses to start if only some of its platform values are set.
 
-1. Sign in on each site's home page (http://localhost:4100 and http://localhost:4200) with that site's demo password. The `/claims` pages have no sign-in form of their own.
-2. File a claim at http://localhost:4100/claims/new and work it at http://localhost:4200/claims.
-3. A courier counter-offer is decided in the dashboard at http://localhost:4000/dashboard by `a.approver`, whose password is its `secret` in `tmp/platform-demo/accounts.json`.
+1. File a claim at http://localhost:4100/claims/new and work it at http://localhost:4200/claims.
+2. A courier counter-offer is decided in the dashboard at http://localhost:4000/dashboard by `a.approver`, whose password is its `secret` in `tmp/platform-demo/accounts.json`.
 
 Sending the case opens the courier's confirmation in a pop-up window, so use a browser that allows pop-ups for `localhost`. If the model returns an unusable proposal, the page reports "Not sent" and nothing is written; send the case again.
 
@@ -46,7 +45,7 @@ const client = createPordenClient({
   model: 'your-configured-tool-calling-model',
   onEvent: event => updateTimeline(event),
 });
-await client.signIn(merchantDemoPassword);
+await client.startSession();
 const draft = await client.createDraft({
   recipientOrigin: 'http://localhost:4200', caseType: 'delivery_damage',
   data: {orderReference: 'DEMO-1042', damageDescription: 'Parcel damaged in transit'},

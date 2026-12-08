@@ -132,13 +132,9 @@ async function session(script: Script, setup?: (context: BrowserContext) => Prom
   if (setup) await setup(context);
   const courier = await context.newPage();
   await courier.goto(origins.courier);
-  await courier.getByLabel('Courier demo password').fill('claims-test');
-  await courier.getByRole('button', { name: 'Sign in to courier', exact: true }).click();
-  await courier.getByText('Signed in. You can now approve a courier case.', { exact: true }).waitFor();
+  await courier.getByText(/^Return to the merchant site. When it asks you, open the courier approval window and/).waitFor();
   const merchant = await context.newPage();
   await merchant.goto(origins.merchant);
-  await merchant.getByLabel('Merchant demo password').fill('claims-test');
-  await merchant.getByRole('button', { name: 'Sign in to merchant', exact: true }).click();
   await merchant.getByLabel('What happened?').waitFor();
   for (const page of [merchant, courier]) await page.addScriptTag({ type: 'module', content: bundleText });
   for (const page of [merchant, courier]) await page.waitForFunction(() => 'window' in globalThis && '__claims' in window);

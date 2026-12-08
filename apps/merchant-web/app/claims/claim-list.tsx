@@ -4,7 +4,7 @@ import type { MerchantClaimList } from '@porden/contracts/delivery-claims';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { createMerchantClaimsClient } from '../../../claims-client';
-import ClaimsSignIn from '../../../claims-sign-in';
+import ClaimsSession from '../../../claims-session';
 import { failureText, isSignedOut, when } from './copy';
 
 type View =
@@ -55,12 +55,7 @@ export default function ClaimList() {
       </h1>
 
       {view.state === 'loading' && <p role="status">Loading your claims…</p>}
-      {view.state === 'signed_out' && (
-        <>
-          <p>Sign in with the merchant demo account to see your claims.</p>
-          <ClaimsSignIn site="merchant" onSignedIn={reload} />
-        </>
-      )}
+      {view.state === 'signed_out' && <ClaimsSession onStarted={reload} />}
       {view.state === 'error' && (
         <>
           <p className="notice danger" role="alert">

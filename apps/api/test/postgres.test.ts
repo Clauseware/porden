@@ -54,7 +54,6 @@ beforeAll(async () => {
       DATABASE_URL: url,
       SESSION_SECRET: role.repeat(32),
       PARTNER_SECRET: 'p'.repeat(32),
-      DEMO_PASSWORD: 'test-password',
       GROQ_API_KEY: 'test-groq-key',
       GROQ_MODEL: 'test/groq-model',
       SIGNING_KEY_PATH: path,
@@ -217,8 +216,7 @@ integration(
     await merchant.transition(args.transferId, 'unknown');
     const login = await merchantApp.request('/api/v1/session', {
       method: 'POST',
-      headers: { Origin: origins.merchant, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password: 'test-password' }),
+      headers: { Origin: origins.merchant },
     });
     const { csrf } = await login.json();
     const headers = {
@@ -243,8 +241,7 @@ integration(
     const args = await approved();
     const login = await courierApp.request('/api/v1/session', {
       method: 'POST',
-      headers: { Origin: origins.courier, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password: 'test-password' }),
+      headers: { Origin: origins.courier },
     });
     const { csrf } = await login.json();
     const headers = {

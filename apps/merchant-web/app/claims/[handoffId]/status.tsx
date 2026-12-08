@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { proposeClaimAction, submitClaimProposal, type ClaimTask } from '../../../../claims-agent';
 import { createMerchantClaimsClient } from '../../../../claims-client';
-import ClaimsSignIn from '../../../../claims-sign-in';
+import ClaimsSession from '../../../../claims-session';
 import ModelAccess from '../../../../model-access';
 import { loadAgent } from '../agent';
 import {
@@ -333,8 +333,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
         <h1 ref={titleRef} tabIndex={-1}>
           Your claim
         </h1>
-        <p>Sign in with the merchant demo account to see this claim.</p>
-        <ClaimsSignIn site="merchant" onSignedIn={reload} />
+        <ClaimsSession onStarted={reload} />
       </section>
     );
   }

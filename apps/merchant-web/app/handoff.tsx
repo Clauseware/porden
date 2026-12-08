@@ -58,7 +58,11 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
   const [events, setEvents] = useState<PordenEvent[]>(success ? debugEvents : []);
   const [client, setClient] = useState(() => createPordenClient());
   const [config, setConfig] = useState<PublicConfig | null>(null);
-  const [signedIn, setSignedIn] = useState(debug !== undefined);
+  // The demo has no password: the page starts a session itself.
+  const [session, setSession] = useState<'starting' | 'ready' | 'ended'>(
+    debug !== undefined ? 'ready' : 'starting',
+  );
+  const signedIn = session === 'ready';
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(
     debug === 'error'
@@ -66,7 +70,6 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
       : '',
   );
   const [notice, setNotice] = useState('');
-  const [passwordRejected, setPasswordRejected] = useState(false);
   const [shareAddress, setShareAddress] = useState(false);
   const [review, setReview] = useState<Review | null>(null);
   const [outcome, setOutcome] = useState<TransferOutcome | null>(success ? debugOutcome : null);
@@ -78,7 +81,7 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
       cause instanceof PordenError &&
       ['UNAUTHORIZED_ACTION', 'CSRF_MISMATCH'].includes(cause.code)
     )
-      setSignedIn(false);
+      setSession('ended');
   }
   useEffect(() => {
     if (review) document.getElementById('review-heading')?.focus();
@@ -103,40 +106,41 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
       .catch((cause) => {
         if (active) setError(getErrorMessage(cause));
       });
-    createPordenClient()
+    const starter = createPordenClient();
+    starter
       .getSession()
-      .then(() => {
-        if (active) setSignedIn(true);
-      })
       .catch((cause) => {
-        // A 401 only means there is no session yet; the sign-in form covers it.
-        if (active && !(cause instanceof PordenError && cause.status === 401))
+        // A 401 only means there is no session yet.
+        if (cause instanceof PordenError && cause.status === 401) return starter.startSession();
+        throw cause;
+      })
+      .then(
+        () => {
+          if (active) setSession('ready');
+        },
+        (cause) => {
+          if (!active) return;
+          setSession('ended');
           setError(getErrorMessage(cause));
-      });
+        },
+      );
     return () => {
       active = false;
     };
   }, []);
-  async function signIn(event: FormEvent<HTMLFormElement>) {
+  async function restartSession(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoading(true);
     setError('');
-    setPasswordRejected(false);
     try {
-      await client.signIn(String(new FormData(event.currentTarget).get('password')));
+      await client.startSession();
       flushSync(() => {
-        setSignedIn(true);
+        setSession('ready');
         setLoading(false);
       });
       document.getElementById('description')?.focus();
     } catch (cause) {
-      if (cause instanceof PordenError && cause.code === 'UNAUTHORIZED_ACTION') {
-        setPasswordRejected(true);
-        setError(
-          `That password is incorrect. Check the merchant demo password and try again.${cause.requestId ? ` Reference: ${cause.requestId}.` : ''}`,
-        );
-      } else showError(cause);
-      document.getElementById('password')?.focus();
+      showError(cause);
     } finally {
       setLoading(false);
     }
@@ -253,22 +257,10 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
       </section>
       <Workspace>
         <Zone step="01" title="Your delivery case">
-          <form onSubmit={signIn} hidden={signedIn}>
-            <p>Sign in with the merchant demo account to prepare your case.</p>
-            <label htmlFor="password">Merchant demo password</label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              maxLength={256}
-              aria-invalid={passwordRejected}
-              aria-describedby={passwordRejected ? 'merchant-error' : undefined}
-            />
-            <button disabled={loading || !config}>
-              {loading ? 'Signing in…' : 'Sign in to merchant'}
-            </button>
+          {session === 'starting' && <p role="status">Starting your demo session…</p>}
+          <form onSubmit={restartSession} hidden={session !== 'ended'}>
+            <p>Your demo session ended. Start a new one to continue with your case.</p>
+            <button disabled={loading}>{loading ? 'Starting…' : 'Start a new session'}</button>
           </form>
           <form onSubmit={submit} hidden={!signedIn}>
             <fieldset disabled={Boolean(blocked)}>
@@ -399,7 +391,7 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
             </p>
             {config && (
               <a href={config.recipientOrigin} target="_blank" rel="noreferrer">
-                Open courier site to sign in ↗
+                Open the courier site ↗
               </a>
             )}
             <ol className="timeline" aria-label="Transfer progress" aria-live="polite">

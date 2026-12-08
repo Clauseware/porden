@@ -1,4 +1,4 @@
-import SignIn from './sign-in';
+import CourierHome from './courier-home';
 import Link from 'next/link';
 import PordenSymbol from '../../logo';
 export default async function Page({
@@ -26,7 +26,7 @@ export default async function Page({
           accepted the case for investigation.
         </p>
       </section>
-      <SignIn receiptId={receiptId} />
+      <CourierHome receiptId={receiptId} />
     </>
   );
 }

@@ -31,7 +31,6 @@ const env = {
   DATABASE_URL: 'postgres://localhost/test',
   SESSION_SECRET: 's'.repeat(32),
   PARTNER_SECRET: 'p'.repeat(32),
-  DEMO_PASSWORD: 'demo-password',
   SIGNING_KEY_PATH: keyPath,
   GROQ_API_KEY: 'unit-groq-key',
   GROQ_MODEL: 'unit/groq-model',
@@ -119,7 +118,6 @@ test('each organization reads its own prefixed settings and the shared ones', ()
     MERCHANT_PUBLIC_ORIGIN: 'http://localhost:4100',
     MERCHANT_DATABASE_URL: 'postgres://localhost/merchant',
     MERCHANT_SESSION_SECRET: 'm'.repeat(32),
-    MERCHANT_DEMO_PASSWORD: 'merchant-password',
     MERCHANT_SIGNING_KEY_PATH: keyPath,
     MERCHANT_PORDEN_ORGANIZATION_ID: crypto.randomUUID(),
     COURIER_PUBLIC_ORIGIN: 'http://localhost:4200',
@@ -140,8 +138,8 @@ test('each organization reads its own prefixed settings and the shared ones', ()
       ...merchant,
       PORDEN_ORGANIZATION_ID: undefined,
       PORDEN_PEER_ORGANIZATION_ID: undefined,
-    }).demoPassword,
-  ).toBe('merchant-password');
+    }).sessionSecret,
+  ).toBe('m'.repeat(32));
   // An unprefixed organization setting is never used, so the two cannot share a database.
   expect(organizationEnv(combined, 'courier').DATABASE_URL).toBeUndefined();
   expect(organizationEnv(combined, 'courier').PEER_ORIGIN).toBe('http://localhost:4100');
@@ -176,16 +174,12 @@ test('the API router sends prefixed paths to each organization without the prefi
 describe('HTTP trust boundary', () => {
   const db = { ready: async () => {} } as ReturnType<typeof store>;
   const app = createApp(config, db, signing);
-  test('login requires first-party origin and correct password', async () => {
-    const input = {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password: 'demo-password' }),
-    };
+  test('a session starts only from the first-party origin', async () => {
+    const input = { method: 'POST' };
     expect((await app.request('/api/v1/session', input)).status).toBe(403);
     const response = await app.request('/api/v1/session', {
       ...input,
-      headers: { ...input.headers, Origin: config.origin },
+      headers: { Origin: config.origin },
     });
     expect(response.status).toBe(200);
     expect(response.headers.get('set-cookie')).toContain('HttpOnly');
@@ -349,12 +343,12 @@ describe('consistent failure boundaries', () => {
   test('malformed JSON, validation, missing route, body limit and readiness use the same envelope', async () => {
     const app = createApp(config, db, signing);
     await check(
-      await app.request('/api/v1/session', { method: 'POST', headers, body: '{' }),
+      await app.request('/api/v1/receipts/verify', { method: 'POST', headers, body: '{' }),
       'INVALID_INPUT',
       400,
     );
     await check(
-      await app.request('/api/v1/session', { method: 'POST', headers, body: '{}' }),
+      await app.request('/api/v1/receipts/verify', { method: 'POST', headers, body: '{}' }),
       'INVALID_INPUT',
       400,
     );

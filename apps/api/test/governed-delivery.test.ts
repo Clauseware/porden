@@ -151,7 +151,6 @@ beforeAll(async () => {
       DATABASE_URL: url,
       SESSION_SECRET: role.repeat(32),
       PARTNER_SECRET: 'p'.repeat(32),
-      DEMO_PASSWORD: 'governed-test',
       GROQ_API_KEY: 'test-groq-key',
       GROQ_MODEL: 'test/groq-model',
       SIGNING_KEY_PATH: key(role),

@@ -70,7 +70,6 @@ export type TransferReview = z.infer<typeof TransferReview>;
 export const ReceiptSubmission = z.strictObject({receipt: z.string().max(16384), requestId: z.string().min(1).max(500)});
 export type ReceiptSubmission = z.infer<typeof ReceiptSubmission>;
 export const OutcomeUpdate = z.strictObject({status: z.enum(['cancelled', 'unknown'])});
-export const SignIn = z.strictObject({password: z.string().min(1).max(256)});
 export const PublicConfig = z.strictObject({openrouterConfigured: z.boolean(), openrouterModel: z.string(), recipientOrigin: Origin});
 export const ReceivedCase = CaseResponse.extend({data: DamageData, receivedAt: z.iso.datetime(), status: z.literal('accepted')});
 export type CreateDraft = z.infer<typeof CreateDraft>;

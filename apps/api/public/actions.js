@@ -1,5 +1,13 @@
 // Runs only inside an official merchant or courier action bridge.
 export async function registerActions(actions) {
+  // The demo has no password: a window without a session on this site starts one before it writes.
+  const siteSession = async (signal) => {
+    let auth = await fetch('/api/v1/session', { credentials: 'include', signal });
+    if (auth.status === 401)
+      auth = await fetch('/api/v1/session', { method: 'POST', credentials: 'include', signal });
+    if (!auth.ok) throw Error('This site could not start a session');
+    return (await auth.json()).csrf;
+  };
   const operationId = async (value) => {
     if (typeof value !== 'string' || !value || value.length > 500)
       throw Error('A valid operation ID is required');
@@ -34,12 +42,7 @@ export async function registerActions(actions) {
       callerOrigins,
       inputSchema: actionSchema,
       async execute(args, context) {
-        const auth = await fetch('/api/v1/session', {
-          credentials: 'include',
-          signal: context.signal,
-        });
-        if (!auth.ok) throw Error('Sign in to the courier site first');
-        const { csrf } = await auth.json();
+        const csrf = await siteSession(context.signal);
         const response = await fetch('/api/v1/cases', {
           method: 'POST',
           credentials: 'include',
@@ -313,9 +316,7 @@ export async function registerActions(actions) {
   // Damaged-parcel claims example. These actions stay on their own site (local-only); the
   // site's server enforces consent, pricing and policy, so the model only proposes arguments.
   const siteWrite = async (path, body, signal) => {
-    const auth = await fetch('/api/v1/session', { credentials: 'include', signal });
-    if (!auth.ok) throw Error('Sign in to this site first');
-    const { csrf } = await auth.json();
+    const csrf = await siteSession(signal);
     let response;
     try {
       response = await fetch(path, {

@@ -3,7 +3,7 @@
 // receipts across sites. Inference is scripted inside the browser; no model provider is contacted.
 //
 // Required env: PORDEN_DEPLOYED_PORDEN_ORIGIN, PORDEN_DEPLOYED_MERCHANT_ORIGIN,
-// PORDEN_DEPLOYED_COURIER_ORIGIN, MERCHANT_DEMO_PASSWORD, COURIER_DEMO_PASSWORD, TEST_HUMAN_LOGIN
+// PORDEN_DEPLOYED_COURIER_ORIGIN, TEST_HUMAN_LOGIN
 // and TEST_HUMAN_PASSWORD (the merchant organization's human approver), and PORDEN_DEPLOYED_PROOF
 // (evidence directory).
 import assert from 'node:assert/strict';
@@ -136,13 +136,9 @@ try {
   try {
     const courier = await context.newPage();
     await courier.goto(origins.courier);
-    await courier.getByLabel('Courier demo password').fill(required('COURIER_DEMO_PASSWORD'));
-    await courier.getByRole('button', { name: 'Sign in to courier', exact: true }).click();
-    await courier.getByText('Signed in. You can now approve a courier case.', { exact: true }).waitFor();
+    await courier.getByText(/^Return to the merchant site. When it asks you, open the courier approval window and/).waitFor();
     const merchant = await context.newPage();
     await merchant.goto(origins.merchant);
-    await merchant.getByLabel('Merchant demo password').fill(required('MERCHANT_DEMO_PASSWORD'));
-    await merchant.getByRole('button', { name: 'Sign in to merchant', exact: true }).click();
     await merchant.getByLabel('What happened?').waitFor();
     const dashboard = await context.newPage();
     await dashboard.goto(origins.dashboard);

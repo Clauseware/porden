@@ -4,7 +4,7 @@ import type { ClaimInbox, ClaimStage } from '@porden/contracts/delivery-claims';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { createCourierClaimsClient } from '../../../claims-client';
-import ClaimsSignIn from '../../../claims-sign-in';
+import ClaimsSession from '../../../claims-session';
 import { failureText, isSignedOut, resolutionText, STAGE_LABEL, when } from './copy';
 
 const LIMIT = 50;
@@ -94,12 +94,7 @@ export default function Inbox() {
       </h1>
 
       {view.state === 'loading' && <p role="status">Loading claims…</p>}
-      {view.state === 'signed_out' && (
-        <>
-          <p>Sign in with the courier demo account to see received claims.</p>
-          <ClaimsSignIn site="courier" onSignedIn={reload} />
-        </>
-      )}
+      {view.state === 'signed_out' && <ClaimsSession onStarted={reload} />}
       {view.state === 'error' && (
         <>
           <p className="notice danger" role="alert">
