@@ -77,7 +77,7 @@ try{
   // The platform at the root and the organizations' runtime assets under their prefixes, as deployed.
   const assets={};
   for(const [role,origin,peerOrigin] of [['merchant',origins.a,origins.b],['courier',origins.b,origins.a]]){
-    const routes=new Hono();agentRoutes(routes,loadConfig({ORGANIZATION_ROLE:role,PUBLIC_ORIGIN:origin,PEER_ORIGIN:peerOrigin,DATABASE_URL:url,SESSION_SECRET:'s'.repeat(32),PARTNER_SECRET:'p'.repeat(32),SIGNING_KEY_PATH:keyPath,GROQ_API_KEY:'unused-test-key',GROQ_MODEL:'unused-test-model'}));
+    const routes=new Hono();agentRoutes(routes,loadConfig({ORGANIZATION_ROLE:role,PUBLIC_ORIGIN:origin,PEER_ORIGIN:peerOrigin,DATABASE_URL:url,SESSION_SECRET:'s'.repeat(32),PARTNER_SECRET:'p'.repeat(32),SIGNING_KEY_PATH:keyPath,FALLBACK_LLM_BASE_URL:'https://api.groq.com/openai/v1',FALLBACK_LLM_API_KEY:'unused-test-key',FALLBACK_LLM_MODEL:'unused-test-model'}));
     assets[role]=routes.fetch;
   }
   server=Bun.serve({hostname:'127.0.0.1',port:5300,fetch:apiRouter(app.fetch,assets)});

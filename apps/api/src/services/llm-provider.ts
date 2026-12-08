@@ -6,7 +6,7 @@ import type { Fetcher } from '../security';
 // The proxy forwards one inference request and executes no tools. The browser runtime runs tools
 // only after a complete response, so a switch made before any byte reaches the client cannot repeat
 // a tool call. Once a response is streaming, it is never replaced.
-type Provider = { name: 'openrouter' | 'groq'; url: string; key: string; model: string };
+type Provider = { name: string; url: string; key: string; model: string };
 type Attempt =
   | { kind: 'response'; response: Response }
   | { kind: 'http'; status: number }
@@ -28,8 +28,8 @@ const upstreamErrors: Record<number, [string, ApiError['status']]> = {
 };
 // A primary that has not answered with headers in this time is treated as down.
 const primaryHeaderTimeoutMs = 20_000;
-// Groq's free tier enforces 7,000 input tokens per minute, one or two Porden agent calls, and
-// answers 429 with a Retry-After of seconds. That Retry-After can be too short for a large request,
+// Free tiers such as Groq's (7,000 input tokens per minute, one or two Porden agent calls) answer
+// 429 with a Retry-After of seconds. That Retry-After can be too short for a large request,
 // so the turn keeps waiting while the total stays within this budget; a longer wait (for example
 // the daily quota) fails fast. Inference has no side effects, so a retry repeats nothing; writes are
 // never retried here.
@@ -57,12 +57,7 @@ export function llmProvider(config: Config, fetcher: Fetcher) {
     key: config.openrouterKey,
     model: config.model,
   };
-  const fallback: Provider = {
-    name: 'groq',
-    url: 'https://api.groq.com/openai/v1/chat/completions',
-    key: config.groq.key,
-    model: config.groq.model,
-  };
+  const fallback: Provider = config.fallback;
   // Providers that answered 429 are skipped until their Retry-After passes (bounded to 1 s – 5 min),
   // so a rate-limited provider is not hit again on every turn of an active session.
   const coolingUntil = new Map<Provider['name'], number>();
@@ -161,7 +156,7 @@ export function llmProvider(config: Config, fetcher: Fetcher) {
         if (!retryable || signal.aborted) throw failure(result, primary);
         switchTo(reason(result));
       } else switchTo('primary_rate_limit_cooldown');
-      // Groq requests repeat after each stated Retry-After until the total wait would exceed the budget.
+      // Fallback requests repeat after each stated Retry-After until the total wait would exceed the budget.
       for (let waited = 0; ;) {
         const waitMs = (coolingUntil.get(fallback.name) || 0) - Date.now();
         if (waited + waitMs > maxFallbackWaitMs || Date.now() + waitMs >= deadline) {

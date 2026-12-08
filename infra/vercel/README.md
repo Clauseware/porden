@@ -82,10 +82,11 @@ Settings for one organization have the prefix `MERCHANT_` or `COURIER_`. The API
 | `PORDEN_API_ORIGIN`         | `PORDEN`                                       |
 | `PORDEN_DEMO_LOGIN`         | Login of the merchant's human approver from `provision.json`, for the dashboard's one-click demo sign-in. Leave it out to turn the button off. |
 | `PARTNER_SECRET`            | Random secret, shared by both organizations    |
-| `GROQ_API_KEY`              | Groq key                                       |
-| `GROQ_MODEL`                | `openai/gpt-oss-120b`                          |
+| `FALLBACK_LLM_BASE_URL`     | OpenAI-compatible base URL used when OpenRouter is rate-limited or down, for example `https://api.groq.com/openai/v1`, `https://generativelanguage.googleapis.com/v1beta/openai` or `https://integrate.api.nvidia.com/v1` |
+| `FALLBACK_LLM_API_KEY`      | Key for that provider                          |
+| `FALLBACK_LLM_MODEL`        | Tool-calling model at that provider, for example `openai/gpt-oss-120b` on Groq |
 | `OPENROUTER_API_KEY`        | OpenRouter key (optional)                      |
-| `OPENROUTER_MODEL`          | OpenRouter model (optional)                    |
+| `OPENROUTER_MODEL`          | OpenRouter model, for example `nvidia/nemotron-3-ultra-550b-a55b:free` (passes the live test) |
 
 | Variable                            | Merchant (`MERCHANT_…`)             | Courier (`COURIER_…`)              |
 | ----------------------------------- | ----------------------------------- | ---------------------------------- |

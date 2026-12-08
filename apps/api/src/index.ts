@@ -4,7 +4,7 @@ import { startApis } from './start';
 
 try {
   const api = await startApis(process.env);
-  // The model route may wait up to 20 s for OpenRouter and 60 s for a Groq rate limit before
+  // The model route may wait up to 20 s for OpenRouter and 60 s for a fallback rate limit before
   // sending a byte; Bun's default 10 s idle timeout would drop that connection.
   const server = Bun.serve({
     hostname: api.config.host,

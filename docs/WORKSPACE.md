@@ -16,10 +16,10 @@ Follow the [quick start in the README](../README.md#quick-start). It starts the 
 All API settings are in the root `.env` (see [.env.example](../.env.example)):
 
 - A setting for one organization has the prefix `MERCHANT_` or `COURIER_`, for example `MERCHANT_DATABASE_URL`. The API never reads an unprefixed organization setting, so the two organizations cannot share a database by mistake.
-- `PARTNER_SECRET`, the model settings (`GROQ_*`, `OPENROUTER_*`) and `PORDEN_API_ORIGIN` are shared by both organizations.
+- `PARTNER_SECRET`, the model settings (`OPENROUTER_*`, `FALLBACK_LLM_*`) and `PORDEN_API_ORIGIN` are shared by both organizations.
 - Each organization's peer origin and peer organization ID come from the other organization's `PUBLIC_ORIGIN` and `PORDEN_ORGANIZATION_ID`.
 
-The organization APIs do not start without `GROQ_API_KEY` and `GROQ_MODEL`. Keep the private keys stable; `bun run keys:generate` keeps existing keys. The two organization database roles cannot connect to each other's databases. The administrator role is only for initialization and isolated tests.
+The organization APIs do not start without `FALLBACK_LLM_BASE_URL`, `FALLBACK_LLM_API_KEY` and `FALLBACK_LLM_MODEL`: the OpenAI-compatible provider that answers when OpenRouter is rate-limited or down. Groq, Gemini and NVIDIA all work. Keep the private keys stable; `bun run keys:generate` keeps existing keys. The two organization database roles cannot connect to each other's databases. The administrator role is only for initialization and isolated tests.
 
 Merchant website: http://localhost:4100; courier: http://localhost:4200. Each site forwards its API, discovery, runtime and receiver bridge paths to `PORDEN_API_INTERNAL_ORIGIN` (default `http://127.0.0.1:5300`) under its own prefix. There are no private `NEXT_PUBLIC_*` settings.
 

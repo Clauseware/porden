@@ -54,8 +54,9 @@ beforeAll(async () => {
       DATABASE_URL: url,
       SESSION_SECRET: role.repeat(32),
       PARTNER_SECRET: 'p'.repeat(32),
-      GROQ_API_KEY: 'test-groq-key',
-      GROQ_MODEL: 'test/groq-model',
+      FALLBACK_LLM_BASE_URL: 'https://api.groq.com/openai/v1',
+      FALLBACK_LLM_API_KEY: 'test-groq-key',
+      FALLBACK_LLM_MODEL: 'test/groq-model',
       SIGNING_KEY_PATH: path,
     });
   }

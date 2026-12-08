@@ -50,8 +50,28 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       platform.organizationId === platform.peerOrganizationId)
   )
     throw new Error('Invalid platform integration configuration');
-  // Groq is the fallback for the OpenRouter model route.
-  const groq = { key: required('GROQ_API_KEY'), model: required('GROQ_MODEL') };
+  // The fallback for the OpenRouter model route: any OpenAI-compatible chat API, for example Groq,
+  // Gemini or NVIDIA. The key is sent only to this base URL, so it must use https.
+  const fallbackBaseUrl = required('FALLBACK_LLM_BASE_URL').replace(/\/$/, '');
+  const base = URL.canParse(fallbackBaseUrl) ? new URL(fallbackBaseUrl) : undefined;
+  if (
+    !base ||
+    base.protocol !== 'https:' ||
+    base.username ||
+    base.password ||
+    base.search ||
+    base.hash
+  )
+    throw Object.assign(new Error('FALLBACK_LLM_BASE_URL must be a plain https URL'), {
+      code: 'CONFIGURATION_INVALID',
+      configurationField: 'FALLBACK_LLM_BASE_URL',
+    });
+  const fallback = {
+    name: base.host,
+    url: `${fallbackBaseUrl}/chat/completions`,
+    key: required('FALLBACK_LLM_API_KEY'),
+    model: required('FALLBACK_LLM_MODEL'),
+  };
   return {
     role,
     platform,
@@ -75,6 +95,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       : fileURLToPath(new URL('../../../vendor/nsdeploy/nsdeploy/runtime', import.meta.url)),
     openrouterKey: env.OPENROUTER_API_KEY || env.openrouter_api_key || '',
     model: env.OPENROUTER_MODEL || env.openrouter_model || '',
-    groq,
+    fallback,
   } as const;
 }

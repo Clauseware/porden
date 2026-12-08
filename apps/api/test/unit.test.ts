@@ -32,8 +32,9 @@ const env = {
   SESSION_SECRET: 's'.repeat(32),
   PARTNER_SECRET: 'p'.repeat(32),
   SIGNING_KEY_PATH: keyPath,
-  GROQ_API_KEY: 'unit-groq-key',
-  GROQ_MODEL: 'unit/groq-model',
+  FALLBACK_LLM_BASE_URL: 'https://api.groq.com/openai/v1',
+  FALLBACK_LLM_API_KEY: 'unit-groq-key',
+  FALLBACK_LLM_MODEL: 'unit/groq-model',
 };
 const config = loadConfig(env),
   signing = signer(config);
@@ -112,8 +113,9 @@ test('configuration rejects shared origins and SQLite', () => {
 test('each organization reads its own prefixed settings and the shared ones', () => {
   const combined = {
     PARTNER_SECRET: 'p'.repeat(32),
-    GROQ_API_KEY: 'unit-groq-key',
-    GROQ_MODEL: 'unit/groq-model',
+    FALLBACK_LLM_BASE_URL: 'https://api.groq.com/openai/v1',
+    FALLBACK_LLM_API_KEY: 'unit-groq-key',
+    FALLBACK_LLM_MODEL: 'unit/groq-model',
     DATABASE_URL: 'postgres://localhost/unprefixed',
     MERCHANT_PUBLIC_ORIGIN: 'http://localhost:4100',
     MERCHANT_DATABASE_URL: 'postgres://localhost/merchant',
@@ -496,14 +498,15 @@ describe('consistent failure boundaries', () => {
   });
 });
 
-describe('Groq fallback for the model route', () => {
+describe('fallback provider for the model route', () => {
   const db = { ready: async () => {} } as ReturnType<typeof store>;
   const fallbackConfig = loadConfig({
     ...env,
     OPENROUTER_API_KEY: 'openrouter-private-key',
     OPENROUTER_MODEL: 'primary/model:free',
-    GROQ_API_KEY: 'groq-private-key',
-    GROQ_MODEL: 'openai/gpt-oss-120b',
+    FALLBACK_LLM_BASE_URL: 'https://api.groq.com/openai/v1',
+    FALLBACK_LLM_API_KEY: 'groq-private-key',
+    FALLBACK_LLM_MODEL: 'openai/gpt-oss-120b',
   });
   const tools = sessionTools(fallbackConfig),
     token = tools.issue();
@@ -567,9 +570,28 @@ describe('Groq fallback for the model route', () => {
     return { calls, send };
   }
 
-  test('the Groq key and model are required configuration', () => {
-    expect(() => loadConfig({ ...env, GROQ_API_KEY: '' })).toThrow('GROQ_API_KEY is required');
-    expect(() => loadConfig({ ...env, GROQ_MODEL: undefined })).toThrow('GROQ_MODEL is required');
+  test('the fallback base URL, key and model are required configuration', () => {
+    for (const name of ['FALLBACK_LLM_BASE_URL', 'FALLBACK_LLM_API_KEY', 'FALLBACK_LLM_MODEL'])
+      expect(() => loadConfig({ ...env, [name]: '' })).toThrow(`${name} is required`);
+    // The key goes to this URL, so only a plain https URL is accepted.
+    for (const url of [
+      'http://api.groq.com/openai/v1',
+      'https://user:pw@api.groq.com/v1',
+      'not a url',
+    ])
+      expect(() => loadConfig({ ...env, FALLBACK_LLM_BASE_URL: url })).toThrow(
+        'FALLBACK_LLM_BASE_URL must be a plain https URL',
+      );
+    // Any OpenAI-compatible base URL works; a trailing slash is ignored.
+    expect(
+      loadConfig({
+        ...env,
+        FALLBACK_LLM_BASE_URL: 'https://generativelanguage.googleapis.com/v1beta/openai/',
+      }).fallback,
+    ).toMatchObject({
+      name: 'generativelanguage.googleapis.com',
+      url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+    });
   });
 
   test('rate limits, quota, transient errors and network failures switch to Groq with the turn intact', async () => {

@@ -18,8 +18,9 @@ type Environment = Record<string, string | undefined>;
 // read only from its MERCHANT_ or COURIER_ name, so the two can never share a database by mistake.
 const sharedOrganizationSettings = [
   'PARTNER_SECRET',
-  'GROQ_API_KEY',
-  'GROQ_MODEL',
+  'FALLBACK_LLM_BASE_URL',
+  'FALLBACK_LLM_API_KEY',
+  'FALLBACK_LLM_MODEL',
   'OPENROUTER_API_KEY',
   'OPENROUTER_MODEL',
   'PORDEN_API_ORIGIN',

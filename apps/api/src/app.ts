@@ -182,7 +182,7 @@ export function createApp(
     // The site pays for this route, so it serves only the configured model; clients cannot choose another.
     if (body.model !== config.model) throw new ApiError('MODEL_NOT_ALLOWED', 400);
     const requestId = c.res.headers.get('X-Request-Id') || undefined;
-    // OpenRouter first; Groq only when OpenRouter is rate-limited, exhausted or unreachable.
+    // OpenRouter first; the fallback only when OpenRouter is rate-limited, exhausted or unreachable.
     const response = await provider.complete(body, c.req.raw.signal, requestId);
     if (!response.body) throw new ApiError('PROVIDER_UNAVAILABLE', 502);
     const reader = response.body.getReader();
