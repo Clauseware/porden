@@ -57,7 +57,7 @@ async function decide(page,id,version,approve=true){
   await page.goto(dashboard+'/handoffs/'+id);
   const review=page.getByRole('checkbox',{name:new RegExp('I reviewed version '+version+',')});await review.check();
   await page.getByRole('button',{name:approve?'Approve version '+version:'Reject revision',exact:true}).click();
-  await page.getByRole('status').filter({hasText:approve?new RegExp('Saved (authorized|revision_approved)'): /Saved revision_rejected/}).waitFor();
+  await page.getByRole('status').filter({hasText:approve?/Version \d+: (authorized|revision approved)\./: /Version \d+: revision rejected\./}).waitFor();
 }
 try{
   await admin.unsafe(`CREATE SCHEMA ${schema}`);

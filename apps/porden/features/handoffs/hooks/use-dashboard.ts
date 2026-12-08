@@ -6,7 +6,7 @@ import type { z } from 'zod';
 import { signInPath, signInUrl } from '@/features/auth/redirect';
 import { apiClient as client } from '@/lib/api-client';
 import { approvalRow, sortApprovals } from '../utils/approval-rows';
-import { initials } from '../utils/format';
+import { humanize, initials } from '../utils/format';
 import { handoffRows } from '../utils/handoff-rows';
 import { handoffView, type Decision } from '../utils/handoff-view';
 import { pageRanges } from '../utils/page-ranges';
@@ -117,7 +117,7 @@ export function useDashboard(initialId?: string) {
       dispatch({
         type: 'write_succeeded',
         handoff,
-        notice: `Saved ${receipt.action} for version ${receipt.version}. Receipt ${receipt.receiptId}.`,
+        notice: `Version ${receipt.version}: ${humanize(receipt.action)}. Receipt ${receipt.receiptId}.`,
       });
     } catch (cause) {
       const unknown = cause instanceof HandoffWriteUnknown;
@@ -152,7 +152,7 @@ export function useDashboard(initialId?: string) {
       dispatch({
         type: 'write_succeeded',
         handoff,
-        notice: `Recovered ${receipt.action}. Receipt ${receipt.receiptId}.`,
+        notice: `Recovered: ${humanize(receipt.action)}. Receipt ${receipt.receiptId}.`,
       });
     } catch (cause) {
       dispatch({
