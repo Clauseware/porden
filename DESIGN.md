@@ -294,7 +294,7 @@ Prefer: "Handoff requested", "Waiting for acceptance", "Context attached", "View
 
 ## Frontend Engineering Handoff
 
-**Frontend:** Next.js apps in `apps/merchant-web`, `apps/courier-web`, `apps/dashboard-web`, plus the shared `apps/task-consumer.tsx`.
+**Frontend:** Next.js apps in `apps/porden` (landing, docs and the dashboard at `/dashboard`), `apps/merchant-web` and `apps/courier-web`, plus the shared `apps/task-consumer.tsx`.
 **Shared design files:** `apps/brand.css` (tokens and base), `apps/logo.tsx` (symbol), `app/icon.svg` per app (favicon).
 **Backend:** separate Bun + Hono API with PostgreSQL; SDK/API-first.
 

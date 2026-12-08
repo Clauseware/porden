@@ -1,37 +1,23 @@
 # Porden platform
 
-The central Porden API is in `apps/api/src/platform-*`, its typed contracts and SDK are in the existing packages, and the dashboard is `apps/dashboard-web`. The merchant and courier applications keep their original nsDeploy delivery demo at `/` and independently consume the central platform at `/tasks`.
+The central Porden API is in `apps/api/src/platform-*` and runs at the root of the one API process. Its typed contracts and SDK are in the existing packages, and the dashboard is `/dashboard` on the Porden site (`apps/porden`). The merchant and courier applications keep their original nsDeploy delivery demo at `/` and independently consume the central platform at `/tasks`.
 
 ## Local setup
 
-Use the existing local PostgreSQL Compose service (`infra/postgres/compose.yml`). From the repository root:
+Follow the [quick start in the README](README.md#quick-start). It uses the local PostgreSQL Compose service (`infra/postgres/compose.yml`).
 
-```powershell
-bun install --frozen-lockfile
-bun run setup:platform:demo
-```
+`bun run setup:platform:demo` creates a separate `porden_platform` database and restricted login role on the local PostgreSQL server, applies the platform migrations, generates an ES256 key and session secret, and provisions Company A and Company B. It leaves the merchant and courier databases alone. It refuses to run when `.env` already has a platform configuration or the role exists. `PORDEN_DEMO_ADMIN_DATABASE_URL` can override the local administrator connection; the setup script refuses remote hosts.
 
-Setup creates a separate `porden_platform` database and restricted login role on the documented local PostgreSQL server, applies both platform migrations, generates an ES256 key and session secret, and provisions Company A and Company B. It preserves the merchant/courier databases. It refuses to overwrite an existing platform configuration or role. `PORDEN_DEMO_ADMIN_DATABASE_URL` can override the local administrator connection; the setup script refuses remote hosts.
-
-Private configuration is saved in `apps/api/.env.platform`, and local account credentials and organization IDs in `tmp/platform-demo/accounts.json`. Both locations are ignored by Git. Do not publish these files. The setup script does not print credentials. This setup has already been run in the current workspace.
-
-Run these commands in separate terminals:
-
-```powershell
-bun run dev:platform
-bun run dev:dashboard
-bun run dev:merchant
-bun run dev:courier
-```
+The setup adds the platform settings, and the integration values that connect the merchant (Company A) and courier (Company B) to the platform, to the root `.env`. Local account credentials and organization IDs are in `tmp/platform-demo/accounts.json`. Git ignores both. Do not publish these files. The setup script does not print credentials.
 
 | Surface | URL | Local account |
 |---|---|---|
 | Company A consumer | http://localhost:4100/tasks | `a.member` |
 | Company B consumer | http://localhost:4200/tasks | `b.member` |
-| Porden dashboard | http://localhost:4300 | `a.approver` or `b.approver` |
+| Porden dashboard | http://localhost:4000/dashboard | `a.approver` or `b.approver` |
 | Central API | http://127.0.0.1:5300/api/v1 | Integration Bearer token or human session |
 
-Use each local identity in a separate browser profile/context. Cookies are shared across ports on the same hostname, so signing into another account in the same browser changes that browser's identity. Both UIs detect changed accounts, clear private data, and require sign-in again. A deployed installation should give the independent applications their own hostnames. The dashboard proxies `/api/v1` and the merchant and courier apps proxy `/porden/v1` to the central service's `/api/v1` so browser sessions use first-party cookies. `PORDEN_API_INTERNAL_ORIGIN` configures the upstream at build time; it contains no API credential.
+Use each local identity in a separate browser profile/context. Cookies are shared across ports on the same hostname, so signing into another account in the same browser changes that browser's identity. Both UIs detect changed accounts, clear private data, and require sign-in again. A deployed installation should give the independent applications their own hostnames. The Porden site proxies `/api/v1` and the merchant and courier apps proxy `/porden/v1` to the central service's `/api/v1` so browser sessions use first-party cookies. `PORDEN_API_INTERNAL_ORIGIN` configures the upstream at build time; it contains no API credential.
 
 ## Demo
 
@@ -51,7 +37,7 @@ Organizations and principals are provisioned by the operator, never claimed in a
 
 Human passwords use Bun's password hashing. Integration tokens and opaque, expiring session tokens are stored as SHA-256 digests. Human sessions use HttpOnly, SameSite=Lax cookies (Secure under HTTPS); writes require an allowed exact Origin and a token-bound CSRF value. Machine integrations use Bearer tokens and cannot approve human decisions. Browser origins are allowlisted for credentialed CORS.
 
-For manual provisioning, configure `apps/api/.env.platform` using its example, run `bun run db:migrate:platform`, then set `PORDEN_PROVISION_FILE` to a private JSON file and run `bun run platform:provision`. The file has `organizations: [{id, name, humanApprovalRequired?}]` and `principals: [{id, organizationId, name, login, kind, role, secret}]`. Omitted policy defaults to human approval required; use `false` for automatic authorization of valid creates. IDs must be UUIDs and secrets at least 16 characters. Provisioning only inserts; duplicate identities fail rather than changing existing accounts. Restrict access to this file and remove it securely according to your deployment's credential handling. To revoke access, the operator sets a principal's `active` field to zero. There are no public account-management or role-assignment endpoints in this MVP.
+For manual provisioning, set the `PORDEN_*` values in `.env` (see [.env.example](.env.example)), run `bun run db:migrate`, then set `PORDEN_PROVISION_FILE` to a private JSON file and run `bun run platform:provision`. Provisioning reads only `PORDEN_DATABASE_URL` and that file. The file has `organizations: [{id, name, humanApprovalRequired?}]` and `principals: [{id, organizationId, name, login, kind, role, secret}]`. Omitted policy defaults to human approval required; use `false` for automatic authorization of valid creates. IDs must be UUIDs and secrets at least 16 characters. Provisioning only inserts; duplicate identities fail rather than changing existing accounts. Restrict access to this file and remove it securely according to your deployment's credential handling. To revoke access, the operator sets a principal's `active` field to zero. There are no public account-management or role-assignment endpoints in this MVP.
 
 Migrations use a separate platform journal and schema definitions. Existing merchant/courier migrations and their checksum/adoption protections remain intact. New handoff records store immutable task versions, structured context, revisions, membership-derived actors and signed receipts. Context is stored with the versioned terms and included in its hash and SDK readback. Evidence references are bounded text and HTTP(S) source references; Porden does not search or fact-check them. Transactional locks serialize changes to a handoff. Each mutation uses a caller-scoped UUID request ID and fingerprint; the exact same request returns the same persisted signed receipt. Reusing a key with changed terms, context or evidence returns a conflict. State updates and receipt creation commit together.
 
@@ -130,7 +116,7 @@ bun run check:apps
 bun run test:unit
 $env:PORDEN_TEST_DATABASE_URL='postgres://porden_admin:local-admin-only@127.0.0.1:54329/porden_test'
 bun run test:api
-bun run build:dashboard
+bun run build:porden
 bun run build:merchant
 bun run build:courier
 # Set HANDOFF_PLAYWRIGHT_MODULE / HANDOFF_CHROME to the existing installations if needed.
@@ -138,6 +124,6 @@ bun run test:platform:browser
 bun run test:porden:browser
 ```
 
-API and browser suites create unique schemas in disposable databases and clean them up. The central browser suite starts all three production Next.js apps plus Hono on ports 4100/4200/4300/5300, so those ports must be free. The original nsDeploy browser suite separately uses ports 4100/4200/5100/5200; run the two browser suites sequentially. Reports and screenshots are under timestamped `tmp/platform-browser-proof` and `tmp/porden-browser-proof` directories.
+API and browser suites create unique schemas in disposable databases and clean them up. The central browser suite starts all three production Next.js apps plus the API on ports 4000/4100/4200/5300, so those ports must be free. The nsDeploy transfer browser suite uses ports 4100/4200/5300; run the two browser suites one after the other. Reports and screenshots are under timestamped `tmp/platform-browser-proof` and `tmp/porden-browser-proof` directories.
 
-The central task demo uses no LLM and performs no external purchase. The original nsDeploy regression uses the real pinned runtime with explicitly scripted inference. Public HTTPS deployment, deployed CORS/session behavior, deployed database permissions and real-model completion require deployment-specific configuration and verification. No deployment is performed by these scripts. Porden controls authorization at its API boundary; it cannot physically stop external tools that bypass Porden or certify that supplied evidence is factually true.
+The central task demo uses no LLM and performs no external purchase. The nsDeploy transfer suite uses the real pinned runtime with explicitly scripted inference. Public HTTPS deployment, deployed CORS/session behavior, deployed database permissions and real-model completion require deployment-specific configuration and verification. No deployment is performed by these scripts. Porden controls authorization at its API boundary; it cannot physically stop external tools that bypass Porden or certify that supplied evidence is factually true.
