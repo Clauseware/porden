@@ -28,8 +28,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   const partnerSecret = required('PARTNER_SECRET');
   if (sessionSecret.length < 32 || partnerSecret.length < 32)
     throw new Error('Secrets must have at least 32 characters');
-  const port = Number(env.PORT || (role === 'merchant' ? 5100 : 5200));
-  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid PORT');
   const platformConfigured = [
     'PORDEN_API_ORIGIN',
     'PORDEN_INTEGRATION_TOKEN',
@@ -56,14 +54,12 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   const groq = { key: required('GROQ_API_KEY'), model: required('GROQ_MODEL') };
   return {
     role,
-    host: env.HOST || '127.0.0.1',
     platform,
     origin,
     peerOrigin,
     databaseUrl,
     sessionSecret,
     partnerSecret,
-    port,
     demoPassword: required('DEMO_PASSWORD'),
     ...signingKeySource(
       { name: 'SIGNING_KEY_BASE64', value: env.SIGNING_KEY_BASE64 },

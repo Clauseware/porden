@@ -4,7 +4,7 @@
   "functions": {
     "server.ts": {
       "maxDuration": 300,
-      "includeFiles": "{../../vendor/nsdeploy/LICENSE.txt,../../vendor/nsdeploy/nsdeploy/runtime/**,../../public/merchant/merchant.network.json,../../public/courier/courier.network.json,public/actions.js}"
+      "includeFiles": "{../../vendor/nsdeploy/LICENSE.txt,../../vendor/nsdeploy/nsdeploy/runtime/**,public/**}"
     }
   }
 }

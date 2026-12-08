@@ -3,7 +3,6 @@ import { drizzle } from 'drizzle-orm/bun-sql';
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
 import { organizations, principals } from './platform-schema';
-import { loadPlatformConfig } from '../platform-config';
 import { reportError } from '../observability/logger';
 
 export const Provisioning = z.strictObject({
@@ -53,10 +52,13 @@ export async function provisionPlatform(client: SQL, input: z.infer<typeof Provi
 if (import.meta.main) {
   let client: SQL | undefined;
   try {
-    const path = process.env.PORDEN_PROVISION_FILE;
+    // Provisioning needs only the platform database URL; on Neon, use the direct connection string.
+    const path = process.env.PORDEN_PROVISION_FILE,
+      url = process.env.PORDEN_DATABASE_URL;
     if (!path) throw Error('PORDEN_PROVISION_FILE is required');
+    if (!url) throw Error('PORDEN_DATABASE_URL is required');
     const input = Provisioning.parse(await Bun.file(path).json());
-    client = new SQL({ url: loadPlatformConfig().databaseUrl, prepare: false });
+    client = new SQL({ url, prepare: false });
     await provisionPlatform(client, input);
     console.log('Provisioned Porden organizations and principals');
   } catch (error) {

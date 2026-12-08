@@ -1,14 +1,11 @@
-// Browser check of the locally deployed standalone stack (run by tests/test_backend_release.py).
-// Chromium reaches https://{api,merchant,courier}.porden.test through the real Caddy on its
-// published loopback port. Certificate verification for the browser is relaxed here only because
-// Caddy's per-run internal CA is not in the OS trust store; check.mjs verifies TLS against that CA.
-// Inference is scripted inside the browser; no model provider is contacted.
+// Browser check of a deployment (for example on Vercel): it files a claim on the merchant site,
+// reviews it on the courier site, approves it in the dashboard on the Porden site and verifies the
+// receipts across sites. Inference is scripted inside the browser; no model provider is contacted.
 //
-// Required env: PORDEN_DEPLOYED_HTTPS_PORT, MERCHANT_DEMO_PASSWORD, COURIER_DEMO_PASSWORD,
-// TEST_HUMAN_PASSWORD, PORDEN_DEPLOYED_PROOF (evidence directory).
-// For a public deployment (for example on Vercel), set PORDEN_DEPLOYED_DASHBOARD_ORIGIN,
-// PORDEN_DEPLOYED_MERCHANT_ORIGIN and PORDEN_DEPLOYED_COURIER_ORIGIN instead of the port. The
-// browser then uses public DNS and verifies certificates normally.
+// Required env: PORDEN_DEPLOYED_PORDEN_ORIGIN, PORDEN_DEPLOYED_MERCHANT_ORIGIN,
+// PORDEN_DEPLOYED_COURIER_ORIGIN, MERCHANT_DEMO_PASSWORD, COURIER_DEMO_PASSWORD, TEST_HUMAN_LOGIN
+// and TEST_HUMAN_PASSWORD (the merchant organization's human approver), and PORDEN_DEPLOYED_PROOF
+// (evidence directory).
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -22,22 +19,11 @@ const required = (name: string) => {
 };
 const proof = resolve(required('PORDEN_DEPLOYED_PROOF'));
 mkdirSync(proof, { recursive: true });
-const publicDeployment = Boolean(process.env.PORDEN_DEPLOYED_DASHBOARD_ORIGIN);
-const origins = publicDeployment
-  ? {
-      dashboard: new URL(required('PORDEN_DEPLOYED_DASHBOARD_ORIGIN')).origin,
-      merchant: new URL(required('PORDEN_DEPLOYED_MERCHANT_ORIGIN')).origin,
-      courier: new URL(required('PORDEN_DEPLOYED_COURIER_ORIGIN')).origin,
-    }
-  : {
-      dashboard: 'https://api.porden.test',
-      merchant: 'https://merchant.porden.test',
-      courier: 'https://courier.porden.test',
-    };
-// The local stack is reached on its loopback port through Caddy's internal CA.
-const localStack = publicDeployment
-  ? undefined
-  : { port: required('PORDEN_DEPLOYED_HTTPS_PORT') };
+const origins = {
+  dashboard: `${new URL(required('PORDEN_DEPLOYED_PORDEN_ORIGIN')).origin}/dashboard`,
+  merchant: new URL(required('PORDEN_DEPLOYED_MERCHANT_ORIGIN')).origin,
+  courier: new URL(required('PORDEN_DEPLOYED_COURIER_ORIGIN')).origin,
+};
 const model = 'porden-scripted-test';
 
 const entry = resolve(proof, 'entry.ts');
@@ -137,17 +123,16 @@ async function approveInDashboard(dashboard: Page, handoffId: string, version: n
 const results: Array<{ name: string; passed: boolean; error?: string }> = [];
 const browser = await chromium.launch({
   headless: true,
-  args: localStack ? [`--host-resolver-rules=MAP *.porden.test:443 127.0.0.1:${localStack.port}`] : [],
   ...(process.env.HANDOFF_CHROME ? { executablePath: process.env.HANDOFF_CHROME } : {}),
 });
 let context: BrowserContext | undefined;
 try {
-  context = await browser.newContext({ ignoreHTTPSErrors: Boolean(localStack) });
+  context = await browser.newContext();
   const errors: string[] = [];
   context.on('page', (page: Page) => page.on('pageerror', (error) => errors.push(error.message)));
   for (const origin of [origins.merchant, origins.courier])
     await context.route(`${origin}/api/llm/chat/completions`, scriptedModel);
-  const name = 'deployed stack: claim across merchant, courier and dashboard sites with SDK transfer and receipt verification';
+  const name = 'deployment: claim across merchant, courier and dashboard sites with SDK transfer and receipt verification';
   try {
     const courier = await context.newPage();
     await courier.goto(origins.courier);
@@ -161,7 +146,7 @@ try {
     await merchant.getByLabel('What happened?').waitFor();
     const dashboard = await context.newPage();
     await dashboard.goto(origins.dashboard);
-    await dashboard.getByLabel('Login').fill('release-approver');
+    await dashboard.getByLabel('Login').fill(required('TEST_HUMAN_LOGIN'));
     await dashboard.getByLabel('Password').fill(required('TEST_HUMAN_PASSWORD'));
     await dashboard.getByRole('button', { name: 'Sign in', exact: true }).click();
     await dashboard.getByRole('heading', { name: 'Organization handoffs' }).waitFor();
@@ -196,7 +181,7 @@ try {
     await bridge.getByRole('button', { name: 'Confirm actions', exact: true }).click();
     const sent = await sending;
     assert.equal(sent.status, 'accepted', JSON.stringify(sent));
-    // Cross-origin receipt verification against the courier site through Caddy.
+    // Cross-origin receipt verification against the courier site.
     const view = await merchant.evaluate(async (id) => (window as any).__claims.createMerchantClaimsClient().claim(id), handoffId);
     assert.deepEqual(view.current.resolution, { remedy: 'partial_refund', amountMinor: 5_000, currency: 'USD' });
     const handoffReceipt = view.handoff.receipts.at(-1).signedReceipt;

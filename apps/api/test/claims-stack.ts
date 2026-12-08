@@ -18,7 +18,7 @@ import { signer, sessionTools, type Fetcher } from '../src/security';
 // Platform, merchant and courier services with separate schemas, signing keys and integration
 // principals, wired in-process. Used by the scripted scenarios and the real-model evaluation.
 export const origins = {
-  platform: 'http://localhost:4300',
+  platform: 'http://localhost:4000',
   merchant: 'http://localhost:4100',
   courier: 'http://localhost:4200',
 } as const;

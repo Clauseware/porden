@@ -12,6 +12,7 @@ import { createApp } from '../apps/api/src/app.ts';
 import { store } from '../apps/api/src/db/store.ts';
 import { migrate } from '../apps/api/src/db/migrate.ts';
 import { signer } from '../apps/api/src/security.ts';
+import { apiRouter } from '../apps/api/src/router.ts';
 
 const { chromium } = await import(process.env.HANDOFF_PLAYWRIGHT_MODULE || 'playwright');
 const live = process.argv.includes('--live') || process.env.PORDEN_LIVE === '1';
@@ -27,7 +28,7 @@ const urls = {
   courier: process.env.PORDEN_COURIER_DATABASE_URL || 'postgres://porden_courier:local-courier-only@127.0.0.1:54329/porden_courier',
 };
 const origins = {merchant:'http://localhost:4100',courier:'http://localhost:4200'};
-const ports = {merchant:5100,courier:5200};
+const apps = {};
 const schema = 'porden_browser_' + crypto.randomUUID().replaceAll('-','');
 const proof = resolve(live ? 'tmp/porden-live-proof' : 'tmp/porden-browser-proof',new Date().toISOString().replace(/[:.]/g,'-'));
 mkdirSync(proof,{recursive:true});
@@ -147,16 +148,18 @@ try {
     await migrate(databases[role],role);
     const keyPath=resolve(proof,`${role}.pem`);
     writeFileSync(keyPath,generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey.export({type:'pkcs8',format:'pem'}),{mode:0o600});
-    const config=loadConfig({...process.env,ORGANIZATION_ROLE:role,PUBLIC_ORIGIN:origins[role],PEER_ORIGIN:origins[role==='merchant'?'courier':'merchant'],
+    // This suite runs without the platform, so platform settings from a developer's .env must not apply.
+    const config=loadConfig({...process.env,PORDEN_API_ORIGIN:undefined,ORGANIZATION_ROLE:role,PUBLIC_ORIGIN:origins[role],PEER_ORIGIN:origins[role==='merchant'?'courier':'merchant'],
       DATABASE_URL:urls[role],SESSION_SECRET:role.repeat(32),PARTNER_SECRET:'test-partner-secret-'.repeat(3),DEMO_PASSWORD:'browser-test-password',SIGNING_KEY_PATH:keyPath,
       OPENROUTER_API_KEY:live ? (process.env.OPENROUTER_API_KEY || process.env.openrouter_api_key) : 'scripted-not-a-key',OPENROUTER_MODEL:model});
     const signing=signer(config),db=store(databases[role],config,signing);
     await db.ready();
-    const app=createApp(config,db,signing);
-    servers.push(Bun.serve({hostname:'127.0.0.1',port:ports[role],fetch:app.fetch}));
+    apps[role]=createApp(config,db,signing).fetch;
     const proc=spawn('node',[resolve('node_modules/next/dist/bin/next'),'start',resolve(`apps/${role}-web`),'-p',new URL(origins[role]).port],{windowsHide:true,stdio:['ignore','pipe','pipe']});
     proc.stdout.on('data',()=>{});proc.stderr.on('data',data=>console.error(`${role}:`,String(data)));processes.push(proc);
   }
+  // Both organization APIs behind the one API address, as in a deployment; no platform here.
+  servers.push(Bun.serve({hostname:'127.0.0.1',port:5300,fetch:apiRouter(()=>new Response(null,{status:404}),apps)}));
   await waitForSites();
   browser=await chromium.launch({headless:true,...(process.env.HANDOFF_CHROME?{executablePath:process.env.HANDOFF_CHROME}:{})});
   await run('organization permissions and database isolation',async()=>{

@@ -12,6 +12,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { BrowserContext, Page, Route } from 'playwright';
 import { origins, startClaimsStack } from '../apps/api/test/claims-stack';
+import { apiRouter } from '../apps/api/src/router';
 
 const { chromium } = await import(process.env.HANDOFF_PLAYWRIGHT_MODULE || 'playwright');
 const url = process.env.PORDEN_TEST_DATABASE_URL;
@@ -19,7 +20,6 @@ if (!url) throw Error('PORDEN_TEST_DATABASE_URL is required');
 const model = 'porden-scripted-test';
 const proof = resolve('tmp/porden-claims-browser', new Date().toISOString().replace(/[:.]/g, '-'));
 mkdirSync(proof, { recursive: true });
-const ports = { merchant: 5100, courier: 5200 };
 const results: Array<{ name: string; passed: boolean; error?: string; ms: number }> = [];
 
 // Bundle the shared claims runner, the claims client and the SDK transfer client for injection.
@@ -41,9 +41,17 @@ const stack = await startClaimsStack({
   url,
   env: { OPENROUTER_API_KEY: 'scripted-not-a-key', OPENROUTER_MODEL: model },
 });
+// The sites reach both organization APIs through the one API address, as in a deployment.
+// The platform is called in-process by the stack, so the root answers 404.
 const servers = [
-  Bun.serve({ hostname: '127.0.0.1', port: ports.merchant, fetch: stack.apps.merchant.fetch }),
-  Bun.serve({ hostname: '127.0.0.1', port: ports.courier, fetch: stack.apps.courier.fetch }),
+  Bun.serve({
+    hostname: '127.0.0.1',
+    port: 5300,
+    fetch: apiRouter(() => new Response(null, { status: 404 }), {
+      merchant: stack.apps.merchant.fetch,
+      courier: stack.apps.courier.fetch,
+    }),
+  }),
 ];
 const processes: ChildProcess[] = [];
 for (const role of ['merchant', 'courier'] as const) {

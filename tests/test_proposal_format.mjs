@@ -19,7 +19,7 @@ test('agent prompt examples use the exact official CRUSE fence and envelope', as
   assert.equal(rejected.presentation,null);
   assert.ok(rejected.presentationIssues.includes('The presentation could not be parsed.'));
   for (const site of ['merchant','courier']) {
-    const network = JSON.parse(await readFile(`public/${site}/${site}.network.json`,'utf8'));
+    const network = JSON.parse(await readFile(`apps/api/public/${site}.network.json`,'utf8'));
     const prompt = network.tools[0].instructions;
     const example = prompt.match(/```cruse-ui\n(\{[^\n]+\})\n```/);
     assert.ok(example,`${site} needs a literal correctly fenced JSON example`);

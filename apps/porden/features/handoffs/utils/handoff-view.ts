@@ -101,7 +101,7 @@ export function handoffView(detail: HandoffDetail, history: HandoffDetail[], pri
     })),
     workflow: history.map((item) => ({
       key: item.id,
-      href: `/handoffs/${item.id}`,
+      href: `/dashboard/handoffs/${item.id}`,
       label: `${item.senderName} → ${item.receiverName}: ${item.goal}`,
       meta: `· ${humanize(item.status)} · ${formatTime(item.createdAt)}`,
     })),

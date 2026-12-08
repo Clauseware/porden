@@ -30,7 +30,7 @@ const senderId = crypto.randomUUID(),
 const tokenA = 'a'.repeat(40),
   tokenB = 'b'.repeat(40),
   tokenC = 'c'.repeat(40);
-const platformOrigin = 'http://localhost:4300';
+const platformOrigin = 'http://localhost:4000';
 const origins = { merchant: 'http://localhost:4100', courier: 'http://localhost:4200' };
 const data: CreateDraft['data'] = {
   orderReference: 'DEMO-1042',

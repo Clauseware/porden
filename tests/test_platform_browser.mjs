@@ -18,6 +18,7 @@ import { migratePlatform } from '../apps/api/src/db/platform-migrate.ts';
 import { provisionPlatform } from '../apps/api/src/db/platform-provision.ts';
 import { createPlatformApp } from '../apps/api/src/platform-app.ts';
 import { signer } from '../apps/api/src/security.ts';
+import { apiRouter } from '../apps/api/src/router.ts';
 import { createHandoffClient } from '../packages/sdk/src/index.ts';
 
 const url=process.env.PORDEN_TEST_DATABASE_URL;
@@ -27,10 +28,11 @@ const live=process.env.PORDEN_PLATFORM_LIVE==='1';
 const schema='porden_platform_browser_'+crypto.randomUUID().replaceAll('-','');
 const proof=resolve('tmp/platform-browser-proof',new Date().toISOString().replace(/[:.]/g,'-'));
 mkdirSync(proof,{recursive:true});
-const origins={a:'http://localhost:4100',b:'http://localhost:4200',dashboard:'http://localhost:4300'};
+// The dashboard is part of the Porden site, whose origin is also the platform's public origin.
+const origins={a:'http://localhost:4100',b:'http://localhost:4200',dashboard:'http://localhost:4000'},dashboard=origins.dashboard+'/dashboard';
 const orgA=crypto.randomUUID(),orgB=crypto.randomUUID(),orgC=crypto.randomUUID();
 const password='platform-browser-password',tokenA='a'.repeat(40),tokenB='b'.repeat(40);
-const admin=new SQL(url),processes=[],contexts=[],results=[],browserErrors=[],assetServers=[];
+const admin=new SQL(url),processes=[],contexts=[],results=[],browserErrors=[];
 let database,server,browser;
 const key=()=>({requestId:crypto.randomUUID()});
 const terms={goal:'Purchase replacement supplies',constraints:['Do not exceed authorized budget'],acceptanceCriteria:['Provide a purchase receipt'],budget:{amountMinor:50000,currency:'USD'}};
@@ -47,12 +49,12 @@ async function run(name,fn){
 }
 async function page(){const context=await browser.newContext();contexts.push(context);const page=await context.newPage();page.setDefaultTimeout(20000);page.on('pageerror',error=>browserErrors.push(error.message));return page;}
 async function consumerLogin(page,company,login){await page.goto(origins[company]+'/tasks');await page.getByLabel('Task login',{exact:true}).fill(login);await page.getByLabel('Task password',{exact:true}).fill(password);await page.getByRole('button',{name:'Sign in to tasks',exact:true}).click();await page.getByRole('heading',{name:'Send a task',exact:true}).waitFor();}
-async function dashboardLogin(page,login,id){await page.goto(origins.dashboard+(id?'/handoffs/'+id:''));await page.getByLabel('Login',{exact:true}).fill(login);await page.getByLabel('Password',{exact:true}).fill(password);await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.getByRole('button',{name:/^Account:/}).waitFor();}
+async function dashboardLogin(page,login,id){await page.goto(dashboard+(id?'/handoffs/'+id:''));await page.getByLabel('Login',{exact:true}).fill(login);await page.getByLabel('Password',{exact:true}).fill(password);await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.getByRole('button',{name:/^Account:/}).waitFor();}
 async function selectTask(page,goal){await page.getByRole('button',{name:goal,exact:true}).click();await page.getByRole('region',{name:'Selected task'}).waitFor();}
 async function status(page,value){await page.getByTestId('task-status').filter({hasText:new RegExp('^'+value+'$')}).waitFor();}
 async function choose(page,label,option){await page.getByLabel(label,{exact:true}).click();await page.getByRole('option',{name:option,exact:true}).click();}
 async function decide(page,id,version,approve=true){
-  await page.goto(origins.dashboard+'/handoffs/'+id);
+  await page.goto(dashboard+'/handoffs/'+id);
   const review=page.getByRole('checkbox',{name:new RegExp('I reviewed version '+version+',')});await review.check();
   await page.getByRole('button',{name:approve?'Approve version '+version:'Reject revision',exact:true}).click();
   await page.getByRole('status').filter({hasText:approve?new RegExp('Saved (authorized|revision_approved)'): /Saved revision_rejected/}).waitFor();
@@ -72,13 +74,15 @@ try{
     {id:crypto.randomUUID(),organizationId:orgB,name:'Company B agent',login:'b.agent',kind:'integration',role:'member',secret:tokenB},
   ]});
   const signing=signer(config),app=createPlatformApp(config,handoffService(database,signing),platformAuth(database,config),signing);
-  server=Bun.serve({hostname:'127.0.0.1',port:5300,fetch:app.fetch});
-  for(const [role,origin,peerOrigin,port] of [['merchant',origins.a,origins.b,5100],['courier',origins.b,origins.a,5200]]){
-    const assets=new Hono();agentRoutes(assets,loadConfig({ORGANIZATION_ROLE:role,PUBLIC_ORIGIN:origin,PEER_ORIGIN:peerOrigin,DATABASE_URL:url,SESSION_SECRET:'s'.repeat(32),PARTNER_SECRET:'p'.repeat(32),DEMO_PASSWORD:password,SIGNING_KEY_PATH:keyPath,GROQ_API_KEY:'unused-test-key',GROQ_MODEL:'unused-test-model'}));
-    assetServers.push(Bun.serve({hostname:'127.0.0.1',port,fetch:assets.fetch}));
+  // The platform at the root and the organizations' runtime assets under their prefixes, as deployed.
+  const assets={};
+  for(const [role,origin,peerOrigin] of [['merchant',origins.a,origins.b],['courier',origins.b,origins.a]]){
+    const routes=new Hono();agentRoutes(routes,loadConfig({ORGANIZATION_ROLE:role,PUBLIC_ORIGIN:origin,PEER_ORIGIN:peerOrigin,DATABASE_URL:url,SESSION_SECRET:'s'.repeat(32),PARTNER_SECRET:'p'.repeat(32),DEMO_PASSWORD:password,SIGNING_KEY_PATH:keyPath,GROQ_API_KEY:'unused-test-key',GROQ_MODEL:'unused-test-model'}));
+    assets[role]=routes.fetch;
   }
-  for(const [name,port] of [['merchant',4100],['courier',4200],['dashboard',4300]]){
-    const proc=spawn('node',[resolve('node_modules/next/dist/bin/next'),'start',resolve(`apps/${name}-web`),'-p',String(port)],{windowsHide:true,stdio:'ignore'});processes.push(proc);
+  server=Bun.serve({hostname:'127.0.0.1',port:5300,fetch:apiRouter(app.fetch,assets)});
+  for(const [name,port] of [['merchant-web',4100],['courier-web',4200],['porden',4000]]){
+    const proc=spawn('node',[resolve('node_modules/next/dist/bin/next'),'start',resolve(`apps/${name}`),'-p',String(port)],{windowsHide:true,stdio:'ignore'});processes.push(proc);
   }
   let ready=false;
   for(let attempt=0;attempt<120;attempt++){
@@ -196,7 +200,7 @@ try{
   });
   await run('unrelated organization cannot inspect or decide a private handoff',async()=>{
     const stranger=await page();await dashboardLogin(stranger,'c.approver');await stranger.getByText('No handoffs match these filters.',{exact:true}).waitFor();
-    await stranger.goto(origins.dashboard+'/handoffs/'+firstId);await stranger.getByRole('alert').filter({hasText:'The requested record was not found.'}).waitFor();
+    await stranger.goto(dashboard+'/handoffs/'+firstId);await stranger.getByRole('alert').filter({hasText:'The requested record was not found.'}).waitFor();
     assert.equal(await stranger.getByRole('heading',{name:'Exact current terms',exact:true}).count(),0);
     assert.equal(await stranger.getByRole('checkbox').count(),0);
     const session=await (await stranger.request.get(origins.dashboard+'/api/v1/session')).json();
@@ -227,11 +231,13 @@ try{
   });
   await run('dashboard filters, pagination, empty and transport error states use real contracts',async()=>{
     for(let i=0;i<11;i++)await agentA.createHandoff({...key(),receiverOrganizationId:orgB,terms:{...terms,goal:'Page task '+i}});
-    await dashboardA.goto(origins.dashboard);await dashboardA.getByRole('button',{name:'Next page',exact:true}).click();await dashboardA.getByText(/Page 2 ·/).waitFor();
-    await dashboardA.getByLabel('Status',{exact:true}).selectOption('completed');await dashboardA.getByText(/Page 1 · 2 handoffs/).waitFor();
-    await dashboardA.getByLabel('Direction',{exact:true}).selectOption('received');await dashboardA.getByText(/Page 1 · 1 handoffs/).waitFor();
+    // The filters are listbox selects: open one by its label, then pick the option.
+    const filter=async(label,option)=>{await dashboardA.getByRole('combobox',{name:label,exact:true}).click();await dashboardA.getByRole('option',{name:option,exact:true}).click();};
+    await dashboardA.goto(dashboard);await dashboardA.getByRole('button',{name:'Next page',exact:true}).click();await dashboardA.getByText(/^11–\d+$/).waitFor();
+    await filter('Status','completed');await dashboardA.getByText(/^of 2 results$/).waitFor();
+    await filter('Direction','Received');await dashboardA.getByText(/^of 1 results$/).waitFor();
     await dashboardA.route('**/api/v1/handoffs?**',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:{code:'DATABASE_UNAVAILABLE',message:'private diagnostic should never appear'}})}));
-    await dashboardA.getByLabel('Status',{exact:true}).selectOption('draft');await dashboardA.getByRole('alert').filter({hasText:'Case storage is unavailable.'}).waitFor();assert.equal(await dashboardA.getByText('private diagnostic should never appear').count(),0);await dashboardA.unroute('**/api/v1/handoffs?**');
+    await filter('Status','draft');await dashboardA.getByRole('alert').filter({hasText:'Case storage is unavailable.'}).waitFor();assert.equal(await dashboardA.getByText('private diagnostic should never appear').count(),0);await dashboardA.unroute('**/api/v1/handoffs?**');
   });
   await run('session expiry clears private task state and shows sign-in',async()=>{
     await database`UPDATE platform_sessions SET expires_at=now()-interval '1 second' WHERE principal_id IN (SELECT id FROM principals WHERE login='b.member')`;
@@ -239,15 +245,17 @@ try{
   });
   await run('an account change in another tab clears stale organization data',async()=>{
     const switcher=await dashboardA.context().newPage();switcher.setDefaultTimeout(20000);
-    await switcher.goto(origins.dashboard);
+    await switcher.goto(dashboard);
     const switched=await switcher.request.post(origins.dashboard+'/api/v1/session',{headers:{Origin:origins.dashboard},data:{login:'c.approver',password}});assert.equal(switched.status(),200);
-    await dashboardA.getByRole('heading',{name:'Sign in to Porden',exact:true}).waitFor();
+    // The proxy finds the other tab's valid session, so this tab moves to that account and drops the old rows.
+    await dashboardA.getByRole('button',{name:/^Account: Unrelated approver/}).waitFor();
+    await dashboardA.getByText('No handoffs match these filters.',{exact:true}).waitFor();
     assert.equal(await dashboardA.getByRole('table').count(),0);
     await dashboardA.getByRole('button',{name:/^Account:/}).click();await dashboardA.getByRole('menuitem',{name:'Sign out',exact:true}).click();await dashboardA.getByRole('heading',{name:'Sign in to Porden',exact:true}).waitFor();
     await dashboardA.getByLabel('Login',{exact:true}).fill('a.approver');await dashboardA.getByLabel('Password',{exact:true}).fill(password);await dashboardA.getByRole('button',{name:'Sign in',exact:true}).click();await dashboardA.getByRole('button',{name:/^Account: Company A approver/}).waitFor();await switcher.close();
   });
   await run('mobile layouts, keyboard controls and browser errors',async()=>{
-    await dashboardA.goto(origins.dashboard+'/handoffs/'+firstId);await dashboardA.getByRole('heading',{name:'Receipts and audit history',exact:true}).waitFor();
+    await dashboardA.goto(dashboard+'/handoffs/'+firstId);await dashboardA.getByRole('heading',{name:'Receipts and audit history',exact:true}).waitFor();
     for(const [name,p] of [['dashboard',dashboardA],['company-a',a]]){
       await p.setViewportSize({width:390,height:844});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,name+' overflows');await p.screenshot({path:resolve(proof,name+'-mobile.png'),fullPage:true});
     }
@@ -257,7 +265,6 @@ try{
 }finally{
   await browser?.close();
   for(const proc of processes)if(proc.exitCode===null){const exited=once(proc,'exit');proc.kill();await exited;}
-  for(const assets of assetServers)await assets.stop(true);
   await server?.stop(true);await database?.close();await admin.unsafe(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);await admin.close();
 }
 console.log(`${results.filter(result=>result.passed).length} passed; ${results.filter(result=>!result.passed).length} failed; evidence: ${proof}`);

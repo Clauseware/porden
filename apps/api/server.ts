@@ -1,20 +1,10 @@
-// Vercel Functions entry: one deployment of apps/api per service, chosen by PORDEN_SERVICE.
-// Locally the APIs run as Bun servers from src/index.ts and src/platform-index.ts instead.
+// Vercel Functions entry: one function serves the platform API at the root and the merchant and
+// courier APIs under /merchant and /courier. Locally the same handler runs from src/index.ts.
 import { reportError } from './src/observability/logger';
-import { startOrganizationApi, startPlatformApi } from './src/start';
+import { startApis } from './src/start';
 
-async function start() {
-  const service = process.env.PORDEN_SERVICE;
-  if (service === 'platform') return (await startPlatformApi()).app;
-  if (service === 'organization') return (await startOrganizationApi()).app;
-  throw Object.assign(new Error('PORDEN_SERVICE must be platform or organization'), {
-    code: 'CONFIGURATION_INVALID',
-    configurationField: 'PORDEN_SERVICE',
-  });
-}
-
-const app = await start().catch((error: unknown) => {
+const api = await startApis(process.env).catch((error: unknown) => {
   reportError('startup', error);
   throw error;
 });
-export default app;
+export default { fetch: api.fetch };

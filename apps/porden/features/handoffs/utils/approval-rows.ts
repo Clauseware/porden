@@ -49,7 +49,7 @@ export function approvalRow(item: HandoffDetail, now: number) {
   const hours = Math.max(0, Math.floor((now - since) / hour));
   return {
     id: item.id,
-    href: `/handoffs/${item.id}`,
+    href: `/dashboard/handoffs/${item.id}`,
     title: claim?.kind === 'claim' ? `Order ${claim.parameters.claim.orderReference}` : item.goal,
     before: before ?? 'New request',
     // Other terms can change while the headline offer stays the same.

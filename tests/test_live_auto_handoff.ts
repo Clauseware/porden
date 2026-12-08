@@ -52,7 +52,7 @@ try {
 }
 const action = registered.find((item) => item.name === 'porden_handoff');
 assert.ok(action);
-const network = JSON.parse(await readFile('public/merchant/merchant.network.json', 'utf8'));
+const network = JSON.parse(await readFile('apps/api/public/merchant.network.json', 'utf8'));
 const instructions = network.tools.find((item) => item.name === 'merchant_front').instructions;
 
 const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {

@@ -8,6 +8,8 @@ import { loadConfig } from '../src/config';
 import { loadPlatformConfig } from '../src/platform-config';
 import { signer, verifyToken, sessionTools, hash } from '../src/security';
 import { createApp } from '../src/app';
+import { apiRouter } from '../src/router';
+import { organizationEnv } from '../src/start';
 import type { store } from '../src/db/store';
 import { logger } from '../src/observability/logger';
 import { signedReceiptFixture, invalidReceiptFixture } from '@porden/sdk/fixtures';
@@ -92,8 +94,8 @@ test('the signing key comes from exactly one of a PEM file or base64 PEM text', 
   ).toThrow();
   const platformEnv = {
     PORDEN_DATABASE_URL: 'postgres://localhost/platform',
-    PORDEN_PUBLIC_ORIGIN: 'http://localhost:4300',
-    PORDEN_ALLOWED_ORIGINS: 'http://localhost:4300',
+    PORDEN_PUBLIC_ORIGIN: 'http://localhost:4000',
+    PORDEN_ALLOWED_ORIGINS: 'http://localhost:4000',
     PORDEN_SESSION_SECRET: 's'.repeat(32),
   };
   expect(
@@ -107,6 +109,69 @@ test('the signing key comes from exactly one of a PEM file or base64 PEM text', 
 test('configuration rejects shared origins and SQLite', () => {
   expect(() => loadConfig({ ...env, PEER_ORIGIN: env.PUBLIC_ORIGIN })).toThrow();
   expect(() => loadConfig({ ...env, DATABASE_URL: 'sqlite:test' })).toThrow();
+});
+test('each organization reads its own prefixed settings and the shared ones', () => {
+  const combined = {
+    PARTNER_SECRET: 'p'.repeat(32),
+    GROQ_API_KEY: 'unit-groq-key',
+    GROQ_MODEL: 'unit/groq-model',
+    DATABASE_URL: 'postgres://localhost/unprefixed',
+    MERCHANT_PUBLIC_ORIGIN: 'http://localhost:4100',
+    MERCHANT_DATABASE_URL: 'postgres://localhost/merchant',
+    MERCHANT_SESSION_SECRET: 'm'.repeat(32),
+    MERCHANT_DEMO_PASSWORD: 'merchant-password',
+    MERCHANT_SIGNING_KEY_PATH: keyPath,
+    MERCHANT_PORDEN_ORGANIZATION_ID: crypto.randomUUID(),
+    COURIER_PUBLIC_ORIGIN: 'http://localhost:4200',
+    COURIER_PORDEN_ORGANIZATION_ID: crypto.randomUUID(),
+  };
+  const merchant = organizationEnv(combined, 'merchant');
+  expect(merchant).toMatchObject({
+    ORGANIZATION_ROLE: 'merchant',
+    PUBLIC_ORIGIN: 'http://localhost:4100',
+    PEER_ORIGIN: 'http://localhost:4200',
+    DATABASE_URL: 'postgres://localhost/merchant',
+    PARTNER_SECRET: combined.PARTNER_SECRET,
+    PORDEN_ORGANIZATION_ID: combined.MERCHANT_PORDEN_ORGANIZATION_ID,
+    PORDEN_PEER_ORGANIZATION_ID: combined.COURIER_PORDEN_ORGANIZATION_ID,
+  });
+  expect(
+    loadConfig({
+      ...merchant,
+      PORDEN_ORGANIZATION_ID: undefined,
+      PORDEN_PEER_ORGANIZATION_ID: undefined,
+    }).demoPassword,
+  ).toBe('merchant-password');
+  // An unprefixed organization setting is never used, so the two cannot share a database.
+  expect(organizationEnv(combined, 'courier').DATABASE_URL).toBeUndefined();
+  expect(organizationEnv(combined, 'courier').PEER_ORIGIN).toBe('http://localhost:4100');
+});
+test('the API router sends prefixed paths to each organization without the prefix', async () => {
+  const echo = (name: string) => async (request: Request) => {
+    const url = new URL(request.url);
+    return Response.json({ name, path: url.pathname + url.search, body: await request.text() });
+  };
+  const route = apiRouter(echo('platform'), {
+    merchant: echo('merchant'),
+    courier: echo('courier'),
+  });
+  const call = async (path: string, init?: RequestInit) =>
+    (await route(new Request(`http://api.test${path}`, init))).json();
+  expect(await call('/api/v1/session')).toMatchObject({
+    name: 'platform',
+    path: '/api/v1/session',
+  });
+  expect(await call('/merchant/api/claims?page=2')).toMatchObject({
+    name: 'merchant',
+    path: '/api/claims?page=2',
+  });
+  expect(await call('/courier')).toMatchObject({ name: 'courier', path: '/' });
+  expect(await call('/merchants')).toMatchObject({ name: 'platform', path: '/merchants' });
+  expect(await call('/courier/api/v1/cases', { method: 'POST', body: 'case' })).toEqual({
+    name: 'courier',
+    path: '/api/v1/cases',
+    body: 'case',
+  });
 });
 describe('HTTP trust boundary', () => {
   const db = { ready: async () => {} } as ReturnType<typeof store>;

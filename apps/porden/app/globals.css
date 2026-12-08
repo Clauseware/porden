@@ -298,3 +298,38 @@
     transition: none;
   }
 }
+
+/* Dashboard sign-in entrance: the two halves of the Porden mark join, then the form fades up. */
+.seal-piece-a,
+.seal-piece-b {
+  animation: seal-join 560ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+.seal-piece-a {
+  --seal-from: translate(5px, -5px);
+}
+.seal-piece-b {
+  --seal-from: translate(-5px, 5px);
+  animation-delay: 60ms;
+}
+.seal-copy {
+  animation: seal-copy 320ms cubic-bezier(0.23, 1, 0.32, 1) 260ms both;
+}
+@keyframes seal-join {
+  from {
+    transform: var(--seal-from);
+    opacity: 0;
+  }
+}
+@keyframes seal-copy {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seal-piece-a,
+  .seal-piece-b,
+  .seal-copy {
+    animation: none;
+  }
+}

@@ -22,7 +22,7 @@ export function dashboardSections({
     key,
     label,
     count,
-    href: `/${writeListParams({ ...view, tab: key })}`,
+    href: `/dashboard${writeListParams({ ...view, tab: key })}`,
     current: key === active ? mark : undefined,
   });
   return [

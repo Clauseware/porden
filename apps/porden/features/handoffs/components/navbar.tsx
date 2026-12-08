@@ -27,7 +27,7 @@ export function Navbar({
   return (
     <>
       <header className="mx-auto flex h-14 w-full max-w-6xl items-center gap-3 px-4 sm:px-6">
-        <Link href="/">
+        <Link href="/dashboard">
           <Logo />
         </Link>
         <span aria-hidden="true" className="h-5 w-px rotate-12 bg-foreground/25" />

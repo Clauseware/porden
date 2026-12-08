@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { isAuthPath, safeNextPath, signInPath, signInUrl } from './features/auth/redirect';
 
+// The platform API is at the root of the one Porden API.
 const backend = process.env.PORDEN_API_INTERNAL_ORIGIN || 'http://127.0.0.1:5300';
 /** Set by the platform API on sign-in (apps/api/src/platform-app.ts). */
 const sessionCookie = 'porden_platform_session';
@@ -12,7 +13,7 @@ async function readSession(request: NextRequest): Promise<Session> {
   const token = request.cookies.get(sessionCookie)?.value;
   if (!token) return 'signed_out';
   try {
-    const response = await fetch(new URL('/api/v2/session', backend), {
+    const response = await fetch(new URL('/api/v1/session', backend), {
       headers: { cookie: `${sessionCookie}=${token}` },
       cache: 'no-store',
       redirect: 'manual',
@@ -29,7 +30,7 @@ async function readSession(request: NextRequest): Promise<Session> {
 }
 
 /**
- * Pages need a session; /auth pages need its absence. The platform API enforces authorization
+ * Dashboard pages need a session; its sign-in pages need its absence. The platform API enforces authorization
  * on every call regardless; this only keeps people on the page that fits their session.
  */
 export async function proxy(request: NextRequest) {
@@ -56,6 +57,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Pages only: the API, its JWKS, Next.js assets and the icon pass straight through.
-  matcher: ['/((?!api/|\\.well-known/|_next/static|_next/image|icon\\.svg|favicon\\.ico).*)'],
+  // Only the dashboard needs a session; the landing page, docs and API pass straight through.
+  matcher: ['/dashboard/:path*'],
 };

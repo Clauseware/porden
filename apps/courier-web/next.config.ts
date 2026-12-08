@@ -1,5 +1,7 @@
 import type { NextConfig } from 'next';
-const backend = process.env.API_INTERNAL_ORIGIN || 'http://127.0.0.1:5200';
+// The one Porden API: the platform at its root, this organization's API under /courier.
+const api = process.env.PORDEN_API_INTERNAL_ORIGIN || 'http://127.0.0.1:5300';
+const backend = `${api}/courier`;
 const config: NextConfig = {
   transpilePackages: ['@porden/sdk', '@porden/contracts'],
   // The proxied model route can wait on provider rate limits for longer than the 30 s default.
@@ -8,7 +10,7 @@ const config: NextConfig = {
     return [
       {
         source: '/porden/v1/:path*',
-        destination: `${process.env.PORDEN_API_INTERNAL_ORIGIN || 'http://127.0.0.1:5300'}/api/v1/:path*`,
+        destination: `${api}/api/v1/:path*`,
       },
       ...[
         '/api/:path*',

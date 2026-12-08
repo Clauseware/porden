@@ -21,7 +21,7 @@ export function handoffRows(list: z.infer<typeof HandoffList>, organizationId: s
     const sent = item.senderOrganizationId === organizationId;
     return {
       id: item.id,
-      href: `/handoffs/${item.id}`,
+      href: `/dashboard/handoffs/${item.id}`,
       goal: item.goal,
       sent,
       counterparty: sent ? `Sent to ${item.receiverName}` : `Received from ${item.senderName}`,
