@@ -64,6 +64,5 @@ test('invalid SDK inputs fail without network calls or raw schema errors',async(
   let contacted=false;
   globalThis.fetch=Object.assign(async()=>{contacted=true;throw Error('Unexpected request');},{preconnect:originalFetch.preconnect});
   await expect(createPordenClient().getTransfer('not-an-id')).rejects.toMatchObject({code:'INVALID_INPUT',status:400});
-  await expect(createPordenClient().signIn('')).rejects.toMatchObject({code:'INVALID_INPUT',status:400});
   expect(contacted).toBe(false);
 });

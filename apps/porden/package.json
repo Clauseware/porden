@@ -9,6 +9,8 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@porden/contracts": "workspace:*",
+    "@porden/sdk": "workspace:*",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/mdx": "^2.0.14",
     "class-variance-authority": "^0.7.1",

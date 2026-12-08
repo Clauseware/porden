@@ -2,11 +2,14 @@ import { afterAll, describe, expect, test, spyOn } from 'bun:test';
 import { DrizzleQueryError } from 'drizzle-orm';
 import { ErrorResponse, errorMessages } from '@porden/contracts';
 import { createHmac, generateKeyPairSync } from 'node:crypto';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { loadConfig } from '../src/config';
+import { loadPlatformConfig } from '../src/platform-config';
 import { signer, verifyToken, sessionTools, hash } from '../src/security';
 import { createApp } from '../src/app';
+import { apiRouter } from '../src/router';
+import { organizationEnv } from '../src/start';
 import type { store } from '../src/db/store';
 import { logger } from '../src/observability/logger';
 import { signedReceiptFixture, invalidReceiptFixture } from '@porden/sdk/fixtures';
@@ -28,10 +31,10 @@ const env = {
   DATABASE_URL: 'postgres://localhost/test',
   SESSION_SECRET: 's'.repeat(32),
   PARTNER_SECRET: 'p'.repeat(32),
-  DEMO_PASSWORD: 'demo-password',
   SIGNING_KEY_PATH: keyPath,
-  GROQ_API_KEY: 'unit-groq-key',
-  GROQ_MODEL: 'unit/groq-model',
+  FALLBACK_LLM_BASE_URL: 'https://api.groq.com/openai/v1',
+  FALLBACK_LLM_API_KEY: 'unit-groq-key',
+  FALLBACK_LLM_MODEL: 'unit/groq-model',
 };
 const config = loadConfig(env),
   signing = signer(config);
@@ -72,23 +75,113 @@ test('sessions expire and cannot be forged; canonical hashes ignore object key o
   expect(tools.valid(`${expired}.${mac}`)).toBe(false);
   expect(hash({ b: 2, a: 1 })).toBe(hash({ a: 1, b: 2 }));
 });
+test('the signing key comes from exactly one of a PEM file or base64 PEM text', () => {
+  const keyPemBase64 = readFileSync(keyPath).toString('base64');
+  const fromText = loadConfig({
+    ...env,
+    SIGNING_KEY_PATH: undefined,
+    SIGNING_KEY_BASE64: keyPemBase64,
+  });
+  expect(signer(fromText).jwk).toEqual(signing.jwk);
+  expect(() => loadConfig({ ...env, SIGNING_KEY_BASE64: keyPemBase64 })).toThrow(
+    'Set exactly one of SIGNING_KEY_BASE64 or SIGNING_KEY_PATH',
+  );
+  expect(() => loadConfig({ ...env, SIGNING_KEY_PATH: undefined })).toThrow(
+    'Set exactly one of SIGNING_KEY_BASE64 or SIGNING_KEY_PATH',
+  );
+  expect(() =>
+    signer(loadConfig({ ...env, SIGNING_KEY_PATH: undefined, SIGNING_KEY_BASE64: 'bm90IGEga2V5' })),
+  ).toThrow();
+  const platformEnv = {
+    PORDEN_DATABASE_URL: 'postgres://localhost/platform',
+    PORDEN_PUBLIC_ORIGIN: 'http://localhost:4000',
+    PORDEN_ALLOWED_ORIGINS: 'http://localhost:4000',
+    PORDEN_SESSION_SECRET: 's'.repeat(32),
+  };
+  expect(
+    signer(loadPlatformConfig({ ...platformEnv, PORDEN_SIGNING_KEY_BASE64: keyPemBase64 })).jwk.x,
+  ).toBe(signing.jwk.x);
+  expect(() => loadPlatformConfig(platformEnv)).toThrow(
+    'Set exactly one of PORDEN_SIGNING_KEY_BASE64 or PORDEN_SIGNING_KEY_PATH',
+  );
+});
+
 test('configuration rejects shared origins and SQLite', () => {
   expect(() => loadConfig({ ...env, PEER_ORIGIN: env.PUBLIC_ORIGIN })).toThrow();
   expect(() => loadConfig({ ...env, DATABASE_URL: 'sqlite:test' })).toThrow();
 });
+test('each organization reads its own prefixed settings and the shared ones', () => {
+  const combined = {
+    PARTNER_SECRET: 'p'.repeat(32),
+    FALLBACK_LLM_BASE_URL: 'https://api.groq.com/openai/v1',
+    FALLBACK_LLM_API_KEY: 'unit-groq-key',
+    FALLBACK_LLM_MODEL: 'unit/groq-model',
+    DATABASE_URL: 'postgres://localhost/unprefixed',
+    MERCHANT_PUBLIC_ORIGIN: 'http://localhost:4100',
+    MERCHANT_DATABASE_URL: 'postgres://localhost/merchant',
+    MERCHANT_SESSION_SECRET: 'm'.repeat(32),
+    MERCHANT_SIGNING_KEY_PATH: keyPath,
+    MERCHANT_PORDEN_ORGANIZATION_ID: crypto.randomUUID(),
+    COURIER_PUBLIC_ORIGIN: 'http://localhost:4200',
+    COURIER_PORDEN_ORGANIZATION_ID: crypto.randomUUID(),
+  };
+  const merchant = organizationEnv(combined, 'merchant');
+  expect(merchant).toMatchObject({
+    ORGANIZATION_ROLE: 'merchant',
+    PUBLIC_ORIGIN: 'http://localhost:4100',
+    PEER_ORIGIN: 'http://localhost:4200',
+    DATABASE_URL: 'postgres://localhost/merchant',
+    PARTNER_SECRET: combined.PARTNER_SECRET,
+    PORDEN_ORGANIZATION_ID: combined.MERCHANT_PORDEN_ORGANIZATION_ID,
+    PORDEN_PEER_ORGANIZATION_ID: combined.COURIER_PORDEN_ORGANIZATION_ID,
+  });
+  expect(
+    loadConfig({
+      ...merchant,
+      PORDEN_ORGANIZATION_ID: undefined,
+      PORDEN_PEER_ORGANIZATION_ID: undefined,
+    }).sessionSecret,
+  ).toBe('m'.repeat(32));
+  // An unprefixed organization setting is never used, so the two cannot share a database.
+  expect(organizationEnv(combined, 'courier').DATABASE_URL).toBeUndefined();
+  expect(organizationEnv(combined, 'courier').PEER_ORIGIN).toBe('http://localhost:4100');
+});
+test('the API router sends prefixed paths to each organization without the prefix', async () => {
+  const echo = (name: string) => async (request: Request) => {
+    const url = new URL(request.url);
+    return Response.json({ name, path: url.pathname + url.search, body: await request.text() });
+  };
+  const route = apiRouter(echo('platform'), {
+    merchant: echo('merchant'),
+    courier: echo('courier'),
+  });
+  const call = async (path: string, init?: RequestInit) =>
+    (await route(new Request(`http://api.test${path}`, init))).json();
+  expect(await call('/api/v1/session')).toMatchObject({
+    name: 'platform',
+    path: '/api/v1/session',
+  });
+  expect(await call('/merchant/api/claims?page=2')).toMatchObject({
+    name: 'merchant',
+    path: '/api/claims?page=2',
+  });
+  expect(await call('/courier')).toMatchObject({ name: 'courier', path: '/' });
+  expect(await call('/merchants')).toMatchObject({ name: 'platform', path: '/merchants' });
+  expect(await call('/courier/api/v1/cases', { method: 'POST', body: 'case' })).toEqual({
+    name: 'courier',
+    path: '/api/v1/cases',
+    body: 'case',
+  });
+});
 describe('HTTP trust boundary', () => {
   const db = { ready: async () => {} } as ReturnType<typeof store>;
   const app = createApp(config, db, signing);
-  test('login requires first-party origin and correct password', async () => {
-    const input = {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password: 'demo-password' }),
-    };
+  test('a session starts only from the first-party origin', async () => {
+    const input = { method: 'POST' };
     expect((await app.request('/api/v1/session', input)).status).toBe(403);
     const response = await app.request('/api/v1/session', {
       ...input,
-      headers: { ...input.headers, Origin: config.origin },
+      headers: { Origin: config.origin },
     });
     expect(response.status).toBe(200);
     expect(response.headers.get('set-cookie')).toContain('HttpOnly');
@@ -252,12 +345,12 @@ describe('consistent failure boundaries', () => {
   test('malformed JSON, validation, missing route, body limit and readiness use the same envelope', async () => {
     const app = createApp(config, db, signing);
     await check(
-      await app.request('/api/v1/session', { method: 'POST', headers, body: '{' }),
+      await app.request('/api/v1/receipts/verify', { method: 'POST', headers, body: '{' }),
       'INVALID_INPUT',
       400,
     );
     await check(
-      await app.request('/api/v1/session', { method: 'POST', headers, body: '{}' }),
+      await app.request('/api/v1/receipts/verify', { method: 'POST', headers, body: '{}' }),
       'INVALID_INPUT',
       400,
     );
@@ -405,14 +498,15 @@ describe('consistent failure boundaries', () => {
   });
 });
 
-describe('Groq fallback for the model route', () => {
+describe('fallback provider for the model route', () => {
   const db = { ready: async () => {} } as ReturnType<typeof store>;
   const fallbackConfig = loadConfig({
     ...env,
     OPENROUTER_API_KEY: 'openrouter-private-key',
     OPENROUTER_MODEL: 'primary/model:free',
-    GROQ_API_KEY: 'groq-private-key',
-    GROQ_MODEL: 'openai/gpt-oss-120b',
+    FALLBACK_LLM_BASE_URL: 'https://api.groq.com/openai/v1',
+    FALLBACK_LLM_API_KEY: 'groq-private-key',
+    FALLBACK_LLM_MODEL: 'openai/gpt-oss-120b',
   });
   const tools = sessionTools(fallbackConfig),
     token = tools.issue();
@@ -476,9 +570,28 @@ describe('Groq fallback for the model route', () => {
     return { calls, send };
   }
 
-  test('the Groq key and model are required configuration', () => {
-    expect(() => loadConfig({ ...env, GROQ_API_KEY: '' })).toThrow('GROQ_API_KEY is required');
-    expect(() => loadConfig({ ...env, GROQ_MODEL: undefined })).toThrow('GROQ_MODEL is required');
+  test('the fallback base URL, key and model are required configuration', () => {
+    for (const name of ['FALLBACK_LLM_BASE_URL', 'FALLBACK_LLM_API_KEY', 'FALLBACK_LLM_MODEL'])
+      expect(() => loadConfig({ ...env, [name]: '' })).toThrow(`${name} is required`);
+    // The key goes to this URL, so only a plain https URL is accepted.
+    for (const url of [
+      'http://api.groq.com/openai/v1',
+      'https://user:pw@api.groq.com/v1',
+      'not a url',
+    ])
+      expect(() => loadConfig({ ...env, FALLBACK_LLM_BASE_URL: url })).toThrow(
+        'FALLBACK_LLM_BASE_URL must be a plain https URL',
+      );
+    // Any OpenAI-compatible base URL works; a trailing slash is ignored.
+    expect(
+      loadConfig({
+        ...env,
+        FALLBACK_LLM_BASE_URL: 'https://generativelanguage.googleapis.com/v1beta/openai/',
+      }).fallback,
+    ).toMatchObject({
+      name: 'generativelanguage.googleapis.com',
+      url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+    });
   });
 
   test('rate limits, quota, transient errors and network failures switch to Groq with the turn intact', async () => {
@@ -605,11 +718,11 @@ describe('Groq fallback for the model route', () => {
       expect(calls[2].body).toEqual(calls[1].body);
       expect(calls[3].body).toEqual(calls[1].body);
       expect(JSON.stringify(logs.mock.calls)).toContain('llm.provider_rate_limit_wait');
-      // A Retry-After that would take the total wait past 90 s is reported, not waited out.
+      // A Retry-After that would take the total wait past 60 s is reported, not waited out.
       let budgetCalls = 0;
       const exhausted = route(
         async () => new Response('busy', { status: 503 }),
-        async () => ((budgetCalls += 1) === 1 ? limited('1') : limited('90')),
+        async () => ((budgetCalls += 1) === 1 ? limited('1') : limited('60')),
       );
       const failed = await exhausted.send();
       expect(failed.status).toBe(429);

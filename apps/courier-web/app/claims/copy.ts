@@ -75,8 +75,7 @@ export function isSignedOut(error: unknown) {
 
 // Plain sentence per kind of error. Staff also get the code and request reference in brackets.
 export function failureText(error: unknown) {
-  if (isSignedOut(error))
-    return 'You are not signed in to the courier site. Reload this page to sign in.';
+  if (isSignedOut(error)) return 'Your demo session ended. Reload this page to start a new one.';
   let sentence = 'We could not reach the server. Nothing changed. Try again.';
   if (error instanceof PordenError) {
     if (error.status === 404) sentence = 'We could not find this claim.';

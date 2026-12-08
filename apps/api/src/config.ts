@@ -1,6 +1,8 @@
 import { Origin } from '@porden/contracts';
 import { z } from 'zod';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { signingKeySource } from './security';
 
 export type Config = ReturnType<typeof loadConfig>;
 export function loadConfig(env: Record<string, string | undefined> = process.env) {
@@ -26,8 +28,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   const partnerSecret = required('PARTNER_SECRET');
   if (sessionSecret.length < 32 || partnerSecret.length < 32)
     throw new Error('Secrets must have at least 32 characters');
-  const port = Number(env.PORT || (role === 'merchant' ? 5100 : 5200));
-  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid PORT');
   const platformConfigured = [
     'PORDEN_API_ORIGIN',
     'PORDEN_INTEGRATION_TOKEN',
@@ -50,28 +50,51 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       platform.organizationId === platform.peerOrganizationId)
   )
     throw new Error('Invalid platform integration configuration');
-  // Groq is the fallback for the OpenRouter model route.
-  const groq = { key: required('GROQ_API_KEY'), model: required('GROQ_MODEL') };
+  // The fallback for the OpenRouter model route: any OpenAI-compatible chat API, for example Groq,
+  // Gemini or NVIDIA. The key is sent only to this base URL, so it must use https.
+  const fallbackBaseUrl = required('FALLBACK_LLM_BASE_URL').replace(/\/$/, '');
+  const base = URL.canParse(fallbackBaseUrl) ? new URL(fallbackBaseUrl) : undefined;
+  if (
+    !base ||
+    base.protocol !== 'https:' ||
+    base.username ||
+    base.password ||
+    base.search ||
+    base.hash
+  )
+    throw Object.assign(new Error('FALLBACK_LLM_BASE_URL must be a plain https URL'), {
+      code: 'CONFIGURATION_INVALID',
+      configurationField: 'FALLBACK_LLM_BASE_URL',
+    });
+  const fallback = {
+    name: base.host,
+    url: `${fallbackBaseUrl}/chat/completions`,
+    key: required('FALLBACK_LLM_API_KEY'),
+    model: required('FALLBACK_LLM_MODEL'),
+  };
   return {
     role,
-    host: env.HOST || '127.0.0.1',
     platform,
     origin,
     peerOrigin,
     databaseUrl,
     sessionSecret,
     partnerSecret,
-    port,
-    demoPassword: required('DEMO_PASSWORD'),
-    keyPath: resolve(required('SIGNING_KEY_PATH')),
+    ...signingKeySource(
+      { name: 'SIGNING_KEY_BASE64', value: env.SIGNING_KEY_BASE64 },
+      { name: 'SIGNING_KEY_PATH', value: env.SIGNING_KEY_PATH },
+    ),
     keyId: env.SIGNING_KEY_ID || `porden-${role}-v1`,
     // Optional JSON file {keys:[public JWK]} of retired keys kept published for old receipts.
     retiredKeysPath: env.SIGNING_RETIRED_KEYS_PATH
       ? resolve(env.SIGNING_RETIRED_KEYS_PATH)
       : undefined,
-    runtimePath: resolve(env.NSDEPLOY_RUNTIME_PATH || 'vendor/nsdeploy/nsdeploy/runtime'),
+    // Found from this file, not the working directory, which differs between Bun, Docker and Vercel.
+    runtimePath: env.NSDEPLOY_RUNTIME_PATH
+      ? resolve(env.NSDEPLOY_RUNTIME_PATH)
+      : fileURLToPath(new URL('../../../vendor/nsdeploy/nsdeploy/runtime', import.meta.url)),
     openrouterKey: env.OPENROUTER_API_KEY || env.openrouter_api_key || '',
     model: env.OPENROUTER_MODEL || env.openrouter_model || '',
-    groq,
+    fallback,
   } as const;
 }

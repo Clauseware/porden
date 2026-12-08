@@ -12,7 +12,7 @@ nsDeploy browser runtime
   Licence:  Apache License, Version 2.0
   The runtime files under nsdeploy/runtime are redistributed unmodified. They are
   served at /runtime/*, with the upstream licence at /runtime/LICENSE.txt, and are
-  copied into the API Docker image with the licence at vendor/nsdeploy/LICENSE.txt.
+  bundled into the API deployment with the licence at vendor/nsdeploy/LICENSE.txt.
   The upstream project publishes no NOTICE file and no separate copyright statement.
 
   nsdeploy/runtime/generated/agent-runner.bundle.js includes js-sha256 0.11.1

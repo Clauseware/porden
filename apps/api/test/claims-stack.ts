@@ -18,7 +18,7 @@ import { signer, sessionTools, type Fetcher } from '../src/security';
 // Platform, merchant and courier services with separate schemas, signing keys and integration
 // principals, wired in-process. Used by the scripted scenarios and the real-model evaluation.
 export const origins = {
-  platform: 'http://localhost:4300',
+  platform: 'http://localhost:4000',
   merchant: 'http://localhost:4100',
   courier: 'http://localhost:4200',
 } as const;
@@ -118,8 +118,9 @@ export async function startClaimsStack(options: {
   };
   for (const role of ['merchant', 'courier'] as const)
     configs[role] = loadConfig({
-      GROQ_API_KEY: 'test-groq-key',
-      GROQ_MODEL: 'test/groq-model',
+      FALLBACK_LLM_BASE_URL: 'https://api.groq.com/openai/v1',
+      FALLBACK_LLM_API_KEY: 'test-groq-key',
+      FALLBACK_LLM_MODEL: 'test/groq-model',
       ...options.env,
       ORGANIZATION_ROLE: role,
       PUBLIC_ORIGIN: origins[role],
@@ -127,7 +128,6 @@ export async function startClaimsStack(options: {
       DATABASE_URL: options.url,
       SESSION_SECRET: role.repeat(32),
       PARTNER_SECRET: 'p'.repeat(32),
-      DEMO_PASSWORD: 'claims-test',
       SIGNING_KEY_PATH: key(role),
       PORDEN_API_ORIGIN: origins.platform,
       PORDEN_INTEGRATION_TOKEN: tokens[role],

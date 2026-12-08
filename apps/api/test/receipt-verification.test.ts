@@ -321,6 +321,7 @@ integration(
     const rotated = {
       ...stack.configs.courier,
       keyPath: newKey('courier-v2'),
+      keyPemBase64: undefined,
       keyId: 'porden-courier-v2',
     };
     const withRetired = signer({ ...rotated, retiredKeysPath: retired });
@@ -447,7 +448,7 @@ integration('cross-origin callers can read rate-limit responses', async () => {
   expect(tooLarge.headers.get('Access-Control-Allow-Origin')).toBe('*');
 });
 
-integration('sign-in attempts are rate limited per client', async () => {
+integration('session starts are rate limited per client', async () => {
   const app = createApp(
     stack.configs.merchant,
     stack.merchantStore,
@@ -457,17 +458,12 @@ integration('sign-in attempts are rate limited per client', async () => {
   const attempt = (client: string) =>
     app.request('/api/v1/session', {
       method: 'POST',
-      headers: {
-        Origin: origins.merchant,
-        'Content-Type': 'application/json',
-        'X-Forwarded-For': client,
-      },
-      body: JSON.stringify({ password: 'wrong-password' }),
+      headers: { Origin: origins.merchant, 'X-Forwarded-For': client },
     });
   for (let index = 0; index < 20; index += 1)
-    expect((await attempt('198.51.100.20')).status).toBe(401);
+    expect((await attempt('198.51.100.20')).status).toBe(200);
   const limited = await attempt('198.51.100.20');
   expect(limited.status).toBe(429);
   expect((await limited.json()).error.code).toBe('RATE_LIMITED');
-  expect((await attempt('198.51.100.21')).status).toBe(401);
+  expect((await attempt('198.51.100.21')).status).toBe(200);
 });

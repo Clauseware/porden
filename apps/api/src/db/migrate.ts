@@ -4,10 +4,10 @@ import { drizzle } from 'drizzle-orm/bun-sql';
 import { migrate as migrateDrizzle } from 'drizzle-orm/bun-sql/migrator';
 import { readMigrationFiles } from 'drizzle-orm/migrator';
 import { fileURLToPath } from 'node:url';
-import { loadConfig } from '../config';
 import { hash } from '../security';
 import { reportError } from '../observability/logger';
 import { migrationMetadata } from './metadata';
+import { migratePlatform } from './platform-migrate';
 
 export async function migrate(client: SQL, role: 'merchant' | 'courier') {
   const original = await Bun.file(new URL(`./0001_${role}.sql`, import.meta.url)).text();
@@ -59,21 +59,33 @@ export async function migrate(client: SQL, role: 'merchant' | 'courier') {
     }
   }
 }
+// Migrates the platform, merchant and courier databases. It needs only their URLs. On Neon, use
+// the direct connection strings, not the pooled ones: the migrations hold session advisory locks.
 if (import.meta.main) {
-  let client: SQL | undefined;
   try {
-    const config = loadConfig();
-    client = new SQL({ url: config.databaseUrl, prepare: false });
-    await migrate(client, config.role);
-    console.log(`Applied ${config.role} Drizzle migrations`);
+    const databases = (['platform', 'merchant', 'courier'] as const).map((name) => {
+      const variable =
+        name === 'platform' ? 'PORDEN_DATABASE_URL' : `${name.toUpperCase()}_DATABASE_URL`;
+      const url = process.env[variable];
+      if (!url)
+        throw Object.assign(new Error(`${variable} is required`), {
+          code: 'CONFIGURATION_INVALID',
+          configurationField: variable,
+        });
+      return { name, url };
+    });
+    for (const { name, url } of databases) {
+      const client = new SQL({ url, prepare: false });
+      try {
+        if (name === 'platform') await migratePlatform(client);
+        else await migrate(client, name);
+        console.log(`Applied ${name} migrations`);
+      } finally {
+        await client.close();
+      }
+    }
   } catch (error) {
     reportError('database migration', error);
     process.exitCode = 1;
-  } finally {
-    if (client)
-      await client.close().catch((error) => {
-        reportError('migration cleanup', error);
-        process.exitCode = 1;
-      });
   }
 }

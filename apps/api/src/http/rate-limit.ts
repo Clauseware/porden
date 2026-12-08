@@ -3,9 +3,9 @@ import { ApiError } from '../application/errors';
 
 /**
  * Fixed-window, in-memory request limit for public endpoints of a single API process.
- * Clients are identified by the right-most X-Forwarded-For entry: in the deployment, Caddy is the
- * only public entry point and replaces client-supplied forwarding headers with the address it saw.
- * The global ceiling bounds total work (and memory) even if that header is ever spoofed.
+ * Clients are identified by the right-most X-Forwarded-For entry, which must be the address that
+ * the deployment's own proxy saw. The global ceiling bounds total work (and memory) even if that
+ * header is ever spoofed.
  */
 export function rateLimit(options: {
   windowMs: number;

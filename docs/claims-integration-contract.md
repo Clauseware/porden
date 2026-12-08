@@ -152,7 +152,7 @@ Behaviour:
   - Issuer keys are fetched with a 5-second timeout and no redirects.
   - They are cached for 5 minutes.
   - An unknown key ID forces at most one refresh every 30 seconds.
-- **Key rotation:** each site publishes retired public keys next to its current key, so receipts signed before a rotation stay valid. See the runbook, `infra/standalone/README.md`.
+- **Key rotation:** each site publishes retired public keys next to its current key, so receipts signed before a rotation stay valid. Set `MERCHANT_SIGNING_RETIRED_KEYS_PATH` or `COURIER_SIGNING_RETIRED_KEYS_PATH` to a JSON file `{"keys":[<retired public JWK>]}`.
 
 **Client:** `verifyReceipt(receipt, siteOrigin?)` in `apps/claims-client.ts`.
 

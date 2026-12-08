@@ -12,6 +12,7 @@ import { createApp } from '../apps/api/src/app.ts';
 import { store } from '../apps/api/src/db/store.ts';
 import { migrate } from '../apps/api/src/db/migrate.ts';
 import { signer } from '../apps/api/src/security.ts';
+import { apiRouter } from '../apps/api/src/router.ts';
 
 const { chromium } = await import(process.env.HANDOFF_PLAYWRIGHT_MODULE || 'playwright');
 const live = process.argv.includes('--live') || process.env.PORDEN_LIVE === '1';
@@ -27,7 +28,7 @@ const urls = {
   courier: process.env.PORDEN_COURIER_DATABASE_URL || 'postgres://porden_courier:local-courier-only@127.0.0.1:54329/porden_courier',
 };
 const origins = {merchant:'http://localhost:4100',courier:'http://localhost:4200'};
-const ports = {merchant:5100,courier:5200};
+const apps = {};
 const schema = 'porden_browser_' + crypto.randomUUID().replaceAll('-','');
 const proof = resolve(live ? 'tmp/porden-live-proof' : 'tmp/porden-browser-proof',new Date().toISOString().replace(/[:.]/g,'-'));
 mkdirSync(proof,{recursive:true});
@@ -91,14 +92,9 @@ async function prepare({mutateDelegation=false,mutateAction=false,address=false,
     const body=await response.json();body.receipt=body.receipt.slice(0,-5)+'AAAAA';
     return route.fulfill({response,json:body});
   });
+  // No courier page is opened first: the courier approval window starts its own session, as for a visitor.
   const courier=await context.newPage();
-  await courier.goto(origins.courier);
-  await courier.getByLabel('Courier demo password').fill('browser-test-password');
-  await courier.getByRole('button',{name:'Sign in to courier',exact:true}).click();
-  await courier.getByText('Signed in. You can now approve a courier case.',{exact:true}).waitFor();
   await page.goto(origins.merchant);
-  await page.getByLabel('Merchant demo password').fill('browser-test-password');
-  await page.getByRole('button',{name:'Sign in to merchant',exact:true}).click();
   await page.getByLabel('What happened?').waitFor();
   // Observe the actual engine trace without adding a production SDK debugging API.
   await page.evaluate(async ()=>{
@@ -147,16 +143,18 @@ try {
     await migrate(databases[role],role);
     const keyPath=resolve(proof,`${role}.pem`);
     writeFileSync(keyPath,generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey.export({type:'pkcs8',format:'pem'}),{mode:0o600});
-    const config=loadConfig({...process.env,ORGANIZATION_ROLE:role,PUBLIC_ORIGIN:origins[role],PEER_ORIGIN:origins[role==='merchant'?'courier':'merchant'],
-      DATABASE_URL:urls[role],SESSION_SECRET:role.repeat(32),PARTNER_SECRET:'test-partner-secret-'.repeat(3),DEMO_PASSWORD:'browser-test-password',SIGNING_KEY_PATH:keyPath,
+    // This suite runs without the platform, so platform settings from a developer's .env must not apply.
+    const config=loadConfig({...process.env,PORDEN_API_ORIGIN:undefined,ORGANIZATION_ROLE:role,PUBLIC_ORIGIN:origins[role],PEER_ORIGIN:origins[role==='merchant'?'courier':'merchant'],
+      DATABASE_URL:urls[role],SESSION_SECRET:role.repeat(32),PARTNER_SECRET:'test-partner-secret-'.repeat(3),SIGNING_KEY_PATH:keyPath,
       OPENROUTER_API_KEY:live ? (process.env.OPENROUTER_API_KEY || process.env.openrouter_api_key) : 'scripted-not-a-key',OPENROUTER_MODEL:model});
     const signing=signer(config),db=store(databases[role],config,signing);
     await db.ready();
-    const app=createApp(config,db,signing);
-    servers.push(Bun.serve({hostname:'127.0.0.1',port:ports[role],fetch:app.fetch}));
+    apps[role]=createApp(config,db,signing).fetch;
     const proc=spawn('node',[resolve('node_modules/next/dist/bin/next'),'start',resolve(`apps/${role}-web`),'-p',new URL(origins[role]).port],{windowsHide:true,stdio:['ignore','pipe','pipe']});
     proc.stdout.on('data',()=>{});proc.stderr.on('data',data=>console.error(`${role}:`,String(data)));processes.push(proc);
   }
+  // Both organization APIs behind the one API address, as in a deployment; no platform here.
+  servers.push(Bun.serve({hostname:'127.0.0.1',port:5300,fetch:apiRouter(()=>new Response(null,{status:404}),apps)}));
   await waitForSites();
   browser=await chromium.launch({headless:true,...(process.env.HANDOFF_CHROME?{executablePath:process.env.HANDOFF_CHROME}:{})});
   await run('organization permissions and database isolation',async()=>{
@@ -171,16 +169,14 @@ try {
     }
   });
   if (!live) {
-    await run('expired sessions offer sign-in without losing case details',async()=>{
+    await run('an ended session offers a new one without losing case details',async()=>{
       const before=await count(),s=await prepare();
       try {
-        const description='Keep this synthetic damage description during sign-in.';
+        const description='Keep this synthetic damage description when the session ends.';
         await s.page.getByLabel('What happened?').fill(description);
         await s.context.clearCookies({name:'porden_merchant_session'});
         await s.page.getByRole('button',{name:'Review sharing details',exact:true}).click();
-        await s.page.getByRole('button',{name:'Sign in to merchant',exact:true}).waitFor();
-        await s.page.getByLabel('Merchant demo password').fill('browser-test-password');
-        await s.page.getByRole('button',{name:'Sign in to merchant',exact:true}).click();
+        await s.page.getByRole('button',{name:'Start a new session',exact:true}).click();
         await s.page.getByLabel('What happened?').waitFor();
         assert.equal(await s.page.getByLabel('What happened?').inputValue(),description);
         assert.equal(await count(),before);
@@ -234,7 +230,7 @@ try {
       assert.equal('deliveryAddress' in row.case_data,i===1);
       if (!live && i!==1) assert.ok(s.modelRequests.every(body=>!JSON.stringify(body).includes('Synthetic Lane')));
       const link=await s.page.getByRole('link',{name:'View the courier-owned record'}).getAttribute('href');
-      await s.courier.goto(link);await s.courier.getByLabel('Courier demo password').fill('browser-test-password');await s.courier.getByRole('button',{name:'Sign in to courier',exact:true}).click();await s.courier.getByRole('heading',{name:'Courier-owned case record',exact:true}).waitFor();
+      await s.courier.goto(link);await s.courier.getByRole('heading',{name:'Courier-owned case record',exact:true}).waitFor();
       if (i===0) {
         await s.page.screenshot({path:resolve(proof,'merchant-desktop.png'),fullPage:true});
         await s.courier.screenshot({path:resolve(proof,'courier-desktop.png'),fullPage:true});

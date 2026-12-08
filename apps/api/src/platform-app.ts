@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { validator } from 'hono/validator';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import { cors } from 'hono/cors';
@@ -98,28 +98,30 @@ export function createPlatformApp(
     c.header('Access-Control-Allow-Origin', '*');
     return c.json(signing.jwks);
   });
-  // Sign-in is a password check open to anyone: 20 attempts per client, 300 in total, per minute.
-  app.post(
-    '/api/v1/session',
-    rateLimit({ windowMs: 60_000, perClient: 20, total: 300 }),
-    async (c, next) => {
-      if (!config.allowedOrigins.includes(c.req.header('Origin') || ''))
-        throw new ApiError('ORIGIN_NOT_ALLOWED', 403);
-      await next();
-    },
-    json(PlatformSignIn),
-    async (c) => {
-      const input = c.req.valid('json'),
-        session = await auth.login(input.login, input.password);
-      setCookie(c, cookie, session.token, {
-        httpOnly: true,
-        sameSite: 'Lax',
-        secure: config.origin.startsWith('https:'),
-        path: '/',
-        maxAge: 3600,
-      });
-      return c.json({ principal: session.principal, csrf: session.csrf });
-    },
+  // Sign-in is open to anyone: 20 attempts per client, 300 in total, per minute, across both routes.
+  const signInLimit = rateLimit({ windowMs: 60_000, perClient: 20, total: 300 });
+  const allowedOrigin: MiddlewareHandler = async (c, next) => {
+    if (!config.allowedOrigins.includes(c.req.header('Origin') || ''))
+      throw new ApiError('ORIGIN_NOT_ALLOWED', 403);
+    await next();
+  };
+  function started(c: Context, session: Awaited<ReturnType<typeof auth.login>>) {
+    setCookie(c, cookie, session.token, {
+      httpOnly: true,
+      sameSite: 'Lax',
+      secure: config.origin.startsWith('https:'),
+      path: '/',
+      maxAge: 3600,
+    });
+    return c.json({ principal: session.principal, csrf: session.csrf });
+  }
+  app.post('/api/v1/session', signInLimit, allowedOrigin, json(PlatformSignIn), async (c) => {
+    const input = c.req.valid('json');
+    return started(c, await auth.login(input.login, input.password));
+  });
+  // Demo only: one click signs in as PORDEN_DEMO_LOGIN. Without that setting the route is 404.
+  app.post('/api/v1/session/demo', signInLimit, allowedOrigin, async (c) =>
+    started(c, await auth.demoLogin()),
   );
   app.use('/api/v1/*', async (c, next) => {
     const origin = c.req.header('Origin');

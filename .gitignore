@@ -1,6 +1,3 @@
-*.sqlite
-__pycache__/
-.pytest_cache/
 *.pem
 vendor/*
 !vendor/README.md
@@ -11,8 +8,6 @@ next-env.d.ts
 *.tsbuildinfo
 .env
 .env.*
-infra/standalone/secrets/
-infra/standalone/backups/
 !.env.example
 !.env.*.example
 

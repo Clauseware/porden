@@ -7,8 +7,8 @@
 //
 // Usage: bun tests/claims_live_eval.ts [--runs 20] [--model <id>] [--resume <evidence dir>]
 //   [--openrouter-fault 429|503|network --openrouter-fault-after <n>]
-// The fault options make OpenRouter fail after <n> successful calls, exercising the Groq fallback
-// (GROQ_API_KEY and GROQ_MODEL) in the middle of active sessions.
+// The fault options make OpenRouter fail after <n> successful calls, exercising the fallback provider
+// (FALLBACK_LLM_BASE_URL, FALLBACK_LLM_API_KEY and FALLBACK_LLM_MODEL) in the middle of active sessions.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -36,19 +36,21 @@ const actionModule = await import(pathToFileURL(resolve('apps/api/public/actions
 const fault = option('--openrouter-fault', '');
 const faultAfter = Number(option('--openrouter-fault-after', '0'));
 if (fault && !['429', '503', 'network'].includes(fault)) throw Error('--openrouter-fault must be 429, 503 or network');
-const upstreamCalls = { openrouter: 0, groq: 0, injectedFaults: 0 };
+const upstreamCalls = { openrouter: 0, fallback: 0, injectedFaults: 0 };
 const realFetch = globalThis.fetch;
 const stack = await startClaimsStack({
   url,
   env: {
     OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
     OPENROUTER_MODEL: model,
-    GROQ_API_KEY: process.env.GROQ_API_KEY,
-    GROQ_MODEL: process.env.GROQ_MODEL,
+    FALLBACK_LLM_BASE_URL: process.env.FALLBACK_LLM_BASE_URL,
+    FALLBACK_LLM_API_KEY: process.env.FALLBACK_LLM_API_KEY,
+    FALLBACK_LLM_MODEL: process.env.FALLBACK_LLM_MODEL,
   },
   upstream: async (input, init) => {
     const origin = new URL(String(input)).origin;
-    if (origin === 'https://api.groq.com') return (upstreamCalls.groq += 1), realFetch(input, init);
+    const fallbackOrigin = new URL(process.env.FALLBACK_LLM_BASE_URL ?? 'https://invalid').origin;
+    if (origin === fallbackOrigin) return (upstreamCalls.fallback += 1), realFetch(input, init);
     if (origin !== 'https://openrouter.ai') throw Error('Unexpected upstream');
     upstreamCalls.openrouter += 1;
     if (fault && upstreamCalls.openrouter > faultAfter) {

@@ -102,8 +102,7 @@ export function isSignedOut(error: unknown) {
 }
 
 export function failureText(error: unknown, notFound = 'We could not find this claim.') {
-  if (isSignedOut(error))
-    return 'You are not signed in to the merchant site. Reload this page to sign in.';
+  if (isSignedOut(error)) return 'Your demo session ended. Reload this page to start a new one.';
   if (error instanceof PordenError) {
     if (error.status === 404) return notFound;
     if (error.status === 429) return 'Too many requests. Wait a moment and try again.';

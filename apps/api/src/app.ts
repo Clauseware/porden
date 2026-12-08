@@ -10,7 +10,6 @@ import {
   CaseResponse,
   ReceiptSubmission,
   OutcomeUpdate,
-  SignIn,
   VersionCommand,
   VerifyReceiptRequest,
   actionSchema,
@@ -102,13 +101,11 @@ export function createApp(
     c.header('Access-Control-Allow-Origin', '*');
     return c.json(signing.jwks);
   });
-  // Sign-in is a password check open to anyone: bound guessing to 20 attempts per client and 300
-  // in total per minute per process, using the same limiter as the public verifier.
-  const signInLimit = rateLimit({ windowMs: 60_000, perClient: 20, total: 300 });
-  app.post('/api/v1/session', signInLimit, async (c) => {
+  // The demo has no password: this site's own pages start a session for every visitor. Bound session
+  // creation to 20 per client and 300 in total per minute per process, as for the public verifier.
+  const sessionLimit = rateLimit({ windowMs: 60_000, perClient: 20, total: 300 });
+  app.post('/api/v1/session', sessionLimit, async (c) => {
     if (c.req.header('Origin') !== config.origin) throw new ApiError('ORIGIN_NOT_ALLOWED', 403);
-    const input = SignIn.parse(await c.req.json());
-    if (!equal(input.password, config.demoPassword)) throw new ApiError('UNAUTHORIZED_ACTION', 401);
     const token = sessions.issue();
     setCookie(c, cookieName, token, {
       httpOnly: true,
@@ -185,7 +182,7 @@ export function createApp(
     // The site pays for this route, so it serves only the configured model; clients cannot choose another.
     if (body.model !== config.model) throw new ApiError('MODEL_NOT_ALLOWED', 400);
     const requestId = c.res.headers.get('X-Request-Id') || undefined;
-    // OpenRouter first; Groq only when OpenRouter is rate-limited, exhausted or unreachable.
+    // OpenRouter first; the fallback only when OpenRouter is rate-limited, exhausted or unreachable.
     const response = await provider.complete(body, c.req.raw.signal, requestId);
     if (!response.body) throw new ApiError('PROVIDER_UNAVAILABLE', 502);
     const reader = response.body.getReader();

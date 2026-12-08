@@ -3,7 +3,7 @@ import { PordenError } from './error';
 export { getErrorMessage } from './error';
 export { PordenError } from './error';
 import { Approval, CaseResponse, CreateDraft, Draft, Fields, VerifiedReceipt, canonicalize,
-  Session, PublicConfig, ReceivedCase, SignIn, ErrorResponse, errorMessages, type DamageData, type TransferReview, type ActionArguments, type PordenEvent, type TransferOutcome } from '@porden/contracts';
+  Session, PublicConfig, ReceivedCase, ErrorResponse, errorMessages, type DamageData, type TransferReview, type ActionArguments, type PordenEvent, type TransferOutcome } from '@porden/contracts';
 
 export type Runtime = {
   trace: {events: Array<{kind: string; phase: string; status?: string; network?: string; peerOrigin?: string}>};
@@ -78,9 +78,8 @@ export function createPordenClient(options: ClientOptions = {}) {
     return status === 'unknown' ? {status, transferId: id, reasonCode} : {status, transferId: id};
   }
   return {
-    async signIn(password: string) {
-      const payload = await fetchJson(base + '/v1/session', {method: 'POST', credentials: 'include',
-        headers: {'Content-Type': 'application/json'}, body: JSON.stringify(parseInput(SignIn,{password}))});
+    async startSession() {
+      const payload = await fetchJson(base + '/v1/session', {method: 'POST', credentials: 'include'});
       csrf = parseResponse(Session,payload).csrf;
     },
     async getSession() {

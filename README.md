@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/assets/porden-devpost-banner.webp" alt="Porden" />
+  <img src="docs/porden-devpost-banner.webp" alt="Porden" />
 </p>
 
 <h1 align="center">Porden</h1>
@@ -34,7 +34,7 @@ It is built for a common gap in agent-to-agent work. When agents from two organi
 
 You integrate Porden into an existing application or agent workflow through the TypeScript SDK or the REST API (`/api/v1`). Porden has no knowledge of your domain. Terms are a generic structure (goal, constraints, acceptance criteria, budget, evidence), and your application decides what they mean.
 
-This repository contains the platform API, the SDK, an approval dashboard, and two reference applications (a merchant and a courier) that use Porden to settle damaged-parcel claims.
+This repository contains the API, the SDK, the Porden site with its approval dashboard, and two reference applications (a merchant and a courier) that use Porden to settle damaged-parcel claims.
 
 ## Why Porden?
 
@@ -80,31 +80,39 @@ You need:
 - Docker, for PostgreSQL.
 - Git. `bun install` uses it to fetch the pinned nsDeploy runtime (see [vendor/README.md](vendor/README.md)).
 
-Run these from the repository root. They are the same in PowerShell, bash and zsh.
+Run these from the repository root. They are the same in PowerShell, bash and zsh, except that PowerShell uses `Copy-Item` for `cp`.
 
 ```sh
 bun install --frozen-lockfile
 docker compose -f infra/postgres/compose.yml up -d --wait
-bun run setup:platform:demo
+bun run keys:generate
+cp .env.example .env
 ```
 
-Then start each process in its own terminal:
+In `.env`, set `PARTNER_SECRET`, the two `*_SESSION_SECRET` values and `FALLBACK_LLM_API_KEY`. Then create the platform database and the demo accounts, and migrate:
 
 ```sh
-bun run dev:platform
-bun run dev:dashboard
+bun run setup:platform:demo
+bun run db:migrate
+```
+
+Start each process in its own terminal:
+
+```sh
+bun run dev:api
+bun run dev:porden
 bun run dev:merchant
 bun run dev:courier
 ```
 
-| Service              | URL                          | Demo account                 |
-| -------------------- | ---------------------------- | ---------------------------- |
-| Platform API         | http://127.0.0.1:5300/api/v1 | Integration token or session |
-| Dashboard            | http://localhost:4300        | `a.approver` or `b.approver` |
-| Company A (`/tasks`) | http://localhost:4100/tasks  | `a.member`                   |
-| Company B (`/tasks`) | http://localhost:4200/tasks  | `b.member`                   |
+| Service              | URL                             | Demo account                 |
+| -------------------- | ------------------------------- | ---------------------------- |
+| API                  | http://127.0.0.1:5300           | Integration token or session |
+| Dashboard            | http://localhost:4000/dashboard | `a.approver` or `b.approver` |
+| Company A (`/tasks`) | http://localhost:4100/tasks     | `a.member`                   |
+| Company B (`/tasks`) | http://localhost:4200/tasks     | `b.member`                   |
 
-The setup script writes the demo credentials to `tmp/platform-demo/accounts.json` and the API configuration to `apps/api/.env.platform`. Git ignores both. The script refuses to run again while that configuration exists. Use a separate browser profile for each account, because cookies are shared across ports on `localhost`.
+The setup script writes the demo accounts to `tmp/platform-demo/accounts.json` and adds the platform settings to `.env`. Git ignores both. The script refuses to run again while `.env` has a platform configuration. Use a separate browser profile for each account, because cookies are shared across ports on `localhost`.
 
 This starts the platform demo, which uses no model. [PLATFORM.md](PLATFORM.md) walks through it.
 
@@ -163,35 +171,38 @@ The request and response types are inferred from the Zod schemas in [`packages/c
 ## Architecture
 
 ```text
- Company A app            Dashboard             Company B app
- merchant-web :4100    dashboard-web :4300    courier-web :4200
-        |                     |                      |
-        +---------- platform API (proxied) ----------+
-                              |
-                    Platform API (Hono) :5300
-                              |
-                 PostgreSQL (porden_platform)
+   Porden site :4000          Company A app            Company B app
+ landing, /docs, /dashboard   merchant-web :4100       courier-web :4200
+            |                        |                        |
+            +------------ rewrites to the one API ------------+
+                                     |
+                           Porden API (Hono) :5300
+        platform at /   ·   merchant API at /merchant   ·   courier API at /courier
+                                     |
+              PostgreSQL: porden_platform, porden_merchant, porden_courier
 ```
 
-Each Next.js app proxies the platform API (`/api/v1` on the dashboard; `/porden/v1` on the merchant and courier apps, whose own `/api/v1` is their organization API), so browser sessions use first-party cookies. Machine integrations call the API with a Bearer token and cannot make human approval decisions.
+One API process serves three APIs. The platform API is at the root. Each reference organization's API is under its own prefix and has its own database. Each site forwards its API paths to that process with Next.js rewrites, so browser sessions use first-party cookies:
 
-In the reference workflow, the merchant and courier also run their own organization APIs (ports 5100 and 5200), each with its own database. Those APIs call the platform with a server-side integration token.
+- The Porden site forwards `/api/v1` and `/.well-known/jwks.json` to the platform.
+- The merchant and courier sites forward `/porden/v1` to the platform, and their own `/api/*`, runtime and discovery paths to their organization's API.
+
+Machine integrations call the API with a Bearer token and cannot make human approval decisions. The organization APIs call the platform with a server-side integration token.
 
 ### Repository layout
 
-| Path                                       | What it holds                                                            |
-| ------------------------------------------ | ------------------------------------------------------------------------ |
-| [`apps/api`](apps/api)                     | Hono APIs: the platform and the organization APIs, each under `/api/v1` |
-| [`apps/dashboard-web`](apps/dashboard-web) | Handoff list and human approval UI                                       |
-| [`apps/merchant-web`](apps/merchant-web)   | Merchant reference app: `/`, `/claims`, `/verify` and `/tasks`           |
-| [`apps/courier-web`](apps/courier-web)     | Courier reference app: `/`, `/claims` and `/tasks`                       |
-| [`apps/porden`](apps/porden)               | Landing site (`bun run dev:porden`, port 4000)                           |
-| [`packages/contracts`](packages/contracts) | Shared Zod schemas and the types inferred from them                      |
-| [`packages/sdk`](packages/sdk)             | Typed clients: `createHandoffClient` and the delivery client             |
-| [`infra/postgres`](infra/postgres)         | Docker Compose file and init script for local PostgreSQL                 |
-| [`infra/standalone`](infra/standalone)     | Single-host Compose deployment with Caddy                                |
-| [`scripts`](scripts)                       | Demo setup, key generation and the nsDeploy fetch                        |
-| [`vendor`](vendor)                         | Pin for the nsDeploy runtime. The checkout itself is not in Git          |
+| Path                                       | What it holds                                                              |
+| ------------------------------------------ | -------------------------------------------------------------------------- |
+| [`apps/api`](apps/api)                     | The one Hono API: the platform at `/`, the organizations under a prefix    |
+| [`apps/porden`](apps/porden)               | Porden site: landing page, `/docs` and the approval dashboard `/dashboard` |
+| [`apps/merchant-web`](apps/merchant-web)   | Merchant reference app: `/`, `/claims`, `/verify` and `/tasks`             |
+| [`apps/courier-web`](apps/courier-web)     | Courier reference app: `/`, `/claims` and `/tasks`                         |
+| [`packages/contracts`](packages/contracts) | Shared Zod schemas and the types inferred from them                        |
+| [`packages/sdk`](packages/sdk)             | Typed clients: `createHandoffClient` and the delivery client               |
+| [`infra/postgres`](infra/postgres)         | Docker Compose file and init script for local PostgreSQL                   |
+| [`infra/vercel`](infra/vercel)             | Deployment on Vercel and Neon: four projects and one database project      |
+| [`scripts`](scripts)                       | Local setup, key generation and the nsDeploy fetch                         |
+| [`vendor`](vendor)                         | Pin for the nsDeploy runtime. The checkout itself is not in Git            |
 
 ### Built with
 
@@ -212,9 +223,9 @@ The merchant and courier apps run the damaged-parcel workflow described in [Why 
 
 The case itself still moves through nsDeploy's action bridge: the merchant agent delegates to the courier's published network, and the courier confirms the write on its own origin. The original transfer flow remains at `/` on both apps.
 
-Setup is longer than the platform demo. You need the platform running, both organization APIs, and model provider keys:
+The quick start above also runs this demo. The agents need a model: set `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` in `.env`, or enter a model in the AI settings.
 
-- [docs/WORKSPACE.md](docs/WORKSPACE.md#claim-workflow-setup) has the full setup: the organization APIs, the model provider settings, and the values that connect each organization to the platform.
+- [docs/WORKSPACE.md](docs/WORKSPACE.md#claim-workflow) walks through a claim.
 - [docs/claims-integration-contract.md](docs/claims-integration-contract.md) documents the claim endpoints, agent tasks and receipt verifier.
 
 ## Development
@@ -245,15 +256,15 @@ The API tests create their own schemas and remove them afterwards. Browser and r
 
 ## Documentation
 
-| Document                                                                   | Covers                                                           |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| [PLATFORM.md](PLATFORM.md)                                                 | Platform setup, the demo, identity, the API and SDK reference    |
-| [docs/WORKSPACE.md](docs/WORKSPACE.md)                                     | Organization API setup, the transfer flow and the prototype      |
-| [docs/claims-integration-contract.md](docs/claims-integration-contract.md) | The claim workflow: endpoints, agent tasks and receipt verifier  |
-| [infra/standalone/README.md](infra/standalone/README.md)                   | Running the single-host deployment                               |
-| [PROOF_RESULTS.md](PROOF_RESULTS.md)                                       | Observed test results for each workflow and the prototype        |
-| [CONTRIBUTING.md](CONTRIBUTING.md)                                         | Branch rules and the full test matrix                            |
-| [vendor/README.md](vendor/README.md)                                       | The nsDeploy pin and how to update it                            |
+| Document                                                                   | Covers                                                          |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| [PLATFORM.md](PLATFORM.md)                                                 | The platform demo, identity, the API and SDK reference          |
+| [docs/WORKSPACE.md](docs/WORKSPACE.md)                                     | The organization APIs, the claim workflow and the transfer flow |
+| [docs/claims-integration-contract.md](docs/claims-integration-contract.md) | The claim workflow: endpoints, agent tasks and receipt verifier |
+| [infra/vercel/README.md](infra/vercel/README.md)                           | Deploying on Vercel with Neon                                   |
+| [PROOF_RESULTS.md](PROOF_RESULTS.md)                                       | Observed test results for each workflow                         |
+| [CONTRIBUTING.md](CONTRIBUTING.md)                                         | Branch rules and the full test matrix                           |
+| [vendor/README.md](vendor/README.md)                                       | The nsDeploy pin and how to update it                           |
 
 ## Contributing
 

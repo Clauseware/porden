@@ -30,7 +30,7 @@ const senderId = crypto.randomUUID(),
 const tokenA = 'a'.repeat(40),
   tokenB = 'b'.repeat(40),
   tokenC = 'c'.repeat(40);
-const platformOrigin = 'http://localhost:4300';
+const platformOrigin = 'http://localhost:4000';
 const origins = { merchant: 'http://localhost:4100', courier: 'http://localhost:4200' };
 const data: CreateDraft['data'] = {
   orderReference: 'DEMO-1042',
@@ -151,9 +151,9 @@ beforeAll(async () => {
       DATABASE_URL: url,
       SESSION_SECRET: role.repeat(32),
       PARTNER_SECRET: 'p'.repeat(32),
-      DEMO_PASSWORD: 'governed-test',
-      GROQ_API_KEY: 'test-groq-key',
-      GROQ_MODEL: 'test/groq-model',
+      FALLBACK_LLM_BASE_URL: 'https://api.groq.com/openai/v1',
+      FALLBACK_LLM_API_KEY: 'test-groq-key',
+      FALLBACK_LLM_MODEL: 'test/groq-model',
       SIGNING_KEY_PATH: key(role),
       PORDEN_API_ORIGIN: platformOrigin,
       PORDEN_INTEGRATION_TOKEN: role === 'merchant' ? tokenA : tokenB,

@@ -129,7 +129,7 @@ export function agentRoutes(app: Hono, config: Config) {
   });
   app.get(`/${role}.network.json`, async (c) => {
     const network = await Bun.file(
-      new URL(`../../../public/${role}/${role}.network.json`, import.meta.url),
+      new URL(`../public/${role}.network.json`, import.meta.url),
     ).json();
     c.header('Access-Control-Allow-Origin', '*');
     // The default route serves only the operator-configured model; publish it as the network's model.
