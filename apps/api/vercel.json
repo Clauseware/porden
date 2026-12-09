@@ -1,24 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "bunVersion": "1.4.x",
-  "services": {
-    "api": {
-      "root": ".",
-      "framework": "hono",
-      "functions": {
-        "server.ts": {
-          "maxDuration": 300,
-          "includeFiles": "{../../vendor/nsdeploy/LICENSE.txt,../../vendor/nsdeploy/nsdeploy/runtime/**,public/**}"
-        }
-      }
+  "functions": {
+    "server.ts": {
+      "maxDuration": 300,
+      "includeFiles": "{../../vendor/nsdeploy/LICENSE.txt,../../vendor/nsdeploy/nsdeploy/runtime/**,public/**}"
     }
-  },
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": {
-        "service": "api"
-      }
-    }
-  ]
+  }
 }
