@@ -63,10 +63,10 @@ async function prepare({mutateDelegation=false,mutateAction=false,address=false,
     const messages=body.messages,child=messages.filter(message=>message.role==='tool');
     const user=messages.findLast(message=>message.role==='user').content;
     let delta;
-    if (body.tools?.length && !child.length) {
+    if (body.tools?.some(tool=>tool.function.name==='courier') && !child.length) {
       const approved=JSON.parse(user);
       if (mutateDelegation) approved.data.deliveryAddress='Unapproved model address';
-      delta={tool_calls:[{index:0,id:'porden-delegation',type:'function',function:{name:body.tools[0].function.name,arguments:JSON.stringify({request:JSON.stringify(approved)})}}]};
+      delta={tool_calls:[{index:0,id:'porden-delegation',type:'function',function:{name:'courier',arguments:JSON.stringify({request:JSON.stringify(approved)})}}]};
     } else {
       let components;
       if (child.length) components=child[0].content.startsWith('Error from tool ') ? [] : JSON.parse(child[0].content).presentation?.components || [];

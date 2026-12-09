@@ -9,7 +9,7 @@ export type Runtime = {
   trace: {events: Array<{kind: string; phase: string; status?: string; network?: string; peerOrigin?: string}>};
   onConsent?: (info: {kind: string; peerOrigin: string; requestText: string}) => Promise<string>;
   onActionConfirm?: (items: Array<{origin: string; action: string; effect: string; arguments: unknown}>) => Promise<unknown>;
-  runTurn(text: string): Promise<{turnId: string; presentation?: {components: Array<{id: string}>}}>;
+  runTurn(text: string, options?: {slyData?: Record<string, unknown>}): Promise<{turnId: string; presentation?: {components: Array<{id: string}>}}>;
   submitActions(input: {turnId: string; componentId: string; values: unknown}): Promise<Array<{status: string; requestId: string; result: unknown; error?: string}> | null>;
 };
 type RuntimeModule = {Engine: new (options: Record<string, unknown>) => Runtime};
@@ -146,7 +146,9 @@ export function createPordenClient(options: ClientOptions = {}) {
           return true;
         };
         emit('delegating', id);
-        const result = await engine.runTurn(JSON.stringify(approved));
+        // Private context (nsDeploy sly_data) never reaches the model. The merchant network's allow rule
+        // forwards only orderReference to the courier network; the consent record stays in this browser.
+        const result = await engine.runTurn(JSON.stringify(approved), {slyData: {orderReference: data.orderReference, approvedFields: fields}});
         if (!engine.trace.events.some(event => event.kind === 'remote_call' && event.phase === 'end' && event.status === 'ok' &&
           event.network === 'courier' && event.peerOrigin === new URL(draft.recipientOrigin).host)) throw new PordenError('DELEGATION_FAILED', 502);
         emit('recipient_discovered', id);

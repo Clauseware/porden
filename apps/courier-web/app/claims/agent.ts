@@ -1,5 +1,5 @@
 import { PublicConfig } from '@porden/contracts';
-import type { ClaimEngine } from '../../../claims-agent';
+import { refusePeerContact, type ClaimEngine } from '../../../claims-agent';
 import { readVisitorModel } from '../../../visitor-model';
 
 // Loads the nsDeploy runtime the same way packages/sdk/src/delivery.ts does: from /runtime, with the
@@ -8,6 +8,7 @@ type Binding = { action: string; arguments: Record<string, unknown> };
 type Component = { id: string; kind?: string };
 export type RuntimeEngine = ClaimEngine & {
   onActionConfirm?: (items: unknown[]) => Promise<unknown>;
+  onConsent?: () => Promise<string>;
 };
 export type Agent = {
   engine: RuntimeEngine;
@@ -26,6 +27,7 @@ function isBinding(value: unknown): value is Binding {
 function isEngine(value: unknown): value is RuntimeEngine {
   return (
     isObject(value) &&
+    typeof value.resetHistory === 'function' &&
     typeof value.runTurn === 'function' &&
     typeof value.submitActions === 'function'
   );
@@ -67,6 +69,7 @@ export async function loadAgent(): Promise<Agent> {
   if (!isEngine(engine)) throw new Error('RUNTIME_UNAVAILABLE');
   // The person decides: the runtime's own dialog shows the proposed action before it is sent.
   engine.onActionConfirm = (items) => review(items, 'Review before sending');
+  engine.onConsent = refusePeerContact;
   return {
     engine,
     actionBindings: (component) => {
