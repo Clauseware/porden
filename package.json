@@ -52,5 +52,9 @@
   },
   "engines": {
     "node": ">=22"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.18",
+    "@neon/env": "^2.1.21"
   }
 }

@@ -63,10 +63,10 @@ async function prepare({mutateDelegation=false,mutateAction=false,address=false,
     const messages=body.messages,child=messages.filter(message=>message.role==='tool');
     const user=messages.findLast(message=>message.role==='user').content;
     let delta;
-    if (body.tools?.length && !child.length) {
+    if (body.tools?.some(tool=>tool.function.name==='courier') && !child.length) {
       const approved=JSON.parse(user);
       if (mutateDelegation) approved.data.deliveryAddress='Unapproved model address';
-      delta={tool_calls:[{index:0,id:'porden-delegation',type:'function',function:{name:body.tools[0].function.name,arguments:JSON.stringify({request:JSON.stringify(approved)})}}]};
+      delta={tool_calls:[{index:0,id:'porden-delegation',type:'function',function:{name:'courier',arguments:JSON.stringify({request:JSON.stringify(approved)})}}]};
     } else {
       let components;
       if (child.length) components=child[0].content.startsWith('Error from tool ') ? [] : JSON.parse(child[0].content).presentation?.components || [];
@@ -143,7 +143,7 @@ try {
     await migrate(databases[role],role);
     const keyPath=resolve(proof,`${role}.pem`);
     writeFileSync(keyPath,generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey.export({type:'pkcs8',format:'pem'}),{mode:0o600});
-    // This suite runs without the platform, so platform settings from a developer's .env must not apply.
+    // This suite runs without the platform, so platform settings from a developer's .env.local must not apply.
     const config=loadConfig({...process.env,PORDEN_API_ORIGIN:undefined,ORGANIZATION_ROLE:role,PUBLIC_ORIGIN:origins[role],PEER_ORIGIN:origins[role==='merchant'?'courier':'merchant'],
       DATABASE_URL:urls[role],SESSION_SECRET:role.repeat(32),PARTNER_SECRET:'test-partner-secret-'.repeat(3),SIGNING_KEY_PATH:keyPath,
       OPENROUTER_API_KEY:live ? (process.env.OPENROUTER_API_KEY || process.env.openrouter_api_key) : 'scripted-not-a-key',OPENROUTER_MODEL:model});

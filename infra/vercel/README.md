@@ -36,19 +36,36 @@ Each value is an origin, for example `https://porden-merchant.vercel.app`, with 
 
 ## 1. Neon
 
+Each organization can read only its own database. So create the roles with SQL, not in the Neon Console. A role that you create in the Console, with the API or with `neon roles create` becomes a member of `neon_superuser`. That role can connect to every database and read and write all data. A role that you create with SQL does not get this membership.
+
 1. Create a Neon project.
-2. Under **Roles**, create `porden_platform`, `porden_merchant` and `porden_courier`.
-3. Under **Databases**, create `porden_platform`, `porden_merchant` and `porden_courier`. Make each database's owner the role with the same name.
-4. Each organization can read only its own database. In the SQL editor, run this once in each database, connected as that database's owner. Replace `NAME` with the database name:
+2. Connect to `neondb` as the project owner (`neondb_owner`) with `psql`. Do not use the SQL Editor for this step, because it keeps a history that includes the temporary password. Run this once for each `NAME`: `porden_platform`, `porden_merchant` and `porden_courier`. Replace `TEMPORARY` with a random value:
 
    ```sql
-   REVOKE CONNECT ON DATABASE NAME FROM PUBLIC;
-   GRANT CONNECT ON DATABASE NAME TO NAME;
+   CREATE ROLE NAME WITH LOGIN PASSWORD 'TEMPORARY';
+   GRANT NAME TO current_user WITH INHERIT FALSE, SET TRUE;
+   CREATE DATABASE NAME OWNER NAME;
+   BEGIN;
+   SET LOCAL ROLE NAME;
+   REVOKE CONNECT, TEMPORARY ON DATABASE NAME FROM PUBLIC;
+   COMMIT;
    ```
 
-5. For each database, copy two connection strings from **Connect**:
+   Only the owner can revoke the access, so the `REVOKE` runs as `NAME`.
+
+3. Replace each temporary password: `neon roles reset-password NAME`.
+4. Check the result. Each role must show `false`, and each `datacl` must contain only `NAME=CTc/NAME`:
+
+   ```sql
+   SELECT rolname, pg_has_role(rolname, 'neon_superuser', 'MEMBER') FROM pg_roles WHERE rolname LIKE 'porden_%';
+   SELECT datname, datacl FROM pg_database WHERE datname LIKE 'porden_%';
+   ```
+
+5. For each database, get two connection strings from **Connect**, or with `neon connection-string --role-name NAME --database-name NAME`, with `--pooled` for the pooled one:
    - the **pooled** string (host contains `-pooler`), for the API at runtime;
    - the **direct** string, for migrations and provisioning only. Migrations hold session locks, which the pooler does not keep.
+
+[`neon.ts`](../../neon.ts) is the Neon CLI configuration for this project. It declares Postgres only. `neon link` writes the project and branch to `.neon`, which Git ignores. Run `neon deploy --no-env-pull` to apply `neon.ts`. Without that flag, it writes the project owner's `DATABASE_URL` to `.env.local`, which is the local configuration. The API does not read `DATABASE_URL`: it reads only the three URLs above.
 
 ## 2. Secrets
 
@@ -69,6 +86,8 @@ Keep secrets in `tmp/vercel/`, which Git ignores. Never commit them or paste the
 Create the four projects from this repository, with the root directories above. Keep **Include files outside the root directory** turned on, because the sites import shared files from `apps/` and the API imports `packages/`. Set these environment variables for **Production**.
 
 ### porden-api
+
+[`.env.prod.example`](../../.env.prod.example) lists these variables. Copy it to `.env.prod`, which Git ignores, fill it in, and paste it into the project's environment variables. Nothing loads `.env.prod` automatically, so production values never reach a local run. Local runs use `.env.local`.
 
 Settings for one organization have the prefix `MERCHANT_` or `COURIER_`. The API reads each organization's peer from the other organization's values.
 

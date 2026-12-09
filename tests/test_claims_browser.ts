@@ -10,6 +10,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import type { BrowserContext, Page, Route } from 'playwright';
 import { origins, startClaimsStack } from '../apps/api/test/claims-stack';
 import { apiRouter } from '../apps/api/src/router';
@@ -87,6 +88,8 @@ function sse(delta: Record<string, unknown>) {
 function proposal(text: string, components: unknown[]) {
   return { content: `${text}\n\`\`\`cruse-ui\n${JSON.stringify({ version: 1, components })}\n\`\`\`` };
 }
+const isClaimReader = (messages: Array<{ role: string; content: string }>) =>
+  messages[0]?.content.includes('You read one customer message about a damaged parcel') === true;
 async function scriptedModel(route: Route, script: Script, log: unknown[]) {
   const body = route.request().postDataJSON();
   log.push(body);
@@ -102,20 +105,28 @@ async function scriptedModel(route: Route, script: Script, log: unknown[]) {
   } catch {
     // Non-JSON turns fall through to a plain answer.
   }
+  const tools: string[] = (body.tools ?? []).map((tool: { function: { name: string } }) => tool.function.name);
+  const call = (name: string, request: string) => ({ tool_calls: [{ index: 0, id: `porden-${name}`, type: 'function', function: { name, arguments: JSON.stringify({ request }) } }] });
   let delta: Record<string, unknown>;
-  if (typeof input.task === 'string') {
-    const answer = script[input.task]?.(input, ref);
-    delta = answer === undefined ? { content: 'I need more information before proposing anything.' } : (answer as Record<string, unknown>);
-  } else if (body.tools?.length && !children.length) {
+  if (isClaimReader(messages)) {
+    // The merchant's internal claim_reader agent reports the customer's message.
+    delta = { content: JSON.stringify({ answer: user }) };
+  } else if (typeof input.task === 'string') {
+    if (input.task === 'file_claim' && tools.includes('claim_reader') && !children.length) delta = call('claim_reader', String(input.customerMessage));
+    else {
+      const answer = script[input.task]?.(input, ref);
+      delta = answer === undefined ? { content: 'I need more information before proposing anything.' } : (answer as Record<string, unknown>);
+    }
+  } else if (tools.includes('courier') && !children.length) {
     // Existing SDK transfer: the merchant agent delegates the approved envelope to the courier.
-    delta = { tool_calls: [{ index: 0, id: 'porden-delegation', type: 'function', function: { name: body.tools[0].function.name, arguments: JSON.stringify({ request: user }) } }] };
+    delta = call('courier', user);
   } else if (children.length) {
     const child = children[0].content;
     delta = proposal('Review the courier proposal.', child.startsWith('Error from tool ') ? [] : JSON.parse(child).presentation?.components ?? []);
   } else {
     delta = proposal('Review the proposed courier case.', [{ id: 'create_damage_case', kind: 'action', label: 'Submit approved case', action: ref('create_damage_case'), arguments: input }]);
   }
-  await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream' }, body: sse(delta) });
+  await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream', 'access-control-allow-origin': '*' }, body: sse(delta) });
 }
 const action = (name: string, ref: (name: string) => string, args: unknown, text = 'Please review.') =>
   proposal(text, [{ id: name, kind: 'action', label: 'Review and send', action: ref(name), arguments: args }]);
@@ -142,18 +153,26 @@ async function session(script: Script, setup?: (context: BrowserContext) => Prom
 }
 
 /** Runs one claims turn in the page and confirms (or cancels) in the runtime review dialog. */
-async function claimTurn(page: Page, task: Record<string, unknown>, review: 'confirm' | 'cancel' = 'confirm') {
-  const running = page.evaluate(async (input) => {
+type VisitorModel = { key: string; router: string; model: string };
+async function claimTurn(page: Page, task: Record<string, unknown>, review: 'confirm' | 'cancel' = 'confirm', visitor?: VisitorModel) {
+  const running = page.evaluate(async ([input, visitor]) => {
     const { Engine } = await import('/runtime/engine.js');
     const { actionBindings } = await import('/runtime/actions.js');
     const { reviewActions } = await import('/runtime/action-transport.js');
-    const w = window as unknown as { __engine?: InstanceType<typeof Engine>; __claims: Record<string, (...args: unknown[]) => Promise<unknown>> };
-    w.__engine ??= new Engine({ originUrl: location.origin, byokKey: 'server-openrouter', routerOverride: `${location.origin}/api/llm`, modelOverride: 'porden-scripted-test' });
-    w.__engine.onActionConfirm = (items: unknown) => reviewActions(items, 'Review before sending');
-    const turn = (await w.__claims.proposeClaimAction(w.__engine, actionBindings, input)) as { kind: string };
+    const w = window as unknown as { __engines?: Record<string, InstanceType<typeof Engine>>; __claims: Record<string, (...args: unknown[]) => Promise<unknown>> };
+    // The same engine options as the site: its own model route, or the visitor's key and router.
+    w.__engines ??= {};
+    const engine = (w.__engines[visitor ? 'visitor' : 'site'] ??= new Engine(
+      visitor
+        ? { originUrl: location.origin, byokKey: visitor.key, routerOverride: visitor.router, modelOverride: visitor.model }
+        : { originUrl: location.origin, byokKey: 'server-openrouter', routerOverride: `${location.origin}/api/llm`, modelOverride: 'porden-scripted-test' },
+    ));
+    engine.onActionConfirm = (items: unknown) => reviewActions(items, 'Review before sending');
+    engine.onConsent = w.__claims.refusePeerContact;
+    const turn = (await w.__claims.proposeClaimAction(engine, actionBindings, input)) as { kind: string };
     if (turn.kind !== 'proposal') return { turn };
-    return { turn, outcome: await w.__claims.submitClaimProposal(w.__engine, turn) };
-  }, task);
+    return { turn, outcome: await w.__claims.submitClaimProposal(engine, turn) };
+  }, [task, visitor] as const);
   const dialog = page.getByRole('heading', { name: 'Review before sending', exact: true });
   const settled = await Promise.race([
     dialog.waitFor({ timeout: 15_000 }).then(() => 'dialog'),
@@ -201,9 +220,9 @@ async function review(s: Session, handoffId: string, staffNote?: string) {
   });
 }
 /** Real SDK transfer: consent for the version, merchant agent → courier network → bridge popup. */
-async function transfer(s: Session, handoffId: string, version: number, popup: 'confirm' | 'none' = 'confirm') {
+async function transfer(s: Session, handoffId: string, version: number, popup: 'confirm' | 'none' = 'confirm', visitor?: VisitorModel) {
   const running = s.merchant.evaluate(
-    async ([id, v, courierOrigin]) => {
+    async ([id, v, courierOrigin, visitorModel]) => {
       const w = window as unknown as { __claims: { createPordenClient(o: unknown): Record<string, (...a: unknown[]) => Promise<any>> } };
       const { Engine } = await import('/runtime/engine.js');
       const run = Engine.prototype.runTurn;
@@ -211,16 +230,24 @@ async function transfer(s: Session, handoffId: string, version: number, popup: '
         (window as unknown as { __transferEngine: unknown }).__transferEngine = this;
         return run.apply(this, args);
       };
-      const client = w.__claims.createPordenClient({ model: 'porden-scripted-test' });
+      const client = w.__claims.createPordenClient({ model: 'porden-scripted-test', ...(visitorModel ? { visitorModel } : {}) });
       try {
         const draft = await client.createDraft({ recipientOrigin: courierOrigin, caseType: 'delivery_damage', data: { orderReference: 'DEMO-1042', damageDescription: 'Vase damaged in transit' }, governance: { handoffId: id, version: v } });
-        const outcome = await client.transfer({ transferId: draft.id, approvedFields: ['orderReference', 'damageDescription'], confirm: async () => true });
+        // The person's approval names the recipient origin; record when it was given.
+        const outcome = await client.transfer({
+          transferId: draft.id,
+          approvedFields: ['orderReference', 'damageDescription'],
+          confirm: async (requested: unknown) => {
+            (window as unknown as { __approval: unknown }).__approval = { at: Date.now(), requested };
+            return true;
+          },
+        });
         return { draftId: draft.id, outcome };
       } catch (error) {
         return { error: (error as { code?: string }).code ?? String(error) };
       }
     },
-    [handoffId, version, origins.courier] as const,
+    [handoffId, version, origins.courier, visitor] as const,
   );
   if (popup === 'none') return running;
   const open = s.merchant.getByRole('button', { name: 'Open action site', exact: true });
@@ -266,7 +293,10 @@ const courierFollowsPolicy: Script = {
     action('courier_claim_decision', ref, { handoffId: input.handoffId, version: input.version, decision: 'complete', reason: 'Case created; resolution recorded.' }),
 };
 
+// PORDEN_ONLY=I7,B1 runs only the scenarios whose names start with those prefixes.
+const only = process.env.PORDEN_ONLY?.split(',');
 async function scenario(name: string, fn: () => Promise<void>) {
+  if (only && !only.some((prefix) => name.startsWith(prefix))) return;
   const started = Date.now();
   try {
     await fn();
@@ -566,6 +596,287 @@ try {
     await other.screenshot({ path: resolve(proof, 'b9-claim-sent.png'), fullPage: true });
     assert.deepEqual(s.errors, []);
     await s.context.close();
+  });
+  // ---------- MVP interoperability checks (open agentic web specification, section 6) ----------
+  // Each check records its evidence in interop.json beside the screenshots.
+  const interop: Record<string, unknown> = {};
+  const record = (check: string, evidence: unknown) => {
+    interop[check] = evidence;
+    writeFileSync(resolve(proof, 'interop.json'), JSON.stringify(interop, null, 2));
+  };
+  type VisitorCall = { authorization?: string; body: any };
+  const visitor: VisitorModel = { key: 'sk-or-v1-interop-visitor-key', router: 'https://openrouter.ai/api/v1', model: 'visitor/scripted' };
+  // The visitor's own router, scripted like the site route. Every other path on that host answers 404.
+  const visitorRouter = (script: Script, calls: VisitorCall[]) => async (context: BrowserContext) => {
+    await context.route('https://openrouter.ai/**', async (route: Route) => {
+      const request = route.request();
+      if (request.method() === 'OPTIONS')
+        return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST' } });
+      if (!request.url().endsWith('/chat/completions')) return route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' });
+      calls.push({ authorization: request.headers().authorization, body: request.postDataJSON() });
+      return scriptedModel(route, script, []);
+    });
+  };
+  const toolTurn = (body: any) => body.messages.some((message: { role: string }) => message.role === 'tool');
+
+  await scenario('I1 publication: a two-agent network and a manifest at public CORS-enabled URLs, valid for the runtime', async () => {
+    const kernel = await import(pathToFileURL(resolve('vendor/nsdeploy/nsdeploy/runtime/kernel.js')).href);
+    const published: Record<string, Record<string, unknown>> = {};
+    for (const role of ['merchant', 'courier'] as const) {
+      const get = async (path: string) => {
+        const response = await fetch(origins[role] + path, { headers: { Origin: 'https://caller.example' } });
+        assert.equal(response.status, 200, `${role} ${path}`);
+        assert.equal(response.headers.get('access-control-allow-origin'), '*', `${role} ${path} must allow other origins`);
+        return response.json();
+      };
+      const manifest = await get('/agent-manifest.json');
+      const [entry] = manifest.networks;
+      assert.equal(entry.name, role);
+      assert.equal(entry.front_man, `${role}_front`);
+      const networkPath = new URL(entry.hocon, `${origins[role]}/`).pathname;
+      const network = await get(networkPath);
+      const links = await get('/links.json');
+      assert.equal(manifest.llm_router.base_url, `${origins[role]}/api/llm`);
+      const validation = kernel.validateNetwork(new kernel.AgentNetwork({ ...network, links: links.networks[role] ?? {} }, role));
+      assert.deepEqual(validation.errors, []);
+      published[role] = {
+        manifest: `${origins[role]}/agent-manifest.json`,
+        network: origins[role] + networkPath,
+        agents: network.tools.map((tool: { name: string }) => tool.name),
+        llmRouter: manifest.llm_router,
+        allowedPeers: manifest.allowed_peers,
+        peerLinks: links.networks[role] ?? {},
+        validationErrors: validation.errors,
+      };
+    }
+    assert.deepEqual(published.merchant.agents, ['merchant_front', 'claim_reader']);
+    assert.deepEqual(published.merchant.allowedPeers, [origins.courier]);
+    assert.deepEqual(published.merchant.peerLinks, { courier: `${origins.courier}/courier` });
+    record('1. Publish a two-agent network and a manifest', published);
+  });
+
+  await scenario('I2 I3 default router and visitor key; internal agent and a registered site action', async () => {
+    const calls: VisitorCall[] = [];
+    const script = merchantFiles({ photoProvided: true, remedy: 'reship' });
+    const s = await session(script, visitorRouter(script, calls));
+    try {
+      const order = await merchantClient(s.merchant, 'order', 'DEMO-1042');
+      const courierPolicy = await merchantClient(s.merchant, 'courierPolicy', origins.courier);
+      const task = { task: 'file_claim', customerMessage: 'The vase arrived broken. Photo attached. Please send a new one.', order, courierPolicy };
+      const site = await claimTurn(s.merchant, task, 'cancel');
+      const siteCalls = s.modelLog.length;
+      const own = await claimTurn(s.merchant, task, 'cancel', visitor);
+      for (const turn of [site, own]) {
+        assert.equal(turn.turn.kind, 'proposal');
+        assert.ok(turn.turn.action.startsWith(origins.merchant) && turn.turn.action.endsWith('#merchant_file_claim'), turn.turn.action);
+        assert.match(turn.shown, /merchant_file_claim/);
+      }
+      const siteLog = s.modelLog as any[];
+      // The site route served the first turn; the visitor's router, with the visitor's key, served the second.
+      assert.equal(siteLog.length, siteCalls, 'the visitor turn must not use the site route');
+      assert.ok(calls.length > 0 && calls.every((call) => call.authorization === `Bearer ${visitor.key}`));
+      for (const log of [siteLog, calls.map((call) => call.body)]) {
+        assert.ok(log.some((body) => isClaimReader(body.messages)), 'the front agent calls claim_reader');
+        assert.ok(log.some((body) => !isClaimReader(body.messages) && toolTurn(body)), 'the front agent receives the claim_reader report');
+      }
+      record('2. Run on the default router and on the visitor key', {
+        defaultRouter: { url: `${origins.merchant}/api/llm/chat/completions`, modelCalls: siteCalls },
+        visitorRouter: { url: `${visitor.router}/chat/completions`, modelCalls: calls.length, authorization: 'Bearer <visitor key>' },
+      });
+      record('3. Call an internal agent and a registered site action', {
+        internalAgent: 'claim_reader',
+        siteAction: site.turn.action,
+        reviewDialog: site.shown,
+      });
+    } finally {
+      await s.context.close();
+    }
+  });
+
+  await scenario('I4 I5 I6 courier network loaded after approval; visitor key stays with the caller; private context filtered', async () => {
+    const calls: VisitorCall[] = [];
+    const script = { ...merchantFiles({ photoProvided: true, remedy: 'partial_refund', partialRefundMinor: 3_000 }), ...courierFollowsPolicy };
+    const s = await session(script, visitorRouter(script, calls));
+    type Seen = { url: string; at: number; headers: Record<string, string>; body: string | null };
+    const merchantRequests: Seen[] = [];
+    const allRequests: Seen[] = [];
+    const seen = (log: Seen[]) => (request: { url(): string; headers(): Record<string, string>; postData(): string | null }) =>
+      log.push({ url: request.url(), at: Date.now(), headers: request.headers(), body: request.postData() });
+    s.merchant.on('request', seen(merchantRequests));
+    s.context.on('request', seen(allRequests));
+    try {
+      const filed = await fileClaim(s, 'Chipped rim, photo attached, $30 back please.');
+      const id = handoffOf(filed);
+      await review(s, id);
+      const sent = (await transfer(s, id, 1, 'confirm', visitor)) as Record<string, any>;
+      assert.equal(sent.outcome?.status, 'accepted', JSON.stringify(sent));
+      const { approval, events } = await s.merchant.evaluate(() => {
+        const w = window as unknown as { __approval: any; __transferEngine: any };
+        return { approval: w.__approval, events: w.__transferEngine.trace.export().events };
+      });
+      // 4. The approval named the courier origin, and the courier network was fetched only after it.
+      assert.equal(approval.requested.recipientOrigin, origins.courier);
+      const networkFiles = merchantRequests.filter(
+        (request) => new URL(request.url).origin === origins.courier && /\/(agent-manifest|links|courier\.network)\.json$/.test(new URL(request.url).pathname),
+      );
+      assert.ok(networkFiles.length > 0, 'the merchant page fetched the courier network');
+      assert.ok(networkFiles.every((request) => request.at >= approval.at), 'no courier network file before approval');
+      const start = events.find((event: any) => event.kind === 'remote_call' && event.phase === 'start' && event.network === 'courier');
+      const end = events.find((event: any) => event.kind === 'remote_call' && event.phase === 'end' && event.status === 'ok');
+      assert.ok(start && end, 'the courier network ran');
+      assert.equal(start.method, 'fetch-and-run-locally');
+      // 5. The visitor key never reaches the courier origin, and the courier's own model route is never used.
+      const courierRequests = allRequests.filter((request) => new URL(request.url).origin === origins.courier);
+      const leaks = courierRequests.filter((request) => JSON.stringify(request.headers).includes(visitor.key) || (request.body ?? '').includes(visitor.key));
+      assert.deepEqual(leaks, []);
+      const courierRouter = courierRequests.filter((request) => new URL(request.url).pathname.startsWith('/api/llm') && request.at >= approval.at);
+      assert.deepEqual(courierRouter, []);
+      const courierAgentCalls = calls.filter((call) => JSON.stringify(call.body.messages[0]).includes('create_damage_case'));
+      assert.ok(courierAgentCalls.length > 0, 'the courier network ran on the visitor router');
+      assert.ok(calls.every((call) => call.authorization === `Bearer ${visitor.key}`));
+      // 6. Private context: only the allowed orderReference crosses to the courier network.
+      assert.deepEqual(Object.keys(start.requestPayload.sly_data), ['orderReference']);
+      await s.merchant.screenshot({ path: resolve(proof, 'i4-merchant-after-transfer.png'), fullPage: true });
+      record('4. Load a named network from a second origin after approval', {
+        approval: { recipientOrigin: approval.requested.recipientOrigin, fields: Object.keys(approval.requested.data) },
+        firstCourierFetchAfterApprovalMs: Math.min(...networkFiles.map((request) => request.at)) - approval.at,
+        fetched: [...new Set(networkFiles.map((request) => request.url))],
+        remoteCall: { network: start.network, peerOrigin: start.peerOrigin, method: start.method, status: end.status },
+      });
+      record('5. The second site never receives the visitor key', {
+        requestsToCourierOrigin: courierRequests.length,
+        requestsCarryingTheKey: leaks.length,
+        courierModelRouteCallsAfterApproval: courierRouter.length,
+        courierAgentModelCallsOnVisitorRouter: courierAgentCalls.length,
+      });
+      record('6. Private context reaches the peer only when allowed', {
+        callerPrivateContext: ['orderReference', 'approvedFields'],
+        allowRule: { agent: 'merchant_front', to_downstream: { sly_data: ['orderReference'] } },
+        receivedByPeer: Object.keys(start.requestPayload.sly_data),
+      });
+    } finally {
+      await s.context.close();
+    }
+  });
+
+  await scenario('I7 an invalid network, a cycle, an over-budget request and a denied origin stop with visible errors', async () => {
+    const fixtureAgent = (name: string, tools: string[] = []) => ({
+      name,
+      function: { description: `${name} test agent`, parameters: { type: 'object', properties: { request: { type: 'string' } }, required: ['request'] } },
+      instructions: `You are ${name}.`,
+      tools,
+    });
+    // Test sites on their own origins. Only the runtime files come from the merchant site.
+    const sites: Record<string, { tools: string[]; allowedPeers: string[] }> = {
+      invalid: { tools: ['missing_agent'], allowedPeers: [] },
+      cycle: { tools: ['https://loop.interop.test/loop'], allowedPeers: ['https://loop.interop.test'] },
+      loop: { tools: ['https://cycle.interop.test/cycle'], allowedPeers: ['https://cycle.interop.test'] },
+      budget: { tools: ['https://peer.interop.test/peer'], allowedPeers: ['https://peer.interop.test'] },
+      peer: { tools: [], allowedPeers: [] },
+      denied: { tools: ['https://elsewhere.interop.test/elsewhere'], allowedPeers: [] },
+    };
+    const runtimeFiles = new Map<string, string>();
+    const contacted: string[] = [];
+    const context = await browser.newContext();
+    const json = (body: unknown) => ({ status: 200, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+    await context.route('https://*.interop.test/**', async (route: Route) => {
+      const target = new URL(route.request().url());
+      const name = target.hostname.split('.')[0];
+      contacted.push(target.hostname);
+      const site = sites[name];
+      if (!site) return route.fulfill({ status: 404, body: '' });
+      if (target.pathname === '/') return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Interop check</title><main></main>' });
+      if (target.pathname.startsWith('/runtime/')) {
+        if (!runtimeFiles.has(target.pathname)) runtimeFiles.set(target.pathname, await (await fetch(origins.merchant + target.pathname)).text());
+        return route.fulfill({ status: 200, contentType: 'text/javascript', body: runtimeFiles.get(target.pathname) });
+      }
+      if (target.pathname === '/agent-manifest.json')
+        return route.fulfill(
+          json({
+            name,
+            networks: [{ name, front_man: `${name}_front`, hocon: `./${name}.network.json` }],
+            llm_router: { base_url: `${target.origin}/api/llm`, publisher_funded: true, mock: false },
+            allowed_peers: site.allowedPeers,
+          }),
+        );
+      if (target.pathname === `/${name}.network.json`) return route.fulfill(json({ max_steps: 4, tools: [fixtureAgent(`${name}_front`, site.tools)] }));
+      if (target.pathname === '/links.json') return route.fulfill(json({ version: 1, networks: {} }));
+      if (target.pathname === '/api/llm/chat/completions') {
+        // Each front agent calls its one tool; the budget agent calls its peer four times at once.
+        const body = route.request().postDataJSON();
+        const results = body.messages.filter((message: { role: string }) => message.role === 'tool').map((message: { content: string }) => message.content);
+        const tool = body.tools?.[0]?.function.name;
+        const copies = body.messages[0].content.includes('You are budget_front') ? 4 : 1;
+        const delta =
+          tool && !results.length
+            ? { tool_calls: Array.from({ length: copies }, (_, index) => ({ index, id: `call-${index}`, type: 'function', function: { name: tool, arguments: JSON.stringify({ request: 'Run the test request.' }) } })) }
+            : { content: results.length ? `Results: ${results.join(' | ')}` : 'Done.' };
+        return route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream', 'access-control-allow-origin': '*' }, body: sse(delta) });
+      }
+      return route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' });
+    });
+    const run = async (name: string, decision: 'allow' | 'decline' = 'allow') => {
+      const page = await context.newPage();
+      await page.goto(`https://${name}.interop.test/`);
+      const outcome = await page.evaluate(async (choice) => {
+        const { Engine } = await import('/runtime/engine.js');
+        const engine = new Engine({ originUrl: location.origin, byokKey: 'server-openrouter', routerOverride: `${location.origin}/api/llm`, modelOverride: 'interop-fixture' });
+        const consents: Array<{ kind: string; peerOrigin: string }> = [];
+        engine.onConsent = async (info: { kind: string; peerOrigin: string }) => (consents.push({ kind: info.kind, peerOrigin: info.peerOrigin }), choice);
+        let text = '';
+        let error = '';
+        try {
+          text = (await engine.runTurn('Run the test request.')).text;
+        } catch (caught) {
+          error = caught instanceof Error ? caught.message : String(caught);
+        }
+        const notes = engine.trace
+          .export()
+          .events.filter(
+            (event: { kind: string; phase?: string; status?: string }) =>
+              ['composition_limit', 'composition_skip', 'consent'].includes(event.kind) || (event.phase === 'end' && event.status === 'error'),
+          )
+          .map((event: Record<string, unknown>) => ({ kind: event.kind, target: event.target, reason: event.reason, error: event.error, decision: event.decision }));
+        // Show the outcome and every limit the runtime applied, as a person would see them.
+        const limits = notes.filter((note: { reason?: unknown }) => note.reason).map((note: { kind: unknown; target?: unknown; reason: unknown }) => `${note.kind}: ${note.target ?? ''} ${note.reason}`);
+        const panel = document.createElement('pre');
+        panel.setAttribute('role', error ? 'alert' : 'status');
+        panel.textContent = [location.host, error ? `Stopped: ${error}` : text, ...limits].join('\n');
+        document.querySelector('main')?.append(panel);
+        return { text, error, consents, notes };
+      }, decision);
+      await page.screenshot({ path: resolve(proof, `i7-${name}${decision === 'decline' ? '-declined' : ''}.png`) });
+      await page.close();
+      return outcome;
+    };
+    try {
+      const invalid = await run('invalid');
+      assert.match(invalid.error, /failed validation: Agent 'invalid_front' references missing tool 'missing_agent'/);
+      // The runtime removes a tool that leads back into the call chain before the model can call it.
+      const cycle = await run('cycle');
+      const loopBack = cycle.notes.find((note: { kind: string; target?: string }) => note.kind === 'composition_skip' && note.target === 'https://cycle.interop.test/cycle');
+      assert.equal(loopBack?.reason, 'already visited in this request');
+      const budget = await run('budget');
+      assert.match(budget.text, /Skipped peer/);
+      assert.ok(budget.notes.some((note: { kind: string }) => note.kind === 'composition_limit'));
+      const denied = await run('denied');
+      assert.match(denied.error || denied.text, /not in denied's allowed_peers; refusing to contact it/);
+      assert.ok(!contacted.includes('elsewhere.interop.test'), 'the denied origin is never contacted');
+      const before = contacted.filter((host) => host === 'peer.interop.test').length;
+      const declined = await run('budget', 'decline');
+      assert.match(declined.text, /declined to contact peer\.interop\.test/);
+      assert.equal(contacted.filter((host) => host === 'peer.interop.test').length, before, 'a declined peer is never contacted');
+      record('7. Stop an invalid network, a cycle, an over-budget request and a denied origin', {
+        invalidNetwork: invalid.error,
+        compositionCycle: loopBack,
+        overBudget: { text: budget.text, notes: budget.notes.filter((note: { kind: string }) => note.kind === 'composition_limit') },
+        deniedOrigin: denied.error || denied.text,
+        declinedConsent: declined.text,
+        screenshots: ['i7-invalid.png', 'i7-cycle.png', 'i7-budget.png', 'i7-denied.png', 'i7-budget-declined.png'],
+      });
+    } finally {
+      await context.close();
+    }
   });
 } finally {
   await browser.close();

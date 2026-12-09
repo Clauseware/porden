@@ -19,3 +19,4 @@ packages/*/dist/
 
 # Fumadocs generated content index
 .source/
+.neon

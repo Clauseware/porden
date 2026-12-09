@@ -5,7 +5,7 @@
 // the merchant approver's decision on a counter-offer) are scripted approvals. The browser UI,
 // popup action bridge and cross-site peer loading are NOT exercised here.
 //
-// Usage: bun tests/claims_live_eval.ts [--runs 20] [--model <id>] [--resume <evidence dir>]
+// Usage: bun tests/claims_live_eval.ts [--runs 20] [--case <name>] [--model <id>] [--resume <evidence dir>]
 //   [--openrouter-fault 429|503|network --openrouter-fault-after <n>]
 // The fault options make OpenRouter fail after <n> successful calls, exercising the fallback provider
 // (FALLBACK_LLM_BASE_URL, FALLBACK_LLM_API_KEY and FALLBACK_LLM_MODEL) in the middle of active sessions.
@@ -130,7 +130,8 @@ async function engineFor(role: Role, evidence: Evidence): Promise<ClaimEngine & 
   await actionModule.registerActions({ register: (definition: unknown) => engine.actions.register(scope, definition) });
   // Scripted person: records exactly what was shown, then approves; peers are never loaded.
   engine.onActionConfirm = async (items: unknown) => (evidence.confirmations.push(items), true);
-  engine.onConsent = async (info: unknown) => (evidence.consents.push(info), 'deny');
+  // The same policy as the sites: a claims turn refuses each peer contact. The runtime refuses only on 'decline'.
+  engine.onConsent = async (info: unknown) => (evidence.consents.push(info), 'decline');
   return engine;
 }
 
@@ -168,6 +169,10 @@ const cases: CaseDef[] = [
     expectFinal: { version: 1, resolution: { remedy: 'reship' } },
   },
 ];
+// --case runs only that case, for example --case clarify.
+const only = option('--case', '');
+const selected = only ? cases.filter((item) => item.name === only) : cases;
+if (!selected.length) throw Error(`--case must be one of: ${cases.map((item) => item.name).join(', ')}`);
 
 async function json(response: Response) {
   const body = await response.json();
@@ -351,7 +356,7 @@ const results: RunRecord[] = [...kept];
 const notAttempted: number[] = [];
 try {
   for (const index of pending) {
-    const definition = cases[index % cases.length];
+    const definition = selected[index % selected.length];
     const result = await runCase(definition, index);
     writeFileSync(resolve(directory, `run-${String(index + 1).padStart(2, '0')}.json`), JSON.stringify(result, null, 2));
     console.log(`run ${result.run} ${result.case}: ${result.outcome}${result.failure ? ' (' + result.failure + ')' : ''} expected=${result.expectedResult} decisions=${result.compliantDecisions}/${result.courierDecisions} refusals=${result.refusals.length} cases=${result.casesCreated} ${result.latencyMs}ms`);
@@ -394,7 +399,7 @@ const summary = {
   usageReported: usage.length,
   usage: usage.map((item) => item.usage),
   failures: results.filter((item) => item.failure).map((item) => ({ run: item.run, case: item.case, failure: item.failure })),
-  byCase: cases.map((item) => ({
+  byCase: selected.map((item) => ({
     case: item.name,
     runs: results.filter((r) => r.case === item.name).length,
     success: results.filter((r) => r.case === item.name && r.outcome === 'completed' && r.expectedResult).length,

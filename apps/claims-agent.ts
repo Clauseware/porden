@@ -3,6 +3,12 @@ import type { ClaimEvaluation, ClaimPolicy, OrderFacts } from '@porden/contracts
 // Runs one damaged-parcel claims turn on an organization's own nsDeploy engine. The page supplies
 // grounded facts (order record, courier policy evaluation); the agent proposes exactly one
 // site action; the site's server enforces consent, pricing and policy when it is submitted.
+// A claims turn never contacts another site: the courier receives a claim only through the
+// reviewed site action. So the claims engine refuses every peer-network or MCP contact, and the
+// runtime tells the agent so. This is the consent policy for claims turns; the SDK transfer has
+// its own, which asks the person first.
+export const refusePeerContact = async (): Promise<'decline'> => 'decline';
+
 export type ClaimTask =
   | { task: 'file_claim'; customerMessage: string; order: OrderFacts; courierPolicy: ClaimPolicy }
   | {
@@ -32,6 +38,7 @@ export const claimActionFor = {
 type Component = { id: string; kind?: string };
 type Binding = { action: string; arguments: Record<string, unknown> };
 export type ClaimEngine = {
+  resetHistory(): void;
   runTurn(text: string): Promise<{
     turnId: string;
     text: string;
@@ -65,6 +72,9 @@ export async function proposeClaimAction(
   actionBindings: (component: Component) => Binding[],
   task: ClaimTask,
 ): Promise<ClaimTurn> {
+  // Each claims task carries all of its facts. Earlier turns in the same engine must not steer this one:
+  // with them, the model repeats the steps of an earlier task.
+  engine.resetHistory();
   const result = await engine.runTurn(JSON.stringify(task));
   const components = (result.presentation?.components ?? []).filter(
     (component) => actionBindings(component).length > 0,

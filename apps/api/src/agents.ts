@@ -146,7 +146,7 @@ export function agentRoutes(app: Hono, config: Config) {
   });
   app.get('/action-bridge.html', (c) =>
     c.html(
-      `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Porden ${role} action confirmation</title><h1>Porden ${role} action confirmation</h1><p>Sign in before submitting a platform handoff action. Human approvals remain in the dashboard.</p><script type="module" src="/runtime/action-bridge.js"></script></html>`,
+      `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Porden ${role} action confirmation</title><h1>Porden ${role} action confirmation</h1><p>Review each action before it is sent. Human approvals stay in the Porden dashboard.</p><script type="module" src="/runtime/action-bridge.js"></script></html>`,
     ),
   );
 }

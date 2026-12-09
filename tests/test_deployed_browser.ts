@@ -60,8 +60,14 @@ async function scriptedModel(route: Route) {
   } catch {
     // Non-JSON turns are not used here.
   }
+  const tools: string[] = (body.tools ?? []).map((tool: { function: { name: string } }) => tool.function.name);
+  const call = (name: string, request: string) => ({ tool_calls: [{ index: 0, id: `porden-${name}`, type: 'function', function: { name, arguments: JSON.stringify({ request }) } }] });
   let delta: Record<string, unknown>;
-  if (input.task === 'file_claim')
+  if (messages[0]?.content.includes('You read one customer message about a damaged parcel'))
+    // The merchant's internal claim_reader agent reports the customer's message.
+    delta = { content: JSON.stringify({ answer: user }) };
+  else if (input.task === 'file_claim' && tools.includes('claim_reader') && !children.length) delta = call('claim_reader', input.customerMessage);
+  else if (input.task === 'file_claim')
     delta = action('merchant_file_claim', ref, { damageDescription: 'Vase shattered in transit', photoProvided: true, remedy: 'full_refund' });
   else if (input.task === 'review_claim') {
     const counter = input.evaluation.allowed.find((item: any) => item.decision === 'counter' && item.resolution.remedy === 'partial_refund');
@@ -75,8 +81,7 @@ async function scriptedModel(route: Route) {
     });
   } else if (input.task === 'complete_claim')
     delta = action('courier_claim_decision', ref, { handoffId: input.handoffId, version: input.version, decision: 'complete', reason: 'Case recorded.' });
-  else if (body.tools?.length && !children.length)
-    delta = { tool_calls: [{ index: 0, id: 'porden-delegation', type: 'function', function: { name: body.tools[0].function.name, arguments: JSON.stringify({ request: user }) } }] };
+  else if (tools.includes('courier') && !children.length) delta = call('courier', user);
   else if (children.length)
     delta = proposal('Review the courier proposal.', children[0].content.startsWith('Error from tool ') ? [] : JSON.parse(children[0].content).presentation?.components ?? []);
   else delta = proposal('Review the proposed courier case.', [{ id: 'create_damage_case', kind: 'action', label: 'Submit approved case', action: ref('create_damage_case'), arguments: input }]);
@@ -92,6 +97,7 @@ async function claimTurn(page: Page, task: Record<string, unknown>) {
     const w = window as unknown as { __engine?: any; __claims: Record<string, (...args: unknown[]) => Promise<any>> };
     w.__engine ??= new Engine({ originUrl: location.origin, byokKey: 'server-openrouter', routerOverride: `${location.origin}/api/llm`, modelOverride: 'porden-scripted-test' });
     w.__engine.onActionConfirm = (items: unknown) => reviewActions(items, 'Review before sending');
+    w.__engine.onConsent = w.__claims.refusePeerContact;
     const turn = await w.__claims.proposeClaimAction(w.__engine, actionBindings, input);
     if (turn.kind !== 'proposal') return { turn };
     return { turn, outcome: await w.__claims.submitClaimProposal(w.__engine, turn) };
