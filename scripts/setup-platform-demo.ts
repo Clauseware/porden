@@ -8,9 +8,9 @@ import { reportError } from '../apps/api/src/observability/logger';
 
 // Local only: provisions the platform in the local Docker PostgreSQL. For Neon, see infra/vercel.
 async function setup() {
-  const configPath=resolve('.env'),directory=resolve('tmp/platform-demo');
+  const configPath=resolve('.env.local'),directory=resolve('tmp/platform-demo');
   const config=Bun.file(configPath);
-  if(await config.exists()&&/^PORDEN_DATABASE_URL=/m.test(await config.text()))throw Error('.env already has a platform configuration; reuse it instead of reprovisioning');
+  if(await config.exists()&&/^PORDEN_DATABASE_URL=/m.test(await config.text()))throw Error('.env.local already has a platform configuration; reuse it instead of reprovisioning');
   const adminUrl=new URL(process.env.PORDEN_DEMO_ADMIN_DATABASE_URL||'postgres://porden_admin:local-admin-only@127.0.0.1:54329/postgres');
   if(!['127.0.0.1','localhost'].includes(adminUrl.hostname))throw Error('Demo setup requires a local PostgreSQL server');
   const admin=new SQL(adminUrl.href);
@@ -39,7 +39,7 @@ async function setup() {
     const secret=(login:string)=>principals.find(principal=>principal.login===login)?.secret;
     const env=['','# Added by setup:platform:demo',`PORDEN_DATABASE_URL=${databaseUrl.href}`,'PORDEN_PUBLIC_ORIGIN=http://localhost:4000','PORDEN_ALLOWED_ORIGINS=http://localhost:4000,http://localhost:4100,http://localhost:4200',`PORDEN_SESSION_SECRET=${randomBytes(48).toString('hex')}`,`PORDEN_SIGNING_KEY_PATH=${keyPath.replaceAll('\\','/')}`,'PORDEN_API_ORIGIN=http://localhost:5300','PORDEN_DEMO_LOGIN=a.approver',`MERCHANT_PORDEN_INTEGRATION_TOKEN=${secret('a.agent')}`,`MERCHANT_PORDEN_ORGANIZATION_ID=${orgA}`,`COURIER_PORDEN_INTEGRATION_TOKEN=${secret('b.agent')}`,`COURIER_PORDEN_ORGANIZATION_ID=${orgB}`];
     await writeFile(configPath,env.join('\n')+'\n',{flag:'a',mode:0o600});
-    console.log('Prepared the local Porden platform and added its settings to .env. Local accounts: tmp/platform-demo/accounts.json. Start dev:api, dev:porden, dev:merchant and dev:courier in separate terminals.');
+    console.log('Prepared the local Porden platform and added its settings to .env.local. Local accounts: tmp/platform-demo/accounts.json. Start dev:api, dev:porden, dev:merchant and dev:courier in separate terminals.');
   }finally{await database?.close();await admin.close();}
 }
 await setup().catch(error=>{reportError('local platform setup',error);process.exitCode=1;});

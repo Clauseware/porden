@@ -86,10 +86,10 @@ Run these from the repository root. They are the same in PowerShell, bash and zs
 bun install --frozen-lockfile
 docker compose -f infra/postgres/compose.yml up -d --wait
 bun run keys:generate
-cp .env.example .env
+cp .env.example .env.local
 ```
 
-In `.env`, set `PARTNER_SECRET`, the two `*_SESSION_SECRET` values and `FALLBACK_LLM_API_KEY`. Then create the platform database and the demo accounts, and migrate:
+In `.env.local`, set `PARTNER_SECRET`, the two `*_SESSION_SECRET` values and `FALLBACK_LLM_API_KEY`. Then create the platform database and the demo accounts, and migrate:
 
 ```sh
 bun run setup:platform:demo
@@ -112,7 +112,7 @@ bun run dev:courier
 | Company A (`/tasks`) | http://localhost:4100/tasks     | `a.member`                   |
 | Company B (`/tasks`) | http://localhost:4200/tasks     | `b.member`                   |
 
-The setup script writes the demo accounts to `tmp/platform-demo/accounts.json` and adds the platform settings to `.env`. Git ignores both. The script refuses to run again while `.env` has a platform configuration. Use a separate browser profile for each account, because cookies are shared across ports on `localhost`.
+The setup script writes the demo accounts to `tmp/platform-demo/accounts.json` and adds the platform settings to `.env.local`. Git ignores both. The script refuses to run again while `.env.local` has a platform configuration. Use a separate browser profile for each account, because cookies are shared across ports on `localhost`.
 
 This starts the platform demo, which uses no model. [PLATFORM.md](PLATFORM.md) walks through it.
 
@@ -223,7 +223,7 @@ The merchant and courier apps run the damaged-parcel workflow described in [Why 
 
 The case itself still moves through nsDeploy's action bridge: the merchant agent delegates to the courier's published network, and the courier confirms the write on its own origin. The original transfer flow remains at `/` on both apps.
 
-The quick start above also runs this demo. The agents need a model: set `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` in `.env`, or enter a model in the AI settings.
+The quick start above also runs this demo. The agents need a model: set `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` in `.env.local`, or enter a model in the AI settings.
 
 - [docs/WORKSPACE.md](docs/WORKSPACE.md#claim-workflow) walks through a claim.
 - [docs/claims-integration-contract.md](docs/claims-integration-contract.md) documents the claim endpoints, agent tasks and receipt verifier.

@@ -143,7 +143,7 @@ try {
     await migrate(databases[role],role);
     const keyPath=resolve(proof,`${role}.pem`);
     writeFileSync(keyPath,generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey.export({type:'pkcs8',format:'pem'}),{mode:0o600});
-    // This suite runs without the platform, so platform settings from a developer's .env must not apply.
+    // This suite runs without the platform, so platform settings from a developer's .env.local must not apply.
     const config=loadConfig({...process.env,PORDEN_API_ORIGIN:undefined,ORGANIZATION_ROLE:role,PUBLIC_ORIGIN:origins[role],PEER_ORIGIN:origins[role==='merchant'?'courier':'merchant'],
       DATABASE_URL:urls[role],SESSION_SECRET:role.repeat(32),PARTNER_SECRET:'test-partner-secret-'.repeat(3),SIGNING_KEY_PATH:keyPath,
       OPENROUTER_API_KEY:live ? (process.env.OPENROUTER_API_KEY || process.env.openrouter_api_key) : 'scripted-not-a-key',OPENROUTER_MODEL:model});

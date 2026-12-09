@@ -61,7 +61,7 @@ Things to know:
 - **Default router.** `test:default-router` downloads a pinned copy of the challenge's reference runtime into `tmp/`, so it needs network access. It does not need the production builds.
 - **Ports.** The suites start their own servers on ports 4000, 4100, 4200 and 5300. Stop the dev servers first and run the suites one after the other.
 - **Repeats.** Set `PORDEN_RUNS` to repeat `test:porden:browser` or `test:porden:live`. Pass `-- --runs 20` to `test:claims:live`.
-- **Real-model runs** need the provider settings from [`.env.example`](.env.example) in the root `.env`. A provider failure is a failed run. To retry only the rate-limited runs of an earlier evaluation, run `bun tests/claims_live_eval.ts --resume <evidence directory>`.
+- **Real-model runs** need the provider settings from [`.env.example`](.env.example) in the root `.env.local`. A provider failure is a failed run. To retry only the rate-limited runs of an earlier evaluation, run `bun tests/claims_live_eval.ts --resume <evidence directory>`.
 - **Evidence.** Reports, traces and screenshots are written to timestamped directories under `tmp/`, which Git ignores. Record the results you observed, not the commands you configured.
 
 ## Database changes

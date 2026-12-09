@@ -65,7 +65,7 @@ Each organization can read only its own database. So create the roles with SQL, 
    - the **pooled** string (host contains `-pooler`), for the API at runtime;
    - the **direct** string, for migrations and provisioning only. Migrations hold session locks, which the pooler does not keep.
 
-[`neon.ts`](../../neon.ts) is the Neon CLI configuration for this project. It declares Postgres only. `neon link` writes the project and branch to `.neon`, which Git ignores. `neon deploy` applies `neon.ts`, then writes the owner's `DATABASE_URL` to `.env`. The API does not read `DATABASE_URL`: it reads only the three URLs above.
+[`neon.ts`](../../neon.ts) is the Neon CLI configuration for this project. It declares Postgres only. `neon link` writes the project and branch to `.neon`, which Git ignores. Run `neon deploy --no-env-pull` to apply `neon.ts`. Without that flag, it writes the project owner's `DATABASE_URL` to `.env.local`, which is the local configuration. The API does not read `DATABASE_URL`: it reads only the three URLs above.
 
 ## 2. Secrets
 
@@ -86,6 +86,8 @@ Keep secrets in `tmp/vercel/`, which Git ignores. Never commit them or paste the
 Create the four projects from this repository, with the root directories above. Keep **Include files outside the root directory** turned on, because the sites import shared files from `apps/` and the API imports `packages/`. Set these environment variables for **Production**.
 
 ### porden-api
+
+[`.env.prod.example`](../../.env.prod.example) lists these variables. Copy it to `.env.prod`, which Git ignores, fill it in, and paste it into the project's environment variables. Nothing loads `.env.prod` automatically, so production values never reach a local run. Local runs use `.env.local`.
 
 Settings for one organization have the prefix `MERCHANT_` or `COURIER_`. The API reads each organization's peer from the other organization's values.
 
