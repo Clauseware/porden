@@ -18,7 +18,7 @@ npm install @porden/sdk
 import { createHandoffClient, HandoffWriteUnknown } from '@porden/sdk';
 
 const porden = createHandoffClient({
-  baseUrl: 'https://porden.example/api/v1',
+  baseUrl: 'https://porden.vercel.app/api/v1',
   token: process.env.PORDEN_TOKEN,
 });
 

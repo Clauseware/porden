@@ -54,7 +54,7 @@ import { createHandoffClient } from '@porden/sdk';
 
 // Server-side integration: keep this token out of browser bundles.
 const porden = createHandoffClient({
-  baseUrl: 'https://porden.example/api/v1',
+  baseUrl: 'https://porden.vercel.app/api/v1',
   token: process.env.PORDEN_INTEGRATION_TOKEN,
 });
 const requestId = crypto.randomUUID(); // Persist before sending; reuse for an identical explicit retry.
