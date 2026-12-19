@@ -9,6 +9,8 @@
 </p>
 
 <p align="center">
+  <a href="#live-demo">Live demo</a>
+  &middot;
   <a href="#quick-start">Quick start</a>
   &middot;
   <a href="PLATFORM.md">Platform guide</a>
@@ -35,6 +37,32 @@ It is built for a common gap in agent-to-agent work. When agents from two organi
 You integrate Porden into an existing application or agent workflow through the TypeScript SDK or the REST API (`/api/v1`). Porden has no knowledge of your domain. Terms are a generic structure (goal, constraints, acceptance criteria, budget, evidence), and your application decides what they mean.
 
 This repository contains the API, the SDK, the Porden site with its approval dashboard, and two reference applications (a merchant and a courier) that use Porden to settle damaged-parcel claims.
+
+## Live demo
+
+| Site     | URL                                                                  | What it holds                                                     |
+| -------- | -------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Porden   | [porden.vercel.app](https://porden.vercel.app)                       | Landing page, `/docs` and the approval dashboard `/dashboard`     |
+| Merchant | [porden-merchant.vercel.app](https://porden-merchant.vercel.app)     | The merchant agent site. File a claim at `/claims/new`.           |
+| Courier  | [porden-courier.vercel.app](https://porden-courier.vercel.app)       | The courier agent site. Ask the courier agent on `/`.             |
+
+The merchant and courier sites need no sign-in. Each page starts a demo session.
+
+### Open Agentic Web Challenge: Stage 1
+
+Both agent sites pass the challenge's conformance check, [`conformance/check_site.mjs`](https://github.com/cognizant-ai-labs/agentic-web#testing). Last run: 19 December 2026.
+
+| Site     | Result |
+| -------- | ------ |
+| Merchant | PASS   |
+| Courier  | PASS   |
+
+To run the check again, clone [cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web) and run this from its root. It needs Node 22 or newer and Chrome.
+
+```sh
+node conformance/check_site.mjs https://porden-merchant.vercel.app/
+node conformance/check_site.mjs https://porden-courier.vercel.app/
+```
 
 ## Why Porden?
 
@@ -219,6 +247,7 @@ The merchant and courier apps run the damaged-parcel workflow described in [Why 
 
 - **Merchant** (`/claims`): the customer files a claim through the merchant agent, answers clarifications, and sends the case once the courier has accepted. `/verify` checks a pasted receipt without signing in.
 - **Courier** (`/claims`): staff work an inbox of received claims, run the courier agent on each, and review its proposed decision before it is submitted.
+- **Courier** (`/`): a visitor can ask the courier agent a question. The agent can only propose an action, and this page does not send it.
 - **Dashboard**: the merchant's human approver decides counter-offers.
 
 The case itself still moves through nsDeploy's action bridge: the merchant agent delegates to the courier's published network, and the courier confirms the write on its own origin. The original transfer flow remains at `/` on both apps.

@@ -16,7 +16,7 @@ Browsers only use the three site URLs. Each site forwards API paths to porden-ap
 - The Porden site forwards `/api/v1` and `/.well-known/jwks.json` to the platform API.
 - The merchant and courier sites forward `/porden/v1` to the platform API, and their `/api/*`, `/runtime/*`, `/.well-known/*` and discovery files to their own organization API.
 
-[`apps/api/server.ts`](../../apps/api/server.ts) is the Vercel entry: one function starts all three APIs and routes by path prefix. [`apps/api/vercel.json`](../../apps/api/vercel.json) selects the Bun runtime and bundles the nsDeploy runtime and the files in `apps/api/public`.
+[`apps/api/server.ts`](../../apps/api/server.ts) is the Vercel entry: one function starts all three APIs and routes by path prefix. It mounts the APIs on a Hono app, so the Hono preset uses this file as the entry. [`apps/api/vercel.json`](../../apps/api/vercel.json) selects the Bun runtime and bundles the nsDeploy runtime, the `packages/contracts` and `packages/sdk` sources and the files in `apps/api/public`. [`apps/api/tsconfig.json`](../../apps/api/tsconfig.json) points the build at the Bun types in the root `node_modules`.
 
 ## Origins
 
@@ -142,7 +142,20 @@ Migrations are safe to repeat. Provisioning runs once and fails if the records a
 
 ## 5. Deploy
 
-Vercel deploys production from the production branch (`main`). Deploy porden-api first, then the three sites.
+Production deploys come from `dev`. The four projects are not connected to Git, so deploy each one with Vercel CLI from a clean checkout of `dev`. Deploy porden-api first, then the three sites.
+
+```sh
+git worktree add --detach ../porden-deploy origin/dev
+cd ../porden-deploy
+vercel link --project porden-api
+vercel deploy --prod
+```
+
+Repeat `vercel link` and `vercel deploy --prod` for porden, porden-merchant and porden-courier.
+
+Use a clean checkout. An upload from a working folder also sends files that Git does not track.
+
+After `vercel rollback`, a new production deployment does not replace the rolled-back one. Check the new deployment, then run `vercel promote <deployment URL>`.
 
 ## 6. Check
 
