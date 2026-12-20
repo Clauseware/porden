@@ -2,9 +2,10 @@
 
 import type { OrderFacts } from '@porden/contracts/delivery-claims';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { createMerchantClaimsClient } from '../../claims-client';
 import ClaimsSession from '../../claims-session';
+import { loadAgent } from './claims/agent';
 import { failureText, isSignedOut, moneyText } from './claims/copy';
 
 type Load =
@@ -13,9 +14,30 @@ type Load =
   | { state: 'error'; message: string }
   | { state: 'ready'; order: OrderFacts };
 
+type Ask =
+  | { state: 'idle' }
+  | { state: 'working' }
+  | { state: 'answer'; text: string }
+  | { state: 'error' };
+
 export default function Storefront() {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [tick, setTick] = useState(0);
+  const [ask, setAsk] = useState<Ask>({ state: 'idle' });
+
+  async function askShop(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const question = new FormData(event.currentTarget).get('question');
+    if (typeof question !== 'string' || !question.trim()) return;
+    setAsk({ state: 'working' });
+    try {
+      const agent = await loadAgent();
+      const result = await agent.engine.runTurn(question.trim());
+      setAsk({ state: 'answer', text: result.text });
+    } catch {
+      setAsk({ state: 'error' });
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -92,6 +114,28 @@ export default function Storefront() {
               </Link>
             </aside>
           </div>
+          <form className="ask-card" onSubmit={(event) => void askShop(event)}>
+            <label htmlFor="ask-shop">Ask the shop</label>
+            <textarea
+              id="ask-shop"
+              name="question"
+              data-agent-check="input"
+              required
+              maxLength={1000}
+              rows={3}
+            />
+            <button data-agent-check="send" disabled={ask.state === 'working'}>
+              {ask.state === 'working' ? 'Sending…' : 'Send'}
+            </button>
+            <div role="status">
+              {ask.state === 'answer' && <p>{ask.text}</p>}
+              {ask.state === 'error' && (
+                <p className="notice danger" role="alert">
+                  The shop could not answer. Try again.
+                </p>
+              )}
+            </div>
+          </form>
           <p className="staff-entry">
             <Link href="/claims">Your claims</Link>
             {' · '}
