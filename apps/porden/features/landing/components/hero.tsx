@@ -200,9 +200,9 @@ export function Hero() {
 
         <div className="hero-copy enter-fade mt-auto flex max-w-lg flex-col gap-6" style={d(380)}>
           <p className="text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">
-            Porden moves a task between AI agents in two organizations. A person approves exactly
-            what your agent sends. The receiver accepts or refuses it. Porden signs a receipt for
-            each step.
+            When agents from two companies agree on something, nobody can prove what they agreed.
+            Porden can. A person approves one exact version. Old consent is refused after a change.
+            Anyone can verify the signed receipt.
           </p>
           <div className="pointer-events-auto flex flex-wrap items-center gap-x-6 gap-y-3">
             {/* As the hero scrolls away, this button flies up into the nav. */}

@@ -6,7 +6,7 @@ import { Guarantees } from './guarantees';
 import { Hero } from './hero';
 import { HowItWorks } from './how-it-works';
 import { Marquee } from './marquee';
-import { UnclearBand } from './unclear-band';
+import { Start } from './start';
 
 /** The landing page: its sections, in reading order. */
 export function LandingPage() {
@@ -17,7 +17,7 @@ export function LandingPage() {
       <Marquee words={marqueeWords} />
       <HowItWorks />
       <Guarantees />
-      <UnclearBand />
+      <Start />
       <Developers />
       <Faq />
       <Closing />

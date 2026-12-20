@@ -3,7 +3,7 @@ import { steps } from '../content';
 import { Illo } from './illo';
 import { StepCard } from './step-card';
 
-/** The four steps, under their heading. Each card shows the illustration for its step. */
+/** The five steps, under their heading. Each card shows the illustration for its step. */
 export function HowItWorks() {
   return (
     <Reveal id="how">
@@ -11,11 +11,12 @@ export function HowItWorks() {
         <div className="grid gap-6 lg:grid-cols-2 lg:items-end">
           <div className="flex flex-col gap-4">
             <h2 className="sx-rise font-heading text-4xl leading-[1.02] font-medium tracking-[-0.045em] text-balance sm:text-6xl">
-              Four steps. <span className="thread-text">Only approved data leaves.</span>
+              Five steps.{' '}
+              <span className="thread-text">The agreed version is the one that counts.</span>
             </h2>
           </div>
         </div>
-        <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {steps.map((step, index) => (
             <StepCard
               body={step.body}
