@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Logo } from '@/components/brand/logo';
+import JsonView, { isJsonValue } from './json-view';
 
 export const metadata: Metadata = {
   title: 'Evidence | Porden',
@@ -59,6 +62,18 @@ const recordedFiles = [
     label: '25 November claims browser results',
   },
 ] as const;
+
+const recordedJson = recordedFiles.map(function loadRecordedFile(file) {
+  const text = readFileSync(join(process.cwd(), 'public', file.href.slice(1)), 'utf8');
+  const parsed: unknown = JSON.parse(text);
+  if (!isJsonValue(parsed)) {
+    throw new Error(`${file.href} is not JSON.`);
+  }
+  return {
+    label: file.label,
+    value: parsed,
+  };
+});
 
 const latestResults = [
   ['Passed', 'Stage 1 on both live sites, including a live model reply.'],
@@ -417,18 +432,16 @@ export default function Page() {
         </Section>
 
         <Section id="records" title="Recorded files">
-          <p>These JSON files are the recorded results behind this page.</p>
-          <ul className="flex flex-col gap-2">
-            {recordedFiles.map(function renderRecordedFile(file) {
+          <p>Open a file to read the recorded JSON on this page.</p>
+          <div className="flex flex-col gap-3">
+            {recordedJson.map(function renderRecordedFile(file) {
               return (
-                <li key={file.href}>
-                  <a className={linkClass} href={file.href}>
-                    {file.label}
-                  </a>
-                </li>
+                <MoreShots key={file.label} label={file.label}>
+                  <JsonView value={file.value} />
+                </MoreShots>
               );
             })}
-          </ul>
+          </div>
         </Section>
 
         <Section id="claim-facts" title="Why this claim">
