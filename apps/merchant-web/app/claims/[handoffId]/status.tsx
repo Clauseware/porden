@@ -4,6 +4,8 @@ import type { ClaimView } from '@porden/contracts/delivery-claims';
 import { createPordenClient } from '@porden/sdk/delivery';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import ClaimPhoto from '../../../../claim-photo';
+import { photoUploadBody } from '../../../../claim-photo-file';
 import { proposeClaimAction, submitClaimProposal, type ClaimTask } from '../../../../claims-agent';
 import { createMerchantClaimsClient } from '../../../../claims-client';
 import ClaimsSession from '../../../../claims-session';
@@ -67,6 +69,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
   const [stale, setStale] = useState(false);
   const [act, setAct] = useState<Act>({ state: 'idle' });
   const [answer, setAnswer] = useState('');
+  const [photoFile, setPhotoFile] = useState<File | undefined>();
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [checks, setChecks] = useState<ReadonlyMap<string, Check>>(new Map());
   const [sentCase, setSentCase] = useState<SentCase | undefined>(undefined);
@@ -134,36 +137,38 @@ export default function Status({ handoffId }: { handoffId: string }) {
     };
   }, [handoffId, acceptedVersion, tick]);
 
-  // The completion receipt is checked as soon as it arrives, so the page can say whether it verified.
   const completion =
     load.state === 'ready'
       ? load.view.handoff.receipts.find((receipt) => receipt.action === 'completed')
       : undefined;
   const completionId = completion?.receiptId;
-  const completionSigned = completion?.signedReceipt;
+  const receiptKey =
+    load.state === 'ready'
+      ? load.view.handoff.receipts.map((receipt) => receipt.receiptId).join(',')
+      : '';
+  const receiptsRef = useRef<Handoff['receipts']>([]);
   useEffect(() => {
-    if (!completionId || !completionSigned) return;
+    if (load.state === 'ready') receiptsRef.current = load.view.handoff.receipts;
+  }, [load]);
+  // Receipts are checked as soon as they arrive, so the page can say whether each signature is valid.
+  useEffect(() => {
+    if (receiptKey.length === 0) return;
     let active = true;
     const run = async () => {
-      setChecks((previous) => new Map(previous).set(completionId, { state: 'checking' }));
-      const result = await checkReceipt(completionSigned);
-      if (active) setChecks((previous) => new Map(previous).set(completionId, result));
+      for (const receipt of receiptsRef.current) {
+        if (!active) return;
+        setChecks((previous) => new Map(previous).set(receipt.receiptId, { state: 'checking' }));
+        const result = await checkReceipt(receipt.signedReceipt);
+        if (!active) return;
+        setChecks((previous) => new Map(previous).set(receipt.receiptId, result));
+        if (result.state === 'not_checked') return;
+      }
     };
     void run();
     return () => {
       active = false;
     };
-  }, [completionId, completionSigned]);
-
-  async function checkAll(receipts: Handoff['receipts']) {
-    for (const receipt of receipts) {
-      if (checks.get(receipt.receiptId)?.state === 'valid') continue;
-      setChecks((previous) => new Map(previous).set(receipt.receiptId, { state: 'checking' }));
-      const result = await checkReceipt(receipt.signedReceipt);
-      setChecks((previous) => new Map(previous).set(receipt.receiptId, result));
-      if (result.state === 'not_checked') return;
-    }
-  }
+  }, [receiptKey]);
 
   function reload() {
     setLoad({ state: 'loading' });
@@ -320,7 +325,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
     return (
       <section className="claims-page" aria-live="polite" aria-busy="true">
         <h1 ref={titleRef} tabIndex={-1}>
-          Your claim
+          Your order
         </h1>
         <p role="status">Loading your claim…</p>
       </section>
@@ -373,13 +378,14 @@ export default function Status({ handoffId }: { handoffId: string }) {
   return (
     <section className="claims-page">
       <h1 ref={titleRef} tabIndex={-1}>
-        Your claim: {view.current.claim.orderReference}
+        Order {view.current.claim.orderReference}
       </h1>
       <p className="claims-status">{statusLine(handoff, completionCheck?.state === 'valid')}</p>
       <p className="hint">
         {resolutionText(view.current.resolution)} · version {handoff.currentVersion} · updated{' '}
         {when(handoff.updatedAt)}
       </p>
+      <ClaimPhoto src={`/api/v1/claims/${encodeURIComponent(handoffId)}/photo`} />
       {stale && waiting && (
         <p className="hint" role="status">
           This page could not refresh. It will try again.
@@ -392,8 +398,20 @@ export default function Status({ handoffId }: { handoffId: string }) {
           <p>{item.reason}</p>
           <p className="hint">
             Needed: {item.missingInformation.map((entry) => entry.replaceAll('_', ' ')).join(', ')}.
-            You cannot attach photos here, so describe in words what the photo shows.
+            Attach the photo, then say what it shows.
           </p>
+          {item.missingInformation.some((entry) => entry.startsWith('photo_of_damage')) && (
+            <>
+              <label htmlFor="clarify-photo">Photo of the damage</label>
+              <input
+                id="clarify-photo"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={busy}
+                onChange={(event) => setPhotoFile(event.target.files?.[0])}
+              />
+            </>
+          )}
           <label htmlFor="answer">Your answer</label>
           <textarea
             id="answer"
@@ -404,19 +422,40 @@ export default function Status({ handoffId }: { handoffId: string }) {
           />
           <button
             type="button"
-            disabled={busy || answer.trim().length === 0}
+            disabled={
+              busy ||
+              answer.trim().length === 0 ||
+              (item.missingInformation.some((entry) => entry.startsWith('photo_of_damage')) &&
+                !photoFile)
+            }
             onClick={() =>
-              void runAgent({
-                task: 'answer_clarification',
-                customerMessage: answer.trim(),
-                handoffId,
-                version: handoff.currentVersion,
-                clarification: {
-                  id: item.id,
-                  missingInformation: item.missingInformation,
-                  reason: item.reason,
-                },
-              })
+              void (async () => {
+                if (photoFile) {
+                  try {
+                    await client.uploadPhoto(await photoUploadBody(photoFile, handoffId));
+                    setPhotoFile(undefined);
+                  } catch {
+                    setAct({
+                      state: 'result',
+                      tone: 'error',
+                      title: 'Not sent',
+                      text: 'The photo could not be saved. Use a JPEG, PNG or WebP under 1 MB. Nothing was sent.',
+                    });
+                    return;
+                  }
+                }
+                await runAgent({
+                  task: 'answer_clarification',
+                  customerMessage: answer.trim(),
+                  handoffId,
+                  version: handoff.currentVersion,
+                  clarification: {
+                    id: item.id,
+                    missingInformation: item.missingInformation,
+                    reason: item.reason,
+                  },
+                });
+              })()
             }
           >
             {act.state === 'working' ? 'Working…' : 'Send answer'}
@@ -428,8 +467,9 @@ export default function Status({ handoffId }: { handoffId: string }) {
         <div className="claims-step">
           <h2>Counter-offer: {resolutionText(offered.resolution)}</h2>
           <p>
-            Your approver decides this in the Porden dashboard. Nothing is sent to the courier until
-            then. This page updates when they decide.
+            Shop staff decide this exact version on the{' '}
+            <Link href={`/staff/${encodeURIComponent(handoffId)}`}>approvals</Link> page. This page
+            updates when they decide.
           </p>
         </div>
       )}
@@ -456,7 +496,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
           </p>
           <p>
             <a
-              href={`${courierOrigin}/claims/${encodeURIComponent(handoffId)}`}
+              href={`${courierOrigin}/desk/${encodeURIComponent(handoffId)}`}
               target="_blank"
               rel="noreferrer"
             >
@@ -480,12 +520,12 @@ export default function Status({ handoffId }: { handoffId: string }) {
               </span>
             )}
             {completionCheck?.state === 'not_checked' &&
-              `${completionCheck.message} Use “Verify receipts” below to try again.`}
+              `${completionCheck.message} Reload this page to try again.`}
             {(!completionCheck || completionCheck.state === 'checking') &&
               'Verifying the courier’s completion receipt…'}
           </p>
           <p>
-            <Link href="/claims/new">File another claim</Link>
+            <Link href="/">Report another problem</Link>
           </p>
         </div>
       )}
@@ -533,12 +573,8 @@ export default function Status({ handoffId }: { handoffId: string }) {
 
       {sent && (
         <section className="claims-section" aria-labelledby="sent-title">
-          <h2 id="sent-title">What the courier received</h2>
-          <p>
-            The courier’s own site ({new URL(courierOrigin).host}) wrote the case after you approved
-            it in the courier’s window. This site cannot write there.
-          </p>
-          {sentCase && (
+          <h2 id="sent-title">Sent to the courier</h2>
+          {sentCase ? (
             <ul className="claims-rows">
               <li>
                 <span>Shared</span>
@@ -556,27 +592,14 @@ export default function Status({ handoffId }: { handoffId: string }) {
                     .join(', ') || 'Nothing'}
                 </span>
               </li>
-              <li>
-                <span>
-                  Courier’s signed receipt
-                  <span className="hint">
-                    Case <code>{sentCase.receipt.receiverCaseId}</code>
-                  </span>
-                </span>
-                <span className="end claims-valid">
-                  Signature valid, checked {when(sentCase.receipt.receivedAt)}
-                </span>
-              </li>
             </ul>
+          ) : (
+            <p>The courier has the case.</p>
           )}
         </section>
       )}
 
-      <History
-        handoff={handoff}
-        checks={checks}
-        onCheckAll={() => void checkAll(handoff.receipts)}
-      />
+      <History handoff={handoff} checks={checks} />
 
       {view.versions.length > 1 && (
         <section className="claims-section" aria-labelledby="versions-title">

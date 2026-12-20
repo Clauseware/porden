@@ -1,6 +1,7 @@
 /* Receipt checker. Colours and fonts come from apps/brand.css; layout reuses globals.css. */
 .verify {
   max-width: 720px;
+  padding-top: 0;
 }
 .verify h1 {
   margin-bottom: 12px;
@@ -33,16 +34,15 @@
 }
 .verify-card {
   border: 1px solid var(--border);
-  border-left: 4px solid var(--field-border);
   border-radius: 12px;
   background: var(--surface);
   padding: 20px 24px;
 }
 .verify-card.valid {
-  border-left-color: var(--success);
+  border-color: var(--success);
 }
 .verify-card.invalid {
-  border-left-color: var(--danger);
+  border-color: var(--danger);
 }
 .verify-card h2 {
   margin: 0 0 8px;

@@ -3,7 +3,7 @@
 import type { ClaimView } from '@porden/contracts/delivery-claims';
 import { PordenError } from '@porden/sdk';
 import { verifyReceipt } from '../../../../claims-client';
-import { actionText, RECEIPT_NOTICE, when } from '../copy';
+import { actionText, when } from '../copy';
 
 export type Check =
   | { state: 'checking' }
@@ -39,30 +39,12 @@ function CheckText({ check }: { check: Check | undefined }) {
   return check.message;
 }
 
-export function History(props: {
-  handoff: Handoff;
-  checks: ReadonlyMap<string, Check>;
-  onCheckAll: () => void;
-}) {
+export function History(props: { handoff: Handoff; checks: ReadonlyMap<string, Check> }) {
   const { handoff, checks } = props;
   const receipts = [...handoff.receipts].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
-  const latest = receipts.at(-1);
-  const checking = receipts.some((receipt) => checks.get(receipt.receiptId)?.state === 'checking');
   return (
     <section className="claims-section" aria-labelledby="history-title">
-      <div className="claims-head">
-        <h2 id="history-title">History</h2>
-        {receipts.length > 0 && (
-          <button
-            type="button"
-            className="secondary"
-            disabled={checking}
-            onClick={props.onCheckAll}
-          >
-            {checking ? 'Verifying…' : 'Verify receipts'}
-          </button>
-        )}
-      </div>
+      <h2 id="history-title">History</h2>
       {receipts.length === 0 ? (
         <p className="hint">Nothing is recorded yet.</p>
       ) : (
@@ -77,21 +59,14 @@ export function History(props: {
                 </span>
               </span>
               <span className="end" role="status">
-                <CheckText check={checks.get(receipt.receiptId)} />
+                {checks.get(receipt.receiptId)?.state !== 'valid' && (
+                  <CheckText check={checks.get(receipt.receiptId)} />
+                )}
               </span>
             </li>
           ))}
         </ol>
       )}
-      {latest && (
-        <p>
-          <a href={`/verify#${latest.signedReceipt}`} target="_blank" rel="noreferrer">
-            Open the latest receipt on the verify page (new tab)
-          </a>
-          . Change one character there, and the receipt is not valid.
-        </p>
-      )}
-      <p className="hint">{RECEIPT_NOTICE}</p>
     </section>
   );
 }

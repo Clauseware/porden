@@ -3,6 +3,7 @@
 import { ClaimView, type ClaimPolicy, type OrderFacts } from '@porden/contracts/delivery-claims';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { photoUploadBody } from '../../../../claim-photo-file';
 import { proposeClaimAction, submitClaimProposal, type ClaimTurn } from '../../../../claims-agent';
 import { createMerchantClaimsClient } from '../../../../claims-client';
 import ClaimsSession from '../../../../claims-session';
@@ -37,16 +38,33 @@ type Phase =
     }
   | { state: 'unknown'; operationId?: string; checking: boolean; text: string };
 
-const SAMPLE_REQUEST =
-  'The vase arrived shattered and the box was crushed. Please send a replacement.';
+const SAMPLES = [
+  {
+    id: 'replacement',
+    label: 'Replacement',
+    text: 'The vase arrived shattered and the box was crushed. Please send a replacement. I have a photo of the damage.',
+  },
+  {
+    id: 'clarify',
+    label: '$40 refund without a photo',
+    text: 'The vase arrived cracked. Please refund 40.00 USD. I do not have a photo.',
+  },
+  {
+    id: 'counter',
+    label: 'Full refund',
+    text: 'The vase arrived shattered. I have a photo of the damage. I want a full refund. Do not share my delivery address.',
+  },
+] as const;
 
 export default function FileClaim() {
   const [client] = useState(() => createMerchantClaimsClient());
   const [facts, setFacts] = useState<Facts>({ state: 'loading' });
   const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState('');
+  const [photoFile, setPhotoFile] = useState<File | undefined>();
   const [phase, setPhase] = useState<Phase>({ state: 'idle' });
   const [tick, setTick] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const resultRef = useRef<HTMLHeadingElement>(null);
   const proposedRef = useRef<HTMLHeadingElement>(null);
@@ -86,10 +104,24 @@ export default function FileClaim() {
   const working = phase.state === 'working' || phase.state === 'unknown';
   const canSend = facts.state === 'ready' && text.trim().length > 0 && !working;
 
+  useEffect(() => {
+    if (phase.state !== 'working') return;
+    const started = Date.now();
+    const timer = window.setInterval(
+      () => setElapsed(Math.floor((Date.now() - started) / 1000)),
+      1000,
+    );
+    return () => window.clearInterval(timer);
+  }, [phase.state]);
+
   async function send() {
     if (facts.state !== 'ready' || !canSend) return;
     const message = text.trim();
-    setPhase({ state: 'working', text: 'The assistant is preparing a claim…' });
+    setElapsed(0);
+    setPhase({
+      state: 'working',
+      text: 'The shop assistant on this site is drafting a claim from your message.',
+    });
     try {
       const agent = await loadAgent();
       const turn = await proposeClaimAction(agent.engine, agent.actionBindings, {
@@ -132,10 +164,17 @@ export default function FileClaim() {
         });
         return;
       }
+      const filed = {
+        ...turn,
+        arguments: {
+          ...turn.arguments,
+          photoProvided: Boolean(photoFile),
+        },
+      };
       setMessages((previous) => [...previous, { role: 'customer', text: message }]);
       setPhase({
         state: 'proposed',
-        proposal: { turn, agent, approvedFields: derived.approvedFields },
+        proposal: { turn: filed, agent, approvedFields: derived.approvedFields },
       });
     } catch {
       setPhase({
@@ -144,6 +183,16 @@ export default function FileClaim() {
         title: 'Not sent',
         text: 'This page could not reach the assistant. Nothing was sent. Your message is still in the box. Try again.',
       });
+    }
+  }
+
+  async function attachPhoto(handoffId: string) {
+    if (!photoFile) return true;
+    try {
+      await client.uploadPhoto(await photoUploadBody(photoFile, handoffId));
+      return true;
+    } catch {
+      return false;
     }
   }
 
@@ -156,12 +205,15 @@ export default function FileClaim() {
     });
     try {
       const mutation = await client.operation(operationId);
+      const photoSaved = await attachPhoto(mutation.handoff.id);
       setText('');
       setPhase({
         state: 'result',
-        tone: 'ok',
+        tone: photoSaved ? 'ok' : 'error',
         title: 'Claim sent',
-        text: 'The server recorded your claim.',
+        text: photoSaved
+          ? 'The server recorded your claim.'
+          : 'The server recorded your claim. The photo could not be saved. Use a JPEG, PNG or WebP under 1 MB.',
         claimId: mutation.handoff.id,
       });
     } catch {
@@ -180,14 +232,17 @@ export default function FileClaim() {
       const outcome = await submitClaimProposal(proposal.agent.engine, proposal.turn);
       if (outcome.status === 'succeeded') {
         const view = ClaimView.safeParse(outcome.result);
+        const photoSaved = view.success ? await attachPhoto(view.data.handoff.id) : !photoFile;
         setText('');
         setPhase({
           state: 'result',
-          tone: 'ok',
+          tone: photoSaved ? 'ok' : 'error',
           title: 'Claim sent',
-          text: view.success
-            ? 'The server recorded your claim.'
-            : 'The server accepted your claim. This page could not read its status.',
+          text: !view.success
+            ? 'The server accepted your claim. This page could not read its status.'
+            : photoSaved
+              ? 'The server recorded your claim.'
+              : 'The server recorded your claim. The photo could not be saved. Use a JPEG, PNG or WebP under 1 MB.',
           ...(view.success ? { claimId: view.data.handoff.id } : {}),
         });
       } else if (outcome.status === 'refused') {
@@ -210,14 +265,14 @@ export default function FileClaim() {
         setPhase({
           state: 'unknown',
           checking: false,
-          text: 'The outcome is not known. Nothing is sent again automatically. If you are unsure, ask the merchant before you file this claim again.',
+          text: 'The outcome is not known. Nothing is sent again automatically. If you are unsure, ask the shop before you file this claim again.',
         });
       }
     } catch {
       setPhase({
         state: 'unknown',
         checking: false,
-        text: 'The outcome is not known. Nothing is sent again automatically. If you are unsure, ask the merchant before you file this claim again.',
+        text: 'The outcome is not known. Nothing is sent again automatically. If you are unsure, ask the shop before you file this claim again.',
       });
     }
   }
@@ -226,7 +281,7 @@ export default function FileClaim() {
     return (
       <section className="claims-page" aria-live="polite" aria-busy="true">
         <h1 ref={titleRef} tabIndex={-1}>
-          File a claim
+          Report a problem
         </h1>
         <p role="status">Loading your order and the courier’s policy…</p>
       </section>
@@ -237,7 +292,7 @@ export default function FileClaim() {
     return (
       <section className="claims-page">
         <h1 ref={titleRef} tabIndex={-1}>
-          File a claim
+          Report a problem
         </h1>
         <ClaimsSession
           onStarted={() => {
@@ -253,7 +308,7 @@ export default function FileClaim() {
     return (
       <section className="claims-page" aria-live="polite">
         <h1 ref={titleRef} tabIndex={-1}>
-          File a claim
+          Report a problem
         </h1>
         <p className="notice danger" role="alert">
           {facts.message}
@@ -279,11 +334,11 @@ export default function FileClaim() {
   return (
     <section className="claims-page">
       <h1 ref={titleRef} tabIndex={-1}>
-        File a claim
+        Report a problem
       </h1>
       <p className="hint">
-        Order {order.orderReference} · {order.description} · {order.parcelClass} parcel · declared
-        value {moneyText(order.declaredValueMinor, order.currency)}
+        Order {order.orderReference} · {order.description} · {order.parcelClass} parcel · item value{' '}
+        {moneyText(order.declaredValueMinor, order.currency)}
       </p>
 
       {messages.some((message) => message.role === 'assistant') && (
@@ -298,6 +353,7 @@ export default function FileClaim() {
 
       {drafting && (
         <form
+          className="claims-step"
           onSubmit={(event) => {
             event.preventDefault();
             void send();
@@ -313,32 +369,52 @@ export default function FileClaim() {
             onChange={(event) => setText(event.target.value)}
             aria-describedby="damage-hint"
           />
+          <p className="hint">Or start from a sample</p>
+          <div className="sample-row">
+            {SAMPLES.map((sample) => (
+              <button
+                key={sample.id}
+                type="button"
+                className="secondary"
+                disabled={working}
+                onClick={() => {
+                  setText(sample.text);
+                  inputRef.current?.focus();
+                }}
+              >
+                {sample.label}
+              </button>
+            ))}
+          </div>
+          <label htmlFor="photo">Photo of the damage</label>
+          <input
+            id="photo"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            disabled={working}
+            onChange={(event) => setPhotoFile(event.target.files?.[0])}
+          />
+          <p className="hint">
+            JPEG, PNG or WebP, up to 1 MB. A refund over 25.00 USD needs a photo.
+          </p>
+          <p className="hint" id="damage-hint">
+            The shop assistant drafts the claim. You review it before anything is sent.
+          </p>
           <div className="actions">
             <button type="submit" disabled={!canSend}>
               {phase.state === 'working' ? 'Working…' : 'Send'}
             </button>
-            <button
-              type="button"
-              className="secondary"
-              disabled={working}
-              onClick={() => {
-                setText(SAMPLE_REQUEST);
-                inputRef.current?.focus();
-              }}
-            >
-              Use a sample request
-            </button>
           </div>
-          <p className="hint" id="damage-hint">
-            The assistant drafts the claim. You review it before anything is sent. The sample asks
-            for a replacement, which the courier’s policy accepts. Ask for a refund to see the
-            courier’s question and counter-offer.
-          </p>
         </form>
       )}
 
       <div aria-live="polite" className="claims-live">
-        {phase.state === 'working' && <p role="status">{phase.text}</p>}
+        {phase.state === 'working' && (
+          <p role="status">
+            {phase.text} {elapsed}s so far. The free model can take up to a minute. Keep this tab
+            open.
+          </p>
+        )}
 
         {phase.state === 'proposed' && (
           <div className="claims-step">
@@ -375,7 +451,12 @@ export default function FileClaim() {
             <p>{phase.text}</p>
             {phase.claimId && (
               <p>
-                <Link href={`/claims/${encodeURIComponent(phase.claimId)}`}>Open your claim</Link>
+                <Link
+                  href={`/claims/${encodeURIComponent(phase.claimId)}`}
+                  data-handoff-id={phase.claimId}
+                >
+                  Open this order
+                </Link>
               </p>
             )}
           </div>

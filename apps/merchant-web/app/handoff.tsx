@@ -244,7 +244,7 @@ export default function Handoff({ debug }: { debug?: DebugState }) {
           porden<span> / merchant</span>
         </Link>
         <nav className="topnav" aria-label="Merchant">
-          <Link href="/claims/new">File a damage claim</Link>
+          <Link href="/">File a damage claim</Link>
           <Link href="/tasks">Company A task integration</Link>
         </nav>
       </header>

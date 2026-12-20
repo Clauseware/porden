@@ -13,7 +13,7 @@ type View =
   | { state: 'error'; message: string }
   | { state: 'ready'; list: MerchantClaimList };
 
-// The signed-in customer's claims, newest first. Each claim's status is read on its own page.
+// The signed-in customer's claims, newest first. Each claim opens from this list.
 export default function ClaimList() {
   const [view, setView] = useState<View>({ state: 'loading' });
   const [tick, setTick] = useState(0);
@@ -49,7 +49,7 @@ export default function ClaimList() {
   }
 
   return (
-    <section className="claims-page" aria-live="polite" aria-busy={view.state === 'loading'}>
+    <section className="claims-page wide" aria-live="polite" aria-busy={view.state === 'loading'}>
       <h1 ref={headingRef} tabIndex={-1}>
         Your claims
       </h1>
@@ -68,14 +68,17 @@ export default function ClaimList() {
       )}
       {view.state === 'ready' && !view.list.items.length && (
         <p>
-          You have no claims yet. <Link href="/claims/new">File a claim</Link>
+          No claims yet. If something arrived damaged, <Link href="/">report a problem</Link>.
         </p>
       )}
       {view.state === 'ready' && view.list.items.length > 0 && (
         <ul className="claims-rows">
           {view.list.items.map((item) => (
             <li key={item.handoffId}>
-              <Link href={`/claims/${encodeURIComponent(item.handoffId)}`}>
+              <Link
+                href={`/claims/${encodeURIComponent(item.handoffId)}`}
+                data-handoff-id={item.handoffId}
+              >
                 <strong>{item.orderReference}</strong>
                 <span className="end">Filed {when(item.filedAt)}</span>
               </Link>
