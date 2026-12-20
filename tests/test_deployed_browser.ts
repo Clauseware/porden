@@ -142,7 +142,7 @@ try {
   try {
     const courier = await context.newPage();
     await courier.goto(origins.courier);
-    await courier.getByText(/^Return to the merchant site. When it asks you, open the courier approval window and/).waitFor();
+    await courier.getByLabel('Ask the courier agent').waitFor();
     const merchant = await context.newPage();
     await merchant.goto(origins.merchant);
     await merchant.getByLabel('What happened?').waitFor();

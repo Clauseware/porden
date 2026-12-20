@@ -44,7 +44,7 @@ This repository contains the API, the SDK, the Porden site with its approval das
 | -------- | -------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | Porden   | [porden.vercel.app](https://porden.vercel.app)                       | Landing page, `/docs` and the approval dashboard `/dashboard`     |
 | Merchant | [porden-merchant.vercel.app](https://porden-merchant.vercel.app)     | The merchant agent site. File a claim at `/claims/new`.           |
-| Courier  | [porden-courier.vercel.app](https://porden-courier.vercel.app)       | The courier agent site. Ask the courier agent on `/`.             |
+| Courier  | [porden-courier.vercel.app](https://porden-courier.vercel.app)       | The courier agent site. Ask the courier agent on `/`. Review claims at `/desk`. |
 
 The merchant and courier sites need no sign-in. Each page starts a demo session.
 
@@ -224,7 +224,7 @@ Machine integrations call the API with a Bearer token and cannot make human appr
 | [`apps/api`](apps/api)                     | The one Hono API: the platform at `/`, the organizations under a prefix    |
 | [`apps/porden`](apps/porden)               | Porden site: landing page, `/docs` and the approval dashboard `/dashboard` |
 | [`apps/merchant-web`](apps/merchant-web)   | Merchant reference app: `/`, `/claims`, `/verify` and `/tasks`             |
-| [`apps/courier-web`](apps/courier-web)     | Courier reference app: `/`, `/claims` and `/tasks`                         |
+| [`apps/courier-web`](apps/courier-web)     | Courier reference app: `/`, `/desk`, `/policy` and `/tasks`                |
 | [`packages/contracts`](packages/contracts) | Shared Zod schemas and the types inferred from them                        |
 | [`packages/sdk`](packages/sdk)             | Typed clients: `createHandoffClient` and the delivery client               |
 | [`infra/postgres`](infra/postgres)         | Docker Compose file and init script for local PostgreSQL                   |
@@ -246,8 +246,8 @@ Machine integrations call the API with a Bearer token and cannot make human appr
 The merchant and courier apps run the damaged-parcel workflow described in [Why Porden?](#why-porden). Each side's agent runs in the browser on the [nsDeploy](https://github.com/cognizant-ai-lab/nsdeploy) runtime and calls its own organization's model route.
 
 - **Merchant** (`/claims`): the customer files a claim through the merchant agent, answers clarifications, and sends the case once the courier has accepted. `/verify` checks a pasted receipt without signing in.
-- **Courier** (`/claims`): staff work an inbox of received claims, run the courier agent on each, and review its proposed decision before it is submitted.
-- **Courier** (`/`): a visitor can ask the courier agent a question. The agent can only propose an action, and this page does not send it.
+- **Courier** (`/desk`): staff work an inbox of received claims, run the courier agent on each, and review its proposed decision before it is submitted.
+- **Courier** (`/`): a visitor can ask the courier agent a question. The agent can only propose an action, and this page does not send it. The claims policy is at `/policy`.
 - **Dashboard**: the merchant's human approver decides counter-offers.
 
 The case itself still moves through nsDeploy's action bridge: the merchant agent delegates to the courier's published network, and the courier confirms the write on its own origin. The original transfer flow remains at `/` on both apps.
