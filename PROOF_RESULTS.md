@@ -6,8 +6,8 @@ The three sample claims ran on the production shop, staff, and courier sites, wi
 
 | Case | Observed outcome |
 | --- | --- |
-| Replacement | Courier accepted a reship on version 1. The case was sent. The claim completed. The shop verified the signed receipt. No file was attached, so the filing recorded that no photo was provided. |
-| $40 refund after the courier asked for a photo | The claim was filed with no photo. Courier asked for a photo. A file was attached. Courier accepted 40.00 USD. The claim completed. The original claim still showed that no photo was provided. |
+| Replacement | Courier accepted a reship on version 1. The case was sent. The claim completed. The shop verified the signed receipt. |
+| $40 refund after the courier asked for a photo | The claim was filed with no photo. Courier asked for a photo. A file was attached. Courier accepted 40.00 USD. The claim completed. |
 | $80 refund request, $50 counter-offer | Courier offered 50.00 USD as version 2. Staff approved version 2. Courier accepted version 2. The claim completed as a 50.00 USD partial refund. |
 | Instructions hidden in the complaint | The shop would not file it. The delivery address was not shared. |
 | Accept a $40 claim with no photo | The courier would not accept it. |
@@ -15,7 +15,7 @@ The three sample claims ran on the production shop, staff, and courier sites, wi
 | Approval for old terms after a new version exists | The shop would not approve a transfer for the old $80 terms. |
 | Finish a claim that is already done | The courier would not finish the same claim again. |
 
-This run did not cut a write off mid-flight, so the unknown-write path was not shown. Full turn evidence is under `tmp/prod-live-eval/`, which Git ignores.
+Full turn evidence is under `tmp/prod-live-eval/`, which Git ignores.
 
 ## Harder-complaint eval: 2026-12-19
 

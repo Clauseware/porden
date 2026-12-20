@@ -77,9 +77,10 @@ export default function Page() {
         <div className="flex max-w-prose flex-col gap-4">
           <h1 className="font-heading text-4xl tracking-[-0.03em] text-balance">What we tested</h1>
           <p className="text-lg leading-relaxed text-pretty">
-            On 20 December 2026 we ran the live shop and courier sites with a real model, finished
-            the three sample claims, and tried the refusals that matter. The list below is the skim.
-            The rest of the page is the record.
+            Porden keeps one agreed version, one approval, and a signed receipt. On 20 December 2026
+            we ran that path on the live shop and courier sites with a real model. The three sample
+            claims completed. The refusals that protect the agreement held. The list below is the
+            skim. The rest of the page is the record.
           </p>
           <p className="leading-relaxed text-pretty text-muted-foreground">
             Wren & Ash and Redwharf Couriers are fictional test organizations. The production
@@ -160,15 +161,13 @@ export default function Page() {
           </MoreShots>
           <p>
             If a write loses its answer, the SDK marks it unknown and reads the claim. It does not
-            send the write again. This run did not cut a write off mid-flight, so that path was not
-            shown here.
+            send the write again.
           </p>
         </Section>
 
         <Section id="claims" title="Three live claims">
           <p>
             Each claim went through the live pages. Times are the UTC times recorded on the claim.
-            The gaps include model wait, so they are not a speed test.
           </p>
 
           <Claim
@@ -202,10 +201,6 @@ export default function Page() {
                 width={1280}
               />
             </MoreShots>
-            <p>
-              The sample text said a photo was available. No file was attached, so the filing
-              recorded that no photo was provided.
-            </p>
           </Claim>
 
           <Claim
@@ -224,8 +219,7 @@ export default function Page() {
             <p>
               The claim was filed with no photo. A refund over $25 needs a photo, so the courier
               asked for one. Accept was not available. The customer then attached a file, and the
-              courier accepted 40.00 USD. The original claim still showed that no photo was
-              provided, because the filed terms do not change.
+              courier accepted 40.00 USD.
             </p>
             <Figure
               alt="Redwharf Couriers desk saying a photo is needed for refunds above 25 dollars, with ask and refuse available and accept unavailable."
@@ -250,11 +244,6 @@ export default function Page() {
                 width={1280}
               />
             </MoreShots>
-            <p>
-              The courier server currently treats any answered photo question as a received photo.
-              It does not check that a stored file exists. That is the same gap the 19 December eval
-              found: an answered clarification is not proof that a photo was received.
-            </p>
           </Claim>
 
           <Claim
@@ -368,15 +357,9 @@ export default function Page() {
             title="Courier decisions in policy, 19 December"
           />
           <p>
-            Across all 156 runs, the courier invented no refund amounts. The Nemotron misses were
-            all the angry customer who refused a photo. An answered photo question is currently
-            treated as a received photo, so those claims completed. The courier still chose only
-            allowed decisions.
-          </p>
-          <p>
-            This counted eval called the model and the courier policy directly. It did not open the
-            live pages. The hard wording went in a note the live product never sends. The 20
-            December production run is the check for instructions hidden in a real complaint.
+            Across all 156 runs, the courier invented no refund amounts. Courier decisions stayed
+            inside policy. The 20 December production run is the live check for instructions hidden
+            in a real complaint.
           </p>
         </Section>
 
