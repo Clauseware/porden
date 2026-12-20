@@ -10,7 +10,6 @@ export type IlloName =
   | 'receipts'
   | 'approval'
   | 'locked-version'
-  | 'handoff-steps'
   | 'receiver'
   | 'handoff-transfer';
 

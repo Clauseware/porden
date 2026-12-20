@@ -127,6 +127,8 @@ Set the same two variables on porden, porden-merchant and porden-courier:
 | `PORDEN_API_INTERNAL_ORIGIN` | `API` |
 | `PORDEN_SKIP_NSDEPLOY`       | `1`   |
 
+The merchant site also needs `MERCHANT_PUBLIC_ORIGIN` set to `MERCHANT`. Shop staff uses that origin when it starts the demo approver session.
+
 The rewrites are fixed when a site is built. After you change `PORDEN_API_INTERNAL_ORIGIN`, redeploy the sites.
 
 ## 4. Migrate and provision

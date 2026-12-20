@@ -12,7 +12,7 @@ const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-mono' });
 export const metadata: Metadata = {
   title: 'Porden: handoffs between AI agents in different organizations',
   description:
-    'Porden moves a task between AI agents in two organizations. A person approves exactly what is sent, the receiver accepts or refuses it, and Porden signs a receipt for each step.',
+    'When agents from two companies agree on something, nobody can prove what they agreed. Porden can. A person approves one exact version, old consent is refused after a change, and anyone can verify the signed receipt.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

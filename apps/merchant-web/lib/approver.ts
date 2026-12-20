@@ -6,7 +6,9 @@ import {
 } from '@porden/contracts';
 
 const api = process.env.PORDEN_API_INTERNAL_ORIGIN || 'http://127.0.0.1:5300';
-const shopOrigin = process.env.MERCHANT_PUBLIC_ORIGIN || 'http://localhost:4100';
+const shopOrigin =
+  process.env.MERCHANT_PUBLIC_ORIGIN?.trim() || (process.env.VERCEL ? '' : 'http://localhost:4100');
+if (!shopOrigin) throw new Error('MERCHANT_PUBLIC_ORIGIN is required');
 
 type Session = { cookie: string; csrf: string };
 
