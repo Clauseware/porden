@@ -74,15 +74,6 @@ export function Start() {
               View the source
             </Button>
           </div>
-          <p className="text-sm text-muted-foreground">
-            <Link className="underline-offset-4 hover:underline" href="/docs/receipt-kit">
-              Receipt verifier kit
-            </Link>
-            {' · '}
-            <Link className="underline-offset-4 hover:underline" href="/docs/courier-partner">
-              Courier partner kit
-            </Link>
-          </p>
         </div>
       </div>
     </Reveal>
