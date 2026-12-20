@@ -1,0 +1,35 @@
+/* Wren & Ash. Cool stone and glaze, used in daylight at a shop counter. */
+:root {
+  color-scheme: light;
+  --bg: #e7ece8;
+  --surface: #f4f7f4;
+  --surface-raised: #dce4de;
+  --text: #1b2420;
+  --muted: #4d5b54;
+  --border: #c3cdc6;
+  --field-border: #6d7c74;
+  --accent: #1f5c4d;
+  --accent-hover: #17483c;
+  --on-accent: #f4f7f4;
+  --header: #1f5c4d;
+  --on-header: #f4f7f4;
+  --header-muted: #d5e4de;
+  --danger: #9b2f2f;
+  --danger-surface: #f3e4e2;
+  --success: #1f5c4d;
+  --lavender: var(--accent);
+  --lavender-hover: var(--accent-hover);
+  --on-lavender: var(--on-accent);
+  --font: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Literata', 'Iowan Old Style', Palatino, serif;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 var(--font);
+}
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}

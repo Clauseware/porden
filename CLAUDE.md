@@ -50,7 +50,8 @@ Applies to the entire repository. More specific instructions may be added only w
 - Avoid unnecessary global state, custom hooks, wrappers, and component abstraction.
 - Keep state minimal and derive display values from existing state when possible.
 - Make loading, approval, cancellation, refusal, success, and error states explicit and accessible.
-- Follow Porden's dark-only identity: Oxide Lavender `#C5A1C9` (primary), Near Black `#0C0C0E` (background), Charcoal `#1A1A1F` (surface), Off White `#F5F5F5` (text). Use the tokens in `apps/brand.css` and the `PordenSymbol` logo in `apps/logo.tsx`; do not hard-code colours. `apps/porden` keeps its semantic theme tokens in `apps/porden/app/globals.css` and the Connector mark in `apps/porden/public/porden-mark.svg`.
+- Porden (`apps/porden`) follows the dark-only identity: Oxide Lavender `#C5A1C9` (primary), Near Black `#0C0C0E` (background), Charcoal `#1A1A1F` (surface), Off White `#F5F5F5` (text). Use the tokens in `apps/brand.css` and the `PordenSymbol` logo in `apps/logo.tsx`; do not hard-code colours. `apps/porden` keeps its semantic theme tokens in `apps/porden/app/globals.css` and the Connector mark in `apps/porden/public/porden-mark.svg`.
+- Wren & Ash (`apps/merchant-web`) uses the tokens in `apps/wren.css`. Redwharf Couriers (`apps/courier-web`) uses the tokens in `apps/redwharf.css`. Those sites do not use Porden's dark identity. Do not hard-code colours in their components.
 - Prioritize usable, readable interfaces and the working end-to-end flow before polish.
 
 ## Testing and delivery
