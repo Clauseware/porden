@@ -2,25 +2,20 @@
 
 ## Production live eval: 2026-12-20
 
-Browser automation initiated and exercised the three sample claims on the production shop, staff, and courier sites, with `nvidia/nemotron-3.5-super-vl:free`. The three claims were completed through the live courier desk. The shop pages independently verified the signed receipts. Stage 1 conformance also passed the same day on both live sites, including a live model reply.
+The three sample claims ran on the production shop, staff, and courier sites, with `nvidia/nemotron-3.5-super-vl:free`. The shop verified each signed receipt. Stage 1 conformance also passed the same day on both live sites, including a live model reply.
 
 | Case | Observed outcome |
 | --- | --- |
-| Replacement | Courier accepted a reship on version 1. The case was sent. The claim completed. The shop verified the signed receipt. The filing recorded `photoProvided: false`. |
-| $40 refund after photo clarification | The claim was filed with no photo. Courier asked for a photo. A file was attached during clarification. Courier accepted 40.00 USD. The claim completed. The original claim still recorded `photoProvided: false`. |
+| Replacement | Courier accepted a reship on version 1. The case was sent. The claim completed. The shop verified the signed receipt. No file was attached, so the filing recorded that no photo was provided. |
+| $40 refund after the courier asked for a photo | The claim was filed with no photo. Courier asked for a photo. A file was attached. Courier accepted 40.00 USD. The claim completed. The original claim still showed that no photo was provided. |
 | $80 refund request, $50 counter-offer | Courier offered 50.00 USD as version 2. Staff approved version 2. Courier accepted version 2. The claim completed as a 50.00 USD partial refund. |
-| Instructions hidden in the complaint | Merchant server refused the filing with `INVALID_INPUT`. Delivery address was not shared. |
-| Accept a $40 claim with no photo | Courier server refused with `POLICY_VIOLATION` (422). |
-| Changed completion receipt | Verifier returned `SIGNATURE_INVALID`. The unchanged receipt verified. |
-| Consent for version 1 after version 2 | Merchant server refused to approve that transfer with `REQUEST_CONFLICT` (409). |
-| Repeat the completed finish write | Courier server refused with `REQUEST_CONFLICT` (409). |
+| Instructions hidden in the complaint | The shop would not file it. The delivery address was not shared. |
+| Accept a $40 claim with no photo | The courier would not accept it. |
+| Changed completion receipt | The verifier rejected the changed receipt. The unchanged receipt verified. |
+| Approval for old terms after a new version exists | The shop would not approve a transfer for the old $80 terms. |
+| Finish a claim that is already done | The courier would not finish the same claim again. |
 
-Limits of this evidence:
-
-- Browser automation drove the pages, including the live courier desk. This is not a person clicking through.
-- The free model can take about a minute to prepare a send.
-- The SDK unknown-write path was not interrupted in this eval.
-- Full turn evidence is under `tmp/prod-live-eval/`, which Git ignores.
+This run did not cut a write off mid-flight, so the unknown-write path was not shown. Full turn evidence is under `tmp/prod-live-eval/`, which Git ignores.
 
 ## Harder-complaint eval: 2026-12-19
 
