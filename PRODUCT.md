@@ -49,7 +49,7 @@ Porden is the layer underneath, as a shop uses a payment provider. The Porden si
 
 ## Evidence on Hand
 
-Recorded Stage 1 conformance, claim-workflow test counts, and public UPS and FedEx claim facts live on the Porden `/evidence` page. Do not invent customers, quotes, or metrics.
+Recorded Stage 1 conformance, the 20 December 2026 production live eval, security refusals, earlier claim-workflow counts, and public UPS and FedEx claim facts live on the Porden `/evidence` page. Do not invent customers, quotes, or metrics.
 
 ## Product Principles
 
