@@ -27,7 +27,8 @@ export function deliveryPlatform(config: Config, fetcher: Fetcher) {
     baseUrl: integration.origin + '/api/v1',
     token: integration.token,
     fetch: (url, init) =>
-      fetcher(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(5000) }),
+      // Production listing of received handoffs has taken about 9 seconds.
+      fetcher(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(20_000) }),
   });
   const handoff = async (governance: Pick<z.infer<typeof DeliveryGovernance>, 'handoffId'>) => {
     const [session, state] = await Promise.all([

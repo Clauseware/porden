@@ -189,6 +189,6 @@ bun --env-file=tmp/vercel/browser-check.env tests/test_deployed_browser.ts
 - **One-click dashboard sign-in.** With `PORDEN_DEMO_LOGIN` set, anyone with the Porden URL can sign in as that approver and decide the merchant's handoffs.
 - **Rate limits are per instance.** The session, sign-in and receipt-verifier limits are counted in each function instance's memory, so on Vercel they are weaker than on one server.
 - **The Bun runtime on Vercel is in beta.**
-- **120 seconds before the first byte.** Vercel ends a rewritten request that has not answered in 120 seconds. The model route always answers within 110 seconds. Listing courier claims can take longer only if the platform API is slow on every item.
+- **120 seconds before the first byte.** Vercel ends a rewritten request that has not answered in 120 seconds. The model route always answers within 110 seconds. Listing courier claims waits up to 20 seconds for each platform call.
 - **The organization APIs reach the platform through the Porden site.** `PORDEN_API_ORIGIN` is the Porden site, because the platform signs its receipts with that origin. A call goes from porden-api to porden and back to porden-api.
 - **Separate sites.** Each `*.vercel.app` URL is its own site to the browser. The courier window opened from the merchant site is a top-level window, so its `SameSite=Lax` session cookie still applies. Use the browser check to confirm this.
