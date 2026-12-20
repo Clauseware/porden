@@ -28,10 +28,10 @@ export type SentCase = { receipt: VerifiedReceipt; approvedFields: readonly Clai
 // "Open action site" box that opens the courier window from a real click, then approval in that
 // window.
 const STEPS = [
-  'This site records your consent, for these fields only',
-  'Your assistant asks the courier’s assistant how to file the case',
-  'You approve the write in the courier’s own window',
-  'This site verifies the courier’s signed receipt',
+  'Recording what you agreed to share',
+  'Asking the courier to file the case',
+  'Approve the case in the courier window',
+  'Checking the courier’s receipt',
 ];
 const STEP_HINT = [
   'Recording your consent…',
@@ -78,7 +78,7 @@ export function SendCase(props: {
         if (active)
           setSaved({
             state: 'error',
-            message: failureText(error, 'This merchant account did not file this claim.'),
+            message: failureText(error, 'This shop account did not file this claim.'),
           });
       });
     return () => {
@@ -280,8 +280,8 @@ export function SendCase(props: {
     <div className="claims-step">
       <h2>Send case to courier</h2>
       <p>
-        The courier accepted version {version}. Your consent covers this version only. The courier’s
-        own site ({new URL(props.courierOrigin).host}) writes the case after you approve it there.
+        The courier accepted version {version}. Share the details below, then approve the case on
+        the courier site.
       </p>
       {saved.state === 'loading' && <p role="status">Loading the details you agreed to share…</p>}
       {saved.state === 'error' && (

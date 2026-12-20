@@ -6,6 +6,16 @@ const config: NextConfig = {
   transpilePackages: ['@porden/sdk', '@porden/contracts'],
   // The proxied model route can wait on provider rate limits for longer than the 30 s default.
   experimental: { proxyTimeout: 120_000 },
+  async redirects() {
+    return [
+      { source: '/help', destination: '/', permanent: false },
+      { source: '/orders', destination: '/claims', permanent: false },
+      { source: '/orders/:id', destination: '/claims/:id', permanent: false },
+      { source: '/office', destination: '/staff', permanent: false },
+      { source: '/office/receipts', destination: '/verify', permanent: false },
+      { source: '/office/:id', destination: '/staff/:id', permanent: false },
+    ];
+  },
   async rewrites() {
     return [
       {

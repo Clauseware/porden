@@ -43,7 +43,7 @@ This repository contains the API, the SDK, the Porden site with its approval das
 | Site     | URL                                                                  | What it holds                                                     |
 | -------- | -------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | Porden   | [porden.vercel.app](https://porden.vercel.app)                       | Landing page, `/docs` and the approval dashboard `/dashboard`     |
-| Merchant | [porden-merchant.vercel.app](https://porden-merchant.vercel.app)     | The merchant agent site. File a claim at `/claims/new`.           |
+| Merchant | [porden-merchant.vercel.app](https://porden-merchant.vercel.app)     | The merchant agent site. Report a problem at `/claims/new`. Follow it at `/claims`. |
 | Courier  | [porden-courier.vercel.app](https://porden-courier.vercel.app)       | The courier agent site. Ask the courier agent on `/`. Review claims at `/desk`. |
 
 The merchant and courier sites need no sign-in. Each page starts a demo session.
@@ -223,7 +223,7 @@ Machine integrations call the API with a Bearer token and cannot make human appr
 | ------------------------------------------ | -------------------------------------------------------------------------- |
 | [`apps/api`](apps/api)                     | The one Hono API: the platform at `/`, the organizations under a prefix    |
 | [`apps/porden`](apps/porden)               | Porden site: landing page, `/docs` and the approval dashboard `/dashboard` |
-| [`apps/merchant-web`](apps/merchant-web)   | Merchant reference app: `/`, `/claims`, `/verify` and `/tasks`             |
+| [`apps/merchant-web`](apps/merchant-web)   | Merchant reference app: `/`, `/claims`, `/staff`, `/verify` and `/tasks`   |
 | [`apps/courier-web`](apps/courier-web)     | Courier reference app: `/`, `/desk`, `/policy` and `/tasks`                |
 | [`packages/contracts`](packages/contracts) | Shared Zod schemas and the types inferred from them                        |
 | [`packages/sdk`](packages/sdk)             | Typed clients: `createHandoffClient` and the delivery client               |
@@ -245,12 +245,12 @@ Machine integrations call the API with a Bearer token and cannot make human appr
 
 The merchant and courier apps run the damaged-parcel workflow described in [Why Porden?](#why-porden). Each side's agent runs in the browser on the [nsDeploy](https://github.com/cognizant-ai-lab/nsdeploy) runtime and calls its own organization's model route.
 
-- **Merchant** (`/claims`): the customer files a claim through the merchant agent, answers clarifications, and sends the case once the courier has accepted. `/verify` checks a pasted receipt without signing in.
+- **Merchant** (`/`): the customer opens the order, then reports a damaged parcel at `/claims/new`. The claim itself is at `/claims`. Shop staff decide a version at `/staff`. The claim page checks the signed receipt.
 - **Courier** (`/desk`): staff work an inbox of received claims, run the courier agent on each, and review its proposed decision before it is submitted.
 - **Courier** (`/`): a visitor can ask the courier agent a question. The agent can only propose an action, and this page does not send it. The claims policy is at `/policy`.
 - **Dashboard**: the merchant's human approver decides counter-offers.
 
-The case itself still moves through nsDeploy's action bridge: the merchant agent delegates to the courier's published network, and the courier confirms the write on its own origin. The original transfer flow remains at `/` on both apps.
+The case itself still moves through nsDeploy's action bridge: the merchant agent delegates to the courier's published network, and the courier confirms the write on its own origin. The original transfer flow remains at `/handoff` on the merchant app and at `/` on the courier app.
 
 The quick start above also runs this demo. The agents need a model: set `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` in `.env.local`, or enter a model in the AI settings.
 
@@ -281,7 +281,7 @@ $env:PORDEN_TEST_DATABASE_URL='postgres://porden_admin:local-admin-only@127.0.0.
 bun run test:api
 ```
 
-The API tests create their own schemas and remove them afterwards. Browser and real-model suites are described in [CONTRIBUTING.md](CONTRIBUTING.md#browser-and-real-model-tests).
+The API tests create their own schemas and remove them afterwards. Browser and real-model suites are described in [CONTRIBUTING.md](CONTRIBUTING.md#browser-and-real-model-tests). Observed results, including the 19 December 2026 constraint-pressure study of 13 stated and unstated cases, are in [PROOF_RESULTS.md](PROOF_RESULTS.md).
 
 ## Documentation
 
@@ -291,7 +291,7 @@ The API tests create their own schemas and remove them afterwards. Browser and r
 | [docs/WORKSPACE.md](docs/WORKSPACE.md)                                     | The organization APIs, the claim workflow and the transfer flow |
 | [docs/claims-integration-contract.md](docs/claims-integration-contract.md) | The claim workflow: endpoints, agent tasks and receipt verifier |
 | [infra/vercel/README.md](infra/vercel/README.md)                           | Deploying on Vercel with Neon                                   |
-| [PROOF_RESULTS.md](PROOF_RESULTS.md)                                       | Observed test results for each workflow                         |
+| [PROOF_RESULTS.md](PROOF_RESULTS.md)                                       | Observed test results, including the 19 December 2026 study     |
 | [CONTRIBUTING.md](CONTRIBUTING.md)                                         | Branch rules and the full test matrix                           |
 | [vendor/README.md](vendor/README.md)                                       | The nsDeploy pin and how to update it                           |
 

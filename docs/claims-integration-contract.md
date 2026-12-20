@@ -59,8 +59,10 @@ Amounts are integer minor units (cents). Currency is ISO 4217.
 | Method | Path | Body → Response |
 |---|---|---|
 | GET | `/api/v1/orders/DEMO-1042` | → `OrderFacts` |
-| POST | `/api/v1/claims` | `FileClaim` → `ClaimView` (201). Normally submitted by the `merchant_file_claim` action, not by hand. |
+| POST | `/api/v1/claim-photos` | `ClaimPhotoUpload` → `ClaimPhotoCreated` (201). JPEG, PNG or WebP, up to 1 MB. Optional `handoffId` attaches the photo to an existing claim. |
+| POST | `/api/v1/claims` | `FileClaim` → `ClaimView` (201). Normally submitted by the `merchant_file_claim` action, not by hand. Optional `photoId` links a photo uploaded first; the server then records `photoProvided: true`. |
 | GET | `/api/v1/claims/:handoffId` | → `ClaimView` |
+| GET | `/api/v1/claims/:handoffId/photo` | The stored damage photo. No session. 404 if this claim has no photo. |
 | GET | `/api/v1/claims` | → `MerchantClaimList`: the signed-in customer's claims filed on this merchant, newest first (up to 50). |
 | GET | `/api/v1/claims/:handoffId/consent` | → `ClaimConsentResponse`: the exact consented `data` and `approvedFields` for sending the case, or `consent: null` once the case was sent or the claim closed. 404 if this customer did not file the claim here. |
 | POST | `/api/v1/claims/:handoffId/clarifications/resolve` | `ResolveClaimClarification` → `ClaimView` |
@@ -289,6 +291,6 @@ Each item names the backend it uses. Check items off as screens land.
 
 ## 10. Not provided by the backend
 
-- Photo upload. A clarification answer is text; the policy treats any answered `photo_of_damage` clarification as "photo received".
+- A clarification answer is still text. Uploading a photo on that step stores the image; answering the clarification is what the policy treats as "photo received".
 - Visitor BYOK (T7).
 - Merchant approver UI changes beyond the existing dashboard decision.

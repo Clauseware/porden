@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 import { verifyReceipt } from '../../../claims-client';
-import PordenSymbol from '../../../logo';
 import {
   describeFailure,
   describeVerification,
@@ -22,7 +21,13 @@ const HEADINGS: Record<Outcome['state'], string> = {
   error: 'Not checked',
 };
 
-export default function Verifier() {
+export default function Verifier({
+  embedded = false,
+  initialReceipt,
+}: {
+  embedded?: boolean;
+  initialReceipt?: string;
+}) {
   const [text, setText] = useState('');
   const [view, setView] = useState<View>({ state: 'idle' });
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -42,7 +47,7 @@ export default function Verifier() {
   // A claim page can hand over a receipt after the "#". That part of the address never leaves the
   // browser. The receipt is checked once on arrival, so a change made after that shows a difference.
   useEffect(() => {
-    const given = window.location.hash.slice(1);
+    const given = initialReceipt ?? window.location.hash.slice(1);
     if (!/^[\w.-]+$/.test(given) || given.length > RECEIPT_LIMIT) return;
     let active = true;
     const run = async () => {
@@ -59,7 +64,7 @@ export default function Verifier() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialReceipt]);
 
   async function check() {
     if (!canCheck) return;
@@ -73,20 +78,17 @@ export default function Verifier() {
 
   return (
     <>
-      <header className="topbar">
-        <Link className="wordmark" href="/">
-          <PordenSymbol />
-          porden<span> / verify a receipt</span>
-        </Link>
-      </header>
+      {!embedded && (
+        <header className="topbar">
+          <Link className="wordmark" href="/">
+            Wren & Ash
+          </Link>
+        </header>
+      )}
 
       <section className="intro verify">
         <h1>Verify a receipt</h1>
-        <p>
-          Paste a signed receipt (a long text that usually starts with <code>eyJ</code>). This page
-          asks the server to verify the signature. It needs no sign-in, and this site saves nothing.
-          Change any character and verify the receipt again. A changed receipt is not valid.
-        </p>
+        <p>Paste a signed receipt. A changed receipt is not valid.</p>
 
         <form
           className="verify-form"
@@ -117,9 +119,7 @@ export default function Verifier() {
         </form>
 
         <div className="verify-result" aria-live="polite" aria-atomic="true">
-          {view.state === 'idle' && (
-            <p className="verify-hint">No receipt is verified yet. The result shows here.</p>
-          )}
+          {view.state === 'idle' && <p className="verify-hint">The result shows here.</p>}
           {view.state === 'checking' && <p role="status">Verifying the signature…</p>}
           {view.state !== 'idle' && view.state !== 'checking' && (
             <section className={`verify-card ${view.state}`}>

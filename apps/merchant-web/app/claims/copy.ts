@@ -37,31 +37,30 @@ export function when(iso: string) {
   return `${date.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })} UTC`;
 }
 
-export const RECEIPT_NOTICE =
-  'A receipt proves the issuer recorded this. It does not prove the claim was paid, resolved, or that the damage happened.';
-
 // One plain sentence for the claim's state. "Signed receipt verified" needs a valid check.
 export function statusLine(handoff: Handoff, receiptVerified: boolean) {
   const executed = (version: number | null) =>
     version !== null &&
     handoff.executions.some((item) => item.version === version && item.status === 'completed');
   if (handoff.status === 'completed')
-    return receiptVerified ? 'Done. Signed receipt verified.' : 'The courier completed the claim.';
+    return receiptVerified
+      ? 'Done. The signed receipt is valid.'
+      : 'The courier finished the claim.';
   if (handoff.status === 'rejected') return 'The courier refused this claim.';
   if (handoff.status === 'cancelled') return 'This claim is cancelled.';
-  if (handoff.status === 'failed') return 'This claim could not be completed.';
+  if (handoff.status === 'failed') return 'This claim could not be finished.';
   if (handoff.executions.some((item) => item.status === 'reserved'))
-    return 'Checking: sending the case was interrupted, and its outcome is not confirmed yet.';
+    return 'Sending the case was interrupted. The result is not confirmed yet.';
   if (handoff.clarifications.some((item) => item.response === undefined))
     return 'The courier needs more information from you.';
   if (handoff.status === 'draft')
-    return 'Waiting for approval. The courier has not received this claim yet.';
+    return 'Waiting for shop staff. The courier has not received this claim yet.';
   if (handoff.status === 'awaiting_approval')
-    return 'The courier made a counter-offer: needs your approval';
+    return 'The courier offered different terms. Shop staff must decide version 2.';
   if (handoff.status === 'accepted')
     return executed(handoff.acceptedVersion)
-      ? 'You sent the case. Waiting for the courier to complete the claim.'
-      : 'Courier accepted. Ready to send the case.';
+      ? 'You sent the case. Waiting for the courier to finish the claim.'
+      : 'The courier accepted. You can send the case now.';
   return 'Waiting for the courier';
 }
 
@@ -79,8 +78,8 @@ const ACTION_TEXT: Record<string, string> = {
   clarification_resolved: 'Question answered',
   execution_reserved: 'Sending the case started',
   execution_settled: 'Sending the case finished',
-  completed: 'Courier completed the claim',
-  failed: 'Claim could not be completed',
+  completed: 'Courier finished the claim',
+  failed: 'Claim could not be finished',
 };
 export function actionText(action: string) {
   return ACTION_TEXT[action] ?? `Recorded: ${action.replaceAll('_', ' ')}`;
