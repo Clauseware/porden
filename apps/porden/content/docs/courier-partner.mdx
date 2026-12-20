@@ -1,0 +1,40 @@
+---
+title: Courier partner kit
+description: Use Redwharf Couriers as the partner for a damaged-parcel claim, after the customer consents.
+---
+
+Redwharf Couriers is the fictional courier in this demo. A shop can read the courier's public
+rules, send a claim through Porden, and check the courier receipt after the case is sent.
+
+The worked shop is [Wren & Ash](https://porden-merchant.vercel.app). This demo courier accepts a
+sent case from that shop.
+
+## What the courier publishes
+
+- Agent manifest: [agent-manifest.json](https://porden-courier.vercel.app/agent-manifest.json)
+- Claims policy: [claim-policy](https://porden-courier.vercel.app/api/v1/claim-policy)
+- Claims policy for people: [Claims policy](https://porden-courier.vercel.app/policy)
+- Claims desk: [Claims desk](https://porden-courier.vercel.app/desk)
+- Receipt check: `POST https://porden-courier.vercel.app/api/v1/receipts/verify`
+
+The policy is public. The courier server enforces it. Read the live policy for the current photo
+rule and refund cover.
+
+```ts
+const policy = await fetch('https://porden-courier.vercel.app/api/v1/claim-policy').then(
+  (response) => response.json(),
+);
+```
+
+## What a shop must do
+
+1. Keep order facts on the shop server. Do not take the price from the model.
+2. Ask the customer which fields may leave.
+3. Create a versioned claim through Porden, with the courier as the receiver.
+4. If the courier proposes new terms, a person at the shop approves that exact version.
+5. After the courier accepts one exact version, send only the fields the customer approved.
+6. Check the courier receipt against the accepted terms. See the
+   [Receipt verifier kit](./receipt-kit.mdx).
+
+The shop agent can load the courier network after the customer consents. The courier agent can
+accept, ask a question, or make a counter-offer. Porden records each step.

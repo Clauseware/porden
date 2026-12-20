@@ -1,4 +1,13 @@
 {
   "title": "Porden SDK",
-  "pages": ["index", "quickstart", "lifecycle", "receipts", "uncertain-writes", "errors"]
+  "pages": [
+    "index",
+    "quickstart",
+    "lifecycle",
+    "receipts",
+    "receipt-kit",
+    "courier-partner",
+    "uncertain-writes",
+    "errors"
+  ]
 }
