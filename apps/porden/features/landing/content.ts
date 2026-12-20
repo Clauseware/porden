@@ -27,8 +27,6 @@ export const footerColumns = [
       { href: '#developers', label: 'Developers' },
       { href: '#faq', label: 'FAQ' },
       { href: '/evidence', label: 'Evidence' },
-      { href: '/docs/receipt-kit', label: 'Receipt kit' },
-      { href: '/docs/courier-partner', label: 'Courier partner kit' },
     ],
   },
   {
@@ -38,8 +36,6 @@ export const footerColumns = [
       { href: '/docs/quickstart', label: 'Quickstart' },
       { href: '/docs/lifecycle', label: 'Handoff lifecycle' },
       { href: '/docs/receipts', label: 'Signed receipts' },
-      { href: '/docs/receipt-kit', label: 'Receipt kit' },
-      { href: '/docs/courier-partner', label: 'Courier partner kit' },
       { href: '/docs/uncertain-writes', label: 'Uncertain writes' },
       { href: '/docs/errors', label: 'Errors' },
     ],
