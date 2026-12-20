@@ -69,8 +69,17 @@ export const FileClaim = z.strictObject({
   }),
   approvedFields: z.array(z.enum(['orderReference', 'damageDescription', 'deliveryAddress'])).min(2).max(3),
   photoProvided: z.boolean(),
+  photoId: z.uuid().optional(),
   requestedResolution: RequestedResolution,
 });
+export const ClaimPhotoUpload = z.strictObject({
+  contentType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+  imageBase64: z.string().min(1).max(1_400_000),
+  handoffId: z.uuid().optional(),
+});
+export type ClaimPhotoUpload = z.infer<typeof ClaimPhotoUpload>;
+export const ClaimPhotoCreated = z.strictObject({ photoId: z.uuid() });
+export type ClaimPhotoCreated = z.infer<typeof ClaimPhotoCreated>;
 export type FileClaim = z.infer<typeof FileClaim>;
 /** The exact details the customer consented to share, held by the merchant until the case is sent. */
 export const ClaimConsent = z.strictObject({data: FileClaim.shape.data, approvedFields: FileClaim.shape.approvedFields});

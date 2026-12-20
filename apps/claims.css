@@ -1,29 +1,15 @@
-/* Claim pages on both sites. Colours and fonts come from apps/brand.css; buttons, fields and
-   notices come from each site's globals.css. One column, and one bordered box per page: the step
-   the person takes next. */
-.claims-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
-  font-size: 14px;
-}
-.claims-nav a,
-.claims-topbar .wordmark {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
-.claims-topbar {
-  flex-wrap: wrap;
-}
+/* Claim pages on both sites. Colours and fonts come from each site's tokens.
+   One column for a task, a wider list for a work queue. */
 .claims-page {
-  max-width: 640px;
-  margin: 40px auto 0;
+  max-width: 800px;
+}
+.claims-page.wide {
+  max-width: none;
 }
 .claims-page h1 {
-  font-size: 28px;
-  line-height: 1.2;
-  letter-spacing: -0.5px;
+  font-size: 32px;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
   margin: 0 0 8px;
   text-wrap: balance;
 }
@@ -51,17 +37,28 @@
   font-weight: 600;
 }
 .claims-step {
-  margin-top: 24px;
-  padding: 20px;
+  margin-top: 20px;
+  padding: 20px 22px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
+}
+.claim-photo {
+  margin: 16px 0 0;
+}
+.claim-photo img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
 }
 .claims-step > :last-child {
   margin-bottom: 0;
 }
 .claims-section {
-  margin-top: 40px;
+  margin-top: 32px;
 }
 .claims-head {
   display: flex;
@@ -76,7 +73,8 @@
   min-height: 44px;
   margin-top: 12px;
 }
-.claims-head button {
+.claims-head button,
+.claims-page .actions button {
   margin-top: 0;
 }
 .claims-page .notice {
@@ -96,27 +94,45 @@
 }
 .claims-rows {
   list-style: none;
-  margin: 12px 0;
+  margin: 12px 0 0;
   padding: 0;
-  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
 }
 .claims-rows > li {
   border-top: 1px solid var(--border);
 }
-.claims-rows > li:not(:has(> a)),
-.claims-rows > li > a {
+.claims-rows > li:first-child {
+  border-top: 0;
+}
+.claims-rows > li:not(:has(> a)):not(:has(> button)),
+.claims-rows > li > a,
+.claims-rows > li > button {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 4px 16px;
-  padding: 12px 0;
+  padding: 14px 18px;
 }
-.claims-rows > li > a {
+.claims-rows > li > a,
+.claims-rows > li > button {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--text);
   text-decoration: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
-.claims-rows > li > a:hover {
-  background: var(--surface);
+.claims-rows > li > a:hover,
+.claims-rows > li > button:hover {
+  background: var(--surface-raised);
+  color: var(--text);
 }
 .claims-rows .hint {
   display: block;
@@ -144,13 +160,17 @@
 }
 .claims-turns li {
   margin-bottom: 8px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
 }
 .claims-turns strong {
   color: var(--muted);
   font-weight: 600;
 }
 .claims-more {
-  margin-top: 40px;
+  margin-top: 32px;
   border-bottom: 1px solid var(--border);
 }
 .claims-more details {
@@ -162,7 +182,7 @@
   font-weight: 600;
 }
 .claims-more summary:focus-visible {
-  outline: 2px solid var(--lavender);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 .claims-more dl {
@@ -170,21 +190,6 @@
 }
 .claims-more dl > div:last-child {
   border-bottom: 0;
-}
-@media (max-width: 720px) {
-  .claims-page {
-    margin-top: 24px;
-  }
-  .claims-topbar .wordmark {
-    font-size: 24px;
-  }
-  .claims-rows > li:not(:has(> a)),
-  .claims-rows > li > a {
-    flex-direction: column;
-  }
-  .claims-rows .end {
-    text-align: left;
-  }
 }
 .claims-plain {
   margin: 0 0 12px;
@@ -196,4 +201,27 @@
 .claims-page .actions + .hint,
 .claims-page button + .hint {
   margin-top: 12px;
+}
+.sample-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+.sample-row button {
+  margin-top: 0;
+}
+@media (max-width: 720px) {
+  .claims-page h1 {
+    font-size: 28px;
+  }
+  .claims-rows > li:not(:has(> a)):not(:has(> button)),
+  .claims-rows > li > a,
+  .claims-rows > li > button {
+    flex-direction: column;
+    padding: 14px 16px;
+  }
+  .claims-rows .end {
+    text-align: left;
+  }
 }

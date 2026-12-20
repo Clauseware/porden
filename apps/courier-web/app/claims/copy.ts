@@ -10,10 +10,10 @@ import { PordenError } from '@porden/sdk';
 export const STAGE_LABEL: Record<ClaimStage, string> = {
   review: 'Review',
   waiting_for_customer: 'Waiting for customer',
-  waiting_for_merchant_approval: 'Waiting for merchant approval',
-  waiting_for_execution: 'Waiting for execution',
-  execution_unresolved: 'Execution unresolved',
-  ready_to_complete: 'Ready to complete',
+  waiting_for_merchant_approval: 'Waiting for shop approval',
+  waiting_for_execution: 'Waiting for the case',
+  execution_unresolved: 'Send interrupted',
+  ready_to_complete: 'Ready to finish',
   closed: 'Closed',
 };
 
@@ -21,25 +21,25 @@ export const STAGE_LABEL: Record<ClaimStage, string> = {
 export const STAGE_NOTE: Record<ClaimStage, string> = {
   review: 'Ready for your decision.',
   waiting_for_customer: 'Waiting for the customer’s answer.',
-  waiting_for_merchant_approval: 'Waiting for the merchant’s approver.',
-  waiting_for_execution: 'Accepted. Waiting for the merchant to send the case.',
-  execution_unresolved: 'An earlier write was interrupted.',
-  ready_to_complete: 'The case arrived. Ready to complete.',
-  closed: 'This claim is closed. It is read only.',
+  waiting_for_merchant_approval: 'Waiting for shop staff.',
+  waiting_for_execution: 'Accepted. Waiting for the shop to send the case.',
+  execution_unresolved: 'An earlier send was interrupted.',
+  ready_to_complete: 'The case arrived. Ready to finish.',
+  closed: 'This claim is closed. You can read it, but you cannot change it.',
 };
 
 export const FINDING_TEXT: Record<ClaimEvaluation['findings'][number], string> = {
-  WITHIN_POLICY: 'Within the courier’s claims policy.',
-  PHOTO_REQUIRED: 'The courier needs a photo of the damage for refunds above 25.00 USD.',
-  REFUND_EXCEEDS_COVER: 'The request is above the courier’s cover for this parcel.',
-  RESHIP_NOT_AVAILABLE: 'The courier cannot reship this kind of item.',
-  CURRENCY_NOT_SUPPORTED: 'The courier only handles claims in USD.',
+  WITHIN_POLICY: 'This claim is within the claims policy.',
+  PHOTO_REQUIRED: 'A photo of the damage is needed for refunds above 25.00 USD.',
+  REFUND_EXCEEDS_COVER: 'The request is above what this parcel is covered for.',
+  RESHIP_NOT_AVAILABLE: 'This kind of item cannot be sent again.',
+  CURRENCY_NOT_SUPPORTED: 'Claims are only handled in USD.',
 };
 
 export const DECISION_TEXT: Record<AllowedDecision['decision'], string> = {
   accept: 'Accept the request',
   clarify: 'Ask the customer for more information',
-  counter: 'Make a counter-offer',
+  counter: 'Offer different terms',
   reject: 'Refuse the claim',
 };
 

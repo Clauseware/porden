@@ -415,6 +415,7 @@ export async function registerActions(actions) {
           damageDescription: { type: 'string', minLength: 8, maxLength: 500 },
           deliveryAddress: { type: 'string', minLength: 5, maxLength: 250 },
           photoProvided: { type: 'boolean' },
+          photoId: { type: 'string' },
           remedy: { type: 'string', enum: ['full_refund', 'partial_refund', 'reship'] },
           partialRefundMinor: { type: 'integer', minimum: 1 },
         },
@@ -434,6 +435,7 @@ export async function registerActions(actions) {
             data,
             approvedFields: Object.keys(data),
             photoProvided: args.photoProvided,
+            ...(args.photoId ? { photoId: args.photoId } : {}),
             requestedResolution:
               args.remedy === 'partial_refund'
                 ? { remedy: 'partial_refund', amountMinor: args.partialRefundMinor }

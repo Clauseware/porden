@@ -1,5 +1,17 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, uuid, text, jsonb, timestamp, bigint, check, index } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  uuid,
+  text,
+  jsonb,
+  timestamp,
+  bigint,
+  integer,
+  check,
+  index,
+  customType,
+} from 'drizzle-orm/pg-core';
+
 import type {
   DamageData,
   TransferStatus,
@@ -8,6 +20,12 @@ import type {
   DeliveryGovernance,
 } from '@porden/contracts';
 import type { z } from 'zod';
+
+const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
+  dataType() {
+    return 'bytea';
+  },
+});
 
 export const transfers = pgTable(
   'transfers',
@@ -88,5 +106,30 @@ export const merchantClaims = pgTable(
       sql`${table.consentClearedAt} IS NULL OR ${table.handoffId} IS NOT NULL`,
     ),
     index('merchant_claims_customer_filed_idx').on(table.customerId, table.filedAt),
+  ],
+);
+
+// One damage photo per claim. The bytes stay on the merchant. The claim id is the read key so
+// the courier desk can show the same image without a merchant session.
+export const claimPhotos = pgTable(
+  'claim_photos',
+  {
+    photoId: uuid('photo_id').primaryKey(),
+    customerId: text('customer_id').notNull(),
+    handoffId: uuid('handoff_id').unique(),
+    contentType: text('content_type').notNull(),
+    byteSize: integer('byte_size').notNull(),
+    bytes: bytea('bytes').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      'claim_photos_type_check',
+      sql`${table.contentType} IN ('image/jpeg', 'image/png', 'image/webp')`,
+    ),
+    check(
+      'claim_photos_size_check',
+      sql`${table.byteSize} > 0 AND ${table.byteSize} <= 1000000 AND octet_length(${table.bytes}) = ${table.byteSize}`,
+    ),
   ],
 );

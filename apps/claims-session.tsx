@@ -28,7 +28,7 @@ export default function ClaimsSession(props: { onStarted: () => void }) {
     };
   }, [client, attempt]);
 
-  if (state.state === 'working') return <p role="status">Starting your demo session…</p>;
+  if (state.state === 'working') return <p role="status">Loading…</p>;
   return (
     <>
       <p className="notice danger" role="alert">

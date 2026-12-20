@@ -22,6 +22,13 @@
       "when": 1795599239575,
       "tag": "0002_merchant_claims",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797745600000,
+      "tag": "0003_claim_photos",
+      "breakpoints": true
     }
   ]
 }

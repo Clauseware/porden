@@ -8,6 +8,7 @@ import type {
 } from '@porden/contracts/delivery-claims';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import ClaimPhoto from '../../../../claim-photo';
 import { proposeClaimAction, submitClaimProposal, type ClaimTask } from '../../../../claims-agent';
 import { createCourierClaimsClient } from '../../../../claims-client';
 import ClaimsSession from '../../../../claims-session';
@@ -329,7 +330,7 @@ export default function Review({ handoffId }: { handoffId: string }) {
           </button>
         </div>
         <p>
-          <Link href="/claims">Go back to the claims inbox</Link>
+          <Link href="/desk">Go back to the claims desk</Link>
         </p>
       </section>
     );
@@ -351,6 +352,7 @@ export default function Review({ handoffId }: { handoffId: string }) {
         {resolutionText(item.current.resolution)} · from {handoff.senderName} · version {version} ·
         updated {when(handoff.updatedAt)}
       </p>
+      <ClaimPhoto src={`${merchantOrigin}/api/v1/claims/${encodeURIComponent(handoffId)}/photo`} />
       {stale && waiting && (
         <p className="hint" role="status">
           This page could not refresh. It will try again.
@@ -408,10 +410,10 @@ export default function Review({ handoffId }: { handoffId: string }) {
                   });
                 }}
               >
-                {action.state === 'working' ? 'Working…' : 'Run the claims assistant'}
+                {action.state === 'working' ? 'Working…' : 'Ask the claims assistant'}
               </button>
               <p className="hint" id="staff-note-hint">
-                The assistant proposes one decision. You review it before anything is sent.
+                The assistant suggests one decision. You review it before anything is sent.
               </p>
             </>
           )}
@@ -420,33 +422,31 @@ export default function Review({ handoffId }: { handoffId: string }) {
 
       {stage === 'execution_unresolved' && (
         <div className="claims-step">
-          <h2>Recover the execution</h2>
-          <p>Recovery reads the courier database and records the outcome of the execution.</p>
+          <h2>Check the interrupted send</h2>
+          <p>This reads the courier records and writes down what happened.</p>
           <button type="button" disabled={busy} onClick={() => void recover()}>
-            {action.state === 'working' ? 'Working…' : 'Recover execution'}
+            {action.state === 'working' ? 'Working…' : 'Check what happened'}
           </button>
         </div>
       )}
 
       {stage === 'ready_to_complete' && (
         <div className="claims-step">
-          <h2>Complete the claim</h2>
-          <p>
-            The assistant proposes to complete the claim. You review it before anything is sent.
-          </p>
+          <h2>Finish the claim</h2>
+          <p>The assistant suggests finishing the claim. You review it before anything is sent.</p>
           <button
             type="button"
             disabled={busy}
             onClick={() => void runAgent({ task: 'complete_claim', handoffId, version })}
           >
-            {action.state === 'working' ? 'Working…' : 'Complete claim'}
+            {action.state === 'working' ? 'Working…' : 'Finish claim'}
           </button>
         </div>
       )}
 
       {(stage === 'waiting_for_customer' || stage === 'waiting_for_execution') && (
         <div className="claims-step">
-          <h2>Continue on the merchant site</h2>
+          <h2>Continue on the shop site</h2>
           <p>
             {stage === 'waiting_for_customer'
               ? 'The customer answers the question there.'
@@ -459,17 +459,14 @@ export default function Review({ handoffId }: { handoffId: string }) {
               target="_blank"
               rel="noreferrer"
             >
-              Open this claim on the merchant site (new tab)
+              Open this claim on the shop site (new tab)
             </a>
           </p>
         </div>
       )}
 
       {stage === 'waiting_for_merchant_approval' && (
-        <p>
-          The merchant’s approver decides the counter-offer in the Porden dashboard. This page
-          updates when they do.
-        </p>
+        <p>Shop staff decide the new terms. This page updates when they do.</p>
       )}
 
       <div aria-live="polite" className="claims-live">
