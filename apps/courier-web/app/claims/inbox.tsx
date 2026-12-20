@@ -13,7 +13,7 @@ const REFRESH_MS = 5_000;
 const GROUPS: readonly { title: string; stages: readonly ClaimStage[] }[] = [
   { title: 'Needs your action', stages: ['review', 'execution_unresolved', 'ready_to_complete'] },
   {
-    title: 'Waiting for the merchant',
+    title: 'Waiting for the shop',
     stages: ['waiting_for_customer', 'waiting_for_merchant_approval', 'waiting_for_execution'],
   },
   { title: 'Closed', stages: ['closed'] },
@@ -88,10 +88,11 @@ export default function Inbox() {
   const hasNext = inbox ? inbox.page * inbox.limit < inbox.totalReceived : false;
 
   return (
-    <section className="claims-page" aria-busy={view.state === 'loading'}>
+    <section className="claims-page wide" aria-busy={view.state === 'loading'}>
       <h1 ref={headingRef} tabIndex={-1}>
-        Claims inbox
+        Claims desk
       </h1>
+      <p>Open a claim to decide it.</p>
 
       {view.state === 'loading' && <p role="status">Loading claims…</p>}
       {view.state === 'signed_out' && <ClaimsSession onStarted={reload} />}
@@ -113,9 +114,7 @@ export default function Inbox() {
               This list could not refresh. It will try again.
             </p>
           )}
-          {inbox.items.length === 0 && (
-            <p>No claims yet. A claim appears here when the merchant files one.</p>
-          )}
+          {inbox.items.length === 0 && <p>No claims yet.</p>}
           {GROUPS.map((group) => {
             const rows = inbox.items.filter((item) => group.stages.includes(item.stage));
             if (rows.length === 0) return null;
@@ -125,7 +124,7 @@ export default function Inbox() {
                 <ul className="claims-rows">
                   {rows.map((item) => (
                     <li key={item.handoff.id}>
-                      <Link href={`/claims/${encodeURIComponent(item.handoff.id)}`}>
+                      <Link href={`/desk/${encodeURIComponent(item.handoff.id)}`}>
                         <span>
                           <strong>{item.current.claim.orderReference}</strong>
                           <span className="hint">{resolutionText(item.current.resolution)}</span>
@@ -145,7 +144,7 @@ export default function Inbox() {
           {(page > 1 || hasNext) && (
             <div className="claims-head">
               <p className="hint">
-                Page {inbox.page}. Read {inbox.scanned} of {inbox.totalReceived} received handoffs.
+                Page {inbox.page}. Read {inbox.scanned} of {inbox.totalReceived} received claims.
               </p>
               <div className="actions">
                 <button

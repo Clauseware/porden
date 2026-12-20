@@ -108,7 +108,7 @@ export default function ModelAccess() {
 
   return (
     <details>
-      <summary>Model access: {active ? 'your own key' : 'this site’s model'}</summary>
+      <summary>Use your own model{active ? ': your key is in use' : ''}</summary>
       <p>
         {active
           ? `The assistant in this tab uses your key with ${new URL(active.router).host}, model ${active.model}.`

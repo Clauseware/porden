@@ -65,14 +65,17 @@ export function agentRoutes(app: Hono, config: Config) {
   };
   const manifest = {
     name: `porden-${role}`,
-    brand: `Porden ${role}`,
+    brand: role === 'merchant' ? 'Wren & Ash' : 'Redwharf Couriers',
     front_man: front,
     networks: [
       {
         name: role,
         front_man: front,
         hocon: `./${role}.network.json`,
-        description: 'Versioned Porden task handoffs',
+        description:
+          role === 'merchant'
+            ? 'Wren & Ash shop assistant for damaged-parcel claims'
+            : 'Redwharf Couriers claims desk',
       },
     ],
     // Spec §4 default inference: this site's same-origin route, paid for by the site and
@@ -146,7 +149,7 @@ export function agentRoutes(app: Hono, config: Config) {
   });
   app.get('/action-bridge.html', (c) =>
     c.html(
-      `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Porden ${role} action confirmation</title><h1>Porden ${role} action confirmation</h1><p>Review each action before it is sent. Human approvals stay in the Porden dashboard.</p><script type="module" src="/runtime/action-bridge.js"></script></html>`,
+      `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${role === 'merchant' ? 'Wren & Ash' : 'Redwharf Couriers'} confirmation</title><h1>${role === 'merchant' ? 'Wren & Ash' : 'Redwharf Couriers'} confirmation</h1><p>Review each action before it is sent. A person at the shop approves the exact version in the shop office.</p><script type="module" src="/runtime/action-bridge.js"></script></html>`,
     ),
   );
 }
