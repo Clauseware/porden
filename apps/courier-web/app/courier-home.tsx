@@ -72,8 +72,15 @@ export default function CourierHome({ receiptId }: { receiptId?: string }) {
         <>
           <form className="ask-card" onSubmit={askAgent}>
             <label htmlFor="question">Ask the courier agent</label>
-            <textarea id="question" name="question" required maxLength={1000} rows={4} />
-            <button disabled={ask.state === 'working'}>
+            <textarea
+              id="question"
+              name="question"
+              data-agent-check="input"
+              required
+              maxLength={1000}
+              rows={4}
+            />
+            <button data-agent-check="send" disabled={ask.state === 'working'}>
               {ask.state === 'working' ? 'Sending…' : 'Send'}
             </button>
             <div role="status">
