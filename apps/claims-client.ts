@@ -9,6 +9,8 @@ import {
   ClaimConsentResponse,
   ClaimEvaluation,
   ClaimInbox,
+  ClaimPhotoCreated,
+  ClaimPhotoUpload,
   ClaimPolicy,
   ClaimView,
   CourierClaimDecision,
@@ -88,6 +90,8 @@ export function createMerchantClaimsClient() {
     // Public cross-origin read: no cookies, so the courier's wildcard CORS policy applies.
     courierPolicy: (courierOrigin: string) =>
       call(ClaimPolicy, `${courierOrigin}/api/v1/claim-policy`, { credentials: 'omit' }),
+    uploadPhoto: (body: ClaimPhotoUpload) =>
+      call(ClaimPhotoCreated, '/api/v1/claim-photos', { body, csrf }),
     file: (body: FileClaim) => call(ClaimView, '/api/v1/claims', { body, csrf }),
     claims: () => call(MerchantClaimList, '/api/v1/claims'),
     claim: (handoffId: string) => call(ClaimView, `/api/v1/claims/${id(handoffId)}`),

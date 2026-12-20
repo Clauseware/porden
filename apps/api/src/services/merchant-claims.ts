@@ -3,6 +3,7 @@ import { PordenError } from '@porden/sdk';
 import type {
   ClaimConsent,
   ClaimView,
+  ClaimPhotoUpload,
   FileClaim,
   OrderFacts,
   ResolveClaimClarification,
@@ -78,7 +79,49 @@ type ClaimRecords = Pick<
   | 'findClaim'
   | 'clearClaimConsent'
   | 'listClaims'
+  | 'insertClaimPhoto'
+  | 'findClaimPhoto'
+  | 'bindClaimPhoto'
+  | 'readClaimPhoto'
 >;
+
+const PHOTO_LIMIT = 1_000_000;
+
+function photoBytes(imageBase64: string) {
+  let bytes: Uint8Array;
+  try {
+    bytes = Uint8Array.from(atob(imageBase64), (char) => char.charCodeAt(0));
+  } catch {
+    throw new ApiError('INVALID_INPUT', 400);
+  }
+  if (bytes.byteLength === 0 || bytes.byteLength > PHOTO_LIMIT)
+    throw new ApiError('INVALID_INPUT', 400);
+  return bytes;
+}
+
+function photoType(bytes: Uint8Array, contentType: ClaimPhotoUpload['contentType']) {
+  const jpeg = bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  const png =
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47;
+  const webp =
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50;
+  if (contentType === 'image/jpeg' && jpeg) return;
+  if (contentType === 'image/png' && png) return;
+  if (contentType === 'image/webp' && webp) return;
+  throw new ApiError('INVALID_INPUT', 400);
+}
 
 // Merchant side of the damaged-parcel example. The integration token stays on this server and
 // only these operations are exposed to the signed-in customer.
@@ -128,7 +171,34 @@ export function merchantClaims(config: Config, fetcher: Fetcher, records: ClaimR
     }
   }
   return {
+    async savePhoto(input: ClaimPhotoUpload) {
+      const bytes = photoBytes(input.imageBase64);
+      photoType(bytes, input.contentType);
+      if (input.handoffId) {
+        const record = await records.findClaim(input.handoffId);
+        if (!record) throw new ApiError('NOT_FOUND', 404);
+        const existing = await records.readClaimPhoto(input.handoffId);
+        if (existing) throw new ApiError('REQUEST_CONFLICT', 409);
+      }
+      const photoId = crypto.randomUUID();
+      await records.insertClaimPhoto({
+        photoId,
+        contentType: input.contentType,
+        bytes,
+        ...(input.handoffId ? { handoffId: input.handoffId } : {}),
+      });
+      return { photoId };
+    },
+    async readPhoto(handoffId: string) {
+      const photo = await records.readClaimPhoto(handoffId);
+      if (!photo) throw new ApiError('NOT_FOUND', 404);
+      return photo;
+    },
     async file(input: FileClaim) {
+      if (input.photoId) {
+        const photo = await records.findClaimPhoto(input.photoId);
+        if (!photo) throw new ApiError('INVALID_INPUT', 400);
+      }
       const fields = Fields.safeParse(input.approvedFields);
       // Customer consent is the exact field list; unconsented data never enters the terms.
       if (
@@ -146,7 +216,7 @@ export function merchantClaims(config: Config, fetcher: Fetcher, records: ClaimR
             parcelClass: order.parcelClass,
             declaredValueMinor: order.declaredValueMinor,
             currency: order.currency,
-            photoProvided: input.photoProvided,
+            photoProvided: input.photoId ? true : input.photoProvided,
           },
           resolution: price(order, input.requestedResolution),
         },
@@ -170,6 +240,10 @@ export function merchantClaims(config: Config, fetcher: Fetcher, records: ClaimR
         .createHandoff({ requestId, receiverOrganizationId: platform.peerOrganizationId, terms })
         .catch(authorizationFailure);
       await records.bindClaim(requestId, result.handoff.id);
+      if (input.photoId) {
+        const bound = await records.bindClaimPhoto(input.photoId, result.handoff.id);
+        if (!bound) throw new ApiError('REQUEST_CONFLICT', 409);
+      }
       return view(result.handoff);
     },
     async list() {

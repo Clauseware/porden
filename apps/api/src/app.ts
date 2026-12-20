@@ -28,6 +28,7 @@ import { createDeliveryCase, recoverDeliveryExecutions } from './services/delive
 import {
   ClaimInboxQuery,
   CourierClaimDecision,
+  ClaimPhotoUpload,
   FileClaim,
   ResolveClaimClarification,
 } from '@porden/contracts/delivery-claims';
@@ -74,9 +75,16 @@ export function createApp(
     await next();
   });
   app.use(
-    '/api/*',
-    bodyLimit({ maxSize: 65536, onError: (c) => failure(c, 'PAYLOAD_TOO_LARGE', 413) }),
+    '/api/v1/claim-photos',
+    bodyLimit({ maxSize: 1_500_000, onError: (c) => failure(c, 'PAYLOAD_TOO_LARGE', 413) }),
   );
+  app.use('/api/*', async (c, next) => {
+    if (c.req.path === '/api/v1/claim-photos') return next();
+    return bodyLimit({ maxSize: 65536, onError: (ctx) => failure(ctx, 'PAYLOAD_TOO_LARGE', 413) })(
+      c,
+      next,
+    );
+  });
   app.onError((error, c) => {
     const requestId = c.res.headers.get('X-Request-Id') || crypto.randomUUID();
     c.header('X-Request-Id', requestId);
@@ -120,6 +128,13 @@ export function createApp(
     if (c.req.path === '/api/v1/case-types' && c.req.method === 'GET') return next();
     // Public, read-only and cookie-free: anyone may check a receipt.
     if (c.req.path === '/api/v1/receipts/verify') return next();
+    // The courier desk shows the merchant's damage photo. The claim id is the read key.
+    if (
+      config.role === 'merchant' &&
+      c.req.method === 'GET' &&
+      /^\/api\/v1\/claims\/[^/]+\/photo$/.test(c.req.path)
+    )
+      return next();
     if (
       config.role === 'courier' &&
       c.req.path === '/api/v1/claim-policy' &&
@@ -266,6 +281,26 @@ export function createApp(
       c.json(await db.getReceipt(z.uuid().parse(c.req.param('id')))),
     );
   } else {
+    app.post('/api/v1/claim-photos', async (c) =>
+      c.json(
+        await merchantClaims(config, fetcher, db).savePhoto(
+          ClaimPhotoUpload.parse(await c.req.json()),
+        ),
+        201,
+      ),
+    );
+    app.get('/api/v1/claims/:id/photo', async (c) => {
+      const photo = await merchantClaims(config, fetcher, db).readPhoto(
+        z.uuid().parse(c.req.param('id')),
+      );
+      return new Response(Uint8Array.from(photo.bytes), {
+        headers: {
+          'Content-Type': photo.contentType,
+          'Cache-Control': 'private, max-age=60',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      });
+    });
     app.post('/api/v1/claims', async (c) =>
       c.json(
         await merchantClaims(config, fetcher, db).file(FileClaim.parse(await c.req.json())),

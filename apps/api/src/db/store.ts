@@ -18,7 +18,7 @@ import { ApiError } from '../application/errors';
 import { hash, type signer, type Fetcher } from '../security';
 import { verifyDeliveryConsent } from '../services/delivery-authorization';
 import type { Config } from '../config';
-import { merchantClaims, transfers, transferEvents } from './merchant-schema';
+import { claimPhotos, merchantClaims, transfers, transferEvents } from './merchant-schema';
 import { cases, receipts, shipments } from './courier-schema';
 import { migrationMetadata } from './metadata';
 
@@ -199,6 +199,52 @@ export function store(client: SQL, config: Config, signing: ReturnType<typeof si
     },
     async clearClaimConsent(handoffId: string) {
       await clearConsent(db, handoffId);
+    },
+    async insertClaimPhoto(photo: {
+      photoId: string;
+      contentType: string;
+      bytes: Uint8Array;
+      handoffId?: string;
+    }) {
+      await db.insert(claimPhotos).values({
+        photoId: photo.photoId,
+        customerId: 'demo-user',
+        handoffId: photo.handoffId,
+        contentType: photo.contentType,
+        byteSize: photo.bytes.byteLength,
+        bytes: photo.bytes,
+      });
+    },
+    async findClaimPhoto(photoId: string) {
+      const [row] = await db
+        .select()
+        .from(claimPhotos)
+        .where(and(eq(claimPhotos.photoId, photoId), eq(claimPhotos.customerId, 'demo-user')));
+      return row;
+    },
+    async bindClaimPhoto(photoId: string, handoffId: string) {
+      const [row] = await db
+        .update(claimPhotos)
+        .set({ handoffId })
+        .where(
+          and(
+            eq(claimPhotos.photoId, photoId),
+            eq(claimPhotos.customerId, 'demo-user'),
+            or(isNull(claimPhotos.handoffId), eq(claimPhotos.handoffId, handoffId)),
+          ),
+        )
+        .returning({ photoId: claimPhotos.photoId });
+      return row;
+    },
+    async readClaimPhoto(handoffId: string) {
+      const [row] = await db
+        .select({
+          contentType: claimPhotos.contentType,
+          bytes: claimPhotos.bytes,
+        })
+        .from(claimPhotos)
+        .where(eq(claimPhotos.handoffId, handoffId));
+      return row;
     },
     async listClaims(limit: number) {
       return db

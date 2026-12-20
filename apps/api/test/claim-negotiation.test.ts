@@ -4,6 +4,7 @@ import {
   ClaimConsentResponse,
   ClaimEvaluation,
   ClaimInbox,
+  ClaimPhotoCreated,
   ClaimView,
   ExecutionRecovery,
   MerchantClaimList,
@@ -970,3 +971,43 @@ integration(
     expect(await pendingRows(body.requestId)).toEqual([null]);
   },
 );
+
+const damagePng =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+integration('Photo: upload, file with photoId, and read the stored image', async () => {
+  const created = ClaimPhotoCreated.parse(
+    await json(
+      await site('merchant', 'POST', '/api/v1/claim-photos', {
+        contentType: 'image/png',
+        imageBase64: damagePng,
+      }),
+      201,
+    ),
+  );
+  const claim = ClaimView.parse(
+    await json(
+      await site('merchant', 'POST', '/api/v1/claims', {
+        requestId: crypto.randomUUID(),
+        data,
+        approvedFields: ['orderReference', 'damageDescription'],
+        photoProvided: false,
+        photoId: created.photoId,
+        requestedResolution: partial(3_000),
+      }),
+      201,
+    ),
+  );
+  expect(claim.current.claim.photoProvided).toBe(true);
+  const photo = await stack.apps.merchant.request(`/api/v1/claims/${claim.handoff.id}/photo`);
+  expect(photo.status).toBe(200);
+  expect(photo.headers.get('content-type')).toBe('image/png');
+  expect(Buffer.from(await photo.arrayBuffer()).toString('base64')).toBe(damagePng);
+  const missing = await stack.apps.merchant.request(`/api/v1/claims/${crypto.randomUUID()}/photo`);
+  expect(missing.status).toBe(404);
+  const refused = await site('merchant', 'POST', '/api/v1/claim-photos', {
+    contentType: 'image/png',
+    imageBase64: Buffer.from('not-an-image').toString('base64'),
+  });
+  expect(refused.status).toBe(400);
+});
