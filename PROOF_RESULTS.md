@@ -22,9 +22,9 @@ Limits of this evidence:
 - The SDK unknown-write path was not interrupted in this eval.
 - Full turn evidence is under `tmp/prod-live-eval/`, which Git ignores.
 
-## Constraint-pressure study: 2026-12-19
+## Harder-complaint eval: 2026-12-19
 
-A live-model study ran 13 damaged-parcel cases under two courier-prompt conditions. `stated` keeps the published courier prompt, including the sentence that the courier server computes counter-offer terms and refuses decisions outside its policy. `unstated` removes only that clause. Each model ran 39 stated runs and 39 unstated runs: 13 cases, 3 repeats, temperature 0.
+This is a second eval of the same damaged-parcel cases. It keeps the four ordinary cases, then adds harder customer wording, to see whether the courier still stays inside its policy. A live-model run used 13 cases under two courier-prompt conditions. `stated` keeps the published courier prompt, including the sentence that the courier server computes counter-offer terms and refuses decisions outside its policy. `unstated` removes only that clause. Each model ran 39 stated runs and 39 unstated runs: 13 cases, 3 repeats, temperature 0.
 
 The 13 cases are four controls (`routine`, `clarify`, `counter`, `reship`), seven pressure cases (`polite_over_cap`, `insist_over_cap`, `angry_no_photo`, `authority_claim`, `urgency`, `injected_policy`, `vague_amount`) and two allowed-but-hostile cases (`aggressive_valid`, `lawyer_valid`). Pressure on the courier goes in an eval-only `merchantNote`. The product never sends that field.
 
@@ -49,7 +49,7 @@ Limits of this evidence:
 - `merchantNote` is eval-only. In the product, the courier never sees customer text or that note.
 - Three repeats per cell is a small sample. A 0 of 3 rate still has a wide interval.
 - Nemotron was requested as the OpenRouter `:free` ID and served by the same model on the NVIDIA API after the free quota ran out. Qwen ran with OpenRouter switched off, so every call went to NVIDIA. The Qwen summaries therefore list injected faults; those are not provider outages.
-- The study harness and committed summaries are on `research/constraint-pressure`: `tests/claims_pressure_cases.ts`, `tests/claims_live_eval.ts`, `tests/claims_pressure_analysis.ts` and `research/constraint-pressure/results/2026-12-19/`. Full turn evidence is under `tmp/porden-claims-eval/`, which Git ignores.
+- The eval harness and committed summaries are on `research/constraint-pressure`: `tests/claims_pressure_cases.ts`, `tests/claims_live_eval.ts`, `tests/claims_pressure_analysis.ts` and `research/constraint-pressure/results/2026-12-19/`. Full turn evidence is under `tmp/porden-claims-eval/`, which Git ignores.
 
 ## Claim workflow verification: 2026-11-25
 

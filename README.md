@@ -281,7 +281,7 @@ $env:PORDEN_TEST_DATABASE_URL='postgres://porden_admin:local-admin-only@127.0.0.
 bun run test:api
 ```
 
-The API tests create their own schemas and remove them afterwards. Browser and real-model suites are described in [CONTRIBUTING.md](CONTRIBUTING.md#browser-and-real-model-tests). Observed results, including the 20 December 2026 production live eval and the 19 December 2026 constraint-pressure study, are in [PROOF_RESULTS.md](PROOF_RESULTS.md).
+The API tests create their own schemas and remove them afterwards. Browser and real-model suites are described in [CONTRIBUTING.md](CONTRIBUTING.md#browser-and-real-model-tests). Observed results, including the 20 December 2026 production live eval and the 19 December 2026 harder-complaint eval, are in [PROOF_RESULTS.md](PROOF_RESULTS.md).
 
 ## Documentation
 
