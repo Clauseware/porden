@@ -6,9 +6,24 @@ import {
 } from '@porden/contracts';
 
 const api = process.env.PORDEN_API_INTERNAL_ORIGIN || 'http://127.0.0.1:5300';
-const shopOrigin =
-  process.env.MERCHANT_PUBLIC_ORIGIN?.trim() || (process.env.VERCEL ? '' : 'http://localhost:4100');
-if (!shopOrigin) throw new Error('MERCHANT_PUBLIC_ORIGIN is required');
+
+function readShopOrigin() {
+  const configured = process.env.MERCHANT_PUBLIC_ORIGIN?.trim();
+  if (configured) return configured;
+  if (!process.env.VERCEL) return 'http://localhost:4100';
+  return '';
+}
+
+function shopOrigin() {
+  const origin = readShopOrigin();
+  if (!origin) throw new Error('MERCHANT_PUBLIC_ORIGIN is required');
+  return origin;
+}
+
+// Preview builds do not receive Production env. Fail those requests later, and keep
+// a missing Production origin from shipping.
+if (process.env.VERCEL_ENV === 'production' && !readShopOrigin())
+  throw new Error('MERCHANT_PUBLIC_ORIGIN is required');
 
 type Session = { cookie: string; csrf: string };
 
@@ -21,7 +36,7 @@ function cookieFrom(header: string | null) {
 async function demoSession(): Promise<Session> {
   const response = await fetch(`${api}/api/v1/session/demo`, {
     method: 'POST',
-    headers: { Origin: shopOrigin },
+    headers: { Origin: shopOrigin() },
     cache: 'no-store',
   });
   const body: unknown = await response.json();
@@ -38,7 +53,7 @@ async function platform(path: string, init: { method?: string; body?: unknown } 
   const response = await fetch(`${api}${path}`, {
     method: init.method ?? (write ? 'POST' : 'GET'),
     headers: {
-      Origin: shopOrigin,
+      Origin: shopOrigin(),
       Cookie: session.cookie,
       ...(write ? { 'Content-Type': 'application/json', 'X-CSRF-Token': session.csrf } : {}),
     },
