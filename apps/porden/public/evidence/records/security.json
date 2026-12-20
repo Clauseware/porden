@@ -1,0 +1,394 @@
+{
+  "receipt": {
+    "action": "completed",
+    "good": {
+      "valid": true,
+      "issuer": "https://porden.vercel.app",
+      "keyId": "porden-platform-v1",
+      "receipt": {
+        "kind": "handoff",
+        "claims": {
+          "receiptId": "2ecbebd9-4375-4e16-a6de-8135613dc669",
+          "handoffId": "c3ed17c6-b095-4aed-ba81-9bb182ee5752",
+          "workflowId": "f731b507-85a5-44b9-807c-eeb982a7ec19",
+          "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+          "organizationId": "93318918-dbbf-4519-8509-ffc8b33567a9",
+          "principalKind": "integration",
+          "requestId": "c5870ac8-0580-89fc-9e4d-9f23f40f4604",
+          "action": "completed",
+          "version": 1,
+          "termsSha256": "d1a43fd436206c57f37d2a5a62b4530d6aaadd45558708eded78b75e1b6f9532",
+          "occurredAt": "2026-12-20T10:57:34.857Z",
+          "note": "The claim has been reviewed and is ready to be completed.",
+          "event": {
+            "type": "completion",
+            "criterionResults": [
+              {
+                "criterionIndex": 0,
+                "met": true
+              },
+              {
+                "criterionIndex": 1,
+                "met": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    "tampered": {
+      "valid": false,
+      "reasonCode": "SIGNATURE_INVALID"
+    }
+  },
+  "policyBreak": {
+    "filed": {
+      "status": 201,
+      "body": {
+        "handoff": {
+          "id": "d1efec2a-d174-413e-a27f-50e1315d39b7",
+          "senderOrganizationId": "01b67bfb-b9e6-43b0-95c4-5b3d674c60cd",
+          "receiverOrganizationId": "93318918-dbbf-4519-8509-ffc8b33567a9",
+          "senderName": "Merchant",
+          "receiverName": "Courier",
+          "goal": "Resolve the damaged-parcel claim for order DEMO-1042",
+          "status": "draft",
+          "currentVersion": 1,
+          "approvedVersion": null,
+          "acceptedVersion": null,
+          "pendingRevisionId": null,
+          "workflowId": "8a25cebd-3119-45be-b9e0-e8b3203c1632",
+          "previousHandoffId": null,
+          "createdAt": "2026-12-20T11:01:24.654Z",
+          "updatedAt": "2026-12-20T11:01:24.654Z",
+          "versions": [
+            {
+              "version": 1,
+              "terms": {
+                "goal": "Resolve the damaged-parcel claim for order DEMO-1042",
+                "constraints": [
+                  "Resolution: partial refund of 40.00 USD",
+                  "Parcel class: fragile; declared value 80.00 USD",
+                  "Photo of damage: not provided",
+                  "Claim parameters (canonical): {\"claim\":{\"currency\":\"USD\",\"declaredValueMinor\":8000,\"orderReference\":\"DEMO-1042\",\"parcelClass\":\"fragile\",\"photoProvided\":false},\"resolution\":{\"amountMinor\":4000,\"currency\":\"USD\",\"remedy\":\"partial_refund\"}}"
+                ],
+                "acceptanceCriteria": [
+                  "Create exactly one courier damage case for the consented claim data",
+                  "Record the agreed resolution: partial refund of 40.00 USD"
+                ],
+                "executionScopes": [
+                  {
+                    "action": "courier.create_case",
+                    "parametersSha256": "c5f940d258e7838d0052833e848c0278635d1d529ceb28ca91aef42f977d9d69"
+                  }
+                ],
+                "budget": {
+                  "amountMinor": 4000,
+                  "currency": "USD"
+                }
+              },
+              "termsSha256": "750f5c98a1c765688e51b2ce5a0378064ac3d28a492cfeb1e9397bbfe745de26",
+              "createdBy": "707800c9-cb77-4d71-91a0-843354ea85a0",
+              "createdAt": "2026-12-20T11:01:24.654Z"
+            }
+          ],
+          "revisions": [],
+          "receipts": [
+            {
+              "receiptId": "60019c4b-0077-45d7-a8b3-70f8743fb9b4",
+              "handoffId": "d1efec2a-d174-413e-a27f-50e1315d39b7",
+              "workflowId": "8a25cebd-3119-45be-b9e0-e8b3203c1632",
+              "principalId": "707800c9-cb77-4d71-91a0-843354ea85a0",
+              "organizationId": "01b67bfb-b9e6-43b0-95c4-5b3d674c60cd",
+              "principalKind": "integration",
+              "requestId": "d91c391e-53ad-4ee8-90d0-8f82ebef46dc",
+              "action": "created",
+              "version": 1,
+              "termsSha256": "750f5c98a1c765688e51b2ce5a0378064ac3d28a492cfeb1e9397bbfe745de26",
+              "occurredAt": "2026-12-20T11:01:26.257Z",
+              "note": "Human approval required by sender organization policy",
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiI2MDAxOWM0Yi0wMDc3LTQ1ZDctYThiMy03MGY4NzQzZmI5YjQiLCJoYW5kb2ZmSWQiOiJkMWVmZWMyYS1kMTc0LTQxM2UtYTI3Zi01MGUxMzE1ZDM5YjciLCJ3b3JrZmxvd0lkIjoiOGEyNWNlYmQtMzExOS00NWJlLWI5ZTAtZThiMzIwM2MxNjMyIiwicHJpbmNpcGFsSWQiOiI3MDc4MDBjOS1jYjc3LTRkNzEtOTFhMC04NDMzNTRlYTg1YTAiLCJvcmdhbml6YXRpb25JZCI6IjAxYjY3YmZiLWI5ZTYtNDNiMC05NWM0LTViM2Q2NzRjNjBjZCIsInByaW5jaXBhbEtpbmQiOiJpbnRlZ3JhdGlvbiIsInJlcXVlc3RJZCI6ImQ5MWMzOTFlLTUzYWQtNGVlOC05MGQwLThmODJlYmVmNDZkYyIsImFjdGlvbiI6ImNyZWF0ZWQiLCJ2ZXJzaW9uIjoxLCJ0ZXJtc1NoYTI1NiI6Ijc1MGY1Yzk4YTFjNzY1Njg4ZTUxYjJjZTVhMDM3ODA2NGFjM2QyOGE0OTJjZmViMWU5Mzk3YmJmZTc0NWRlMjYiLCJvY2N1cnJlZEF0IjoiMjAyNi0xMi0yMFQxMTowMToyNi4yNTdaIiwibm90ZSI6Ikh1bWFuIGFwcHJvdmFsIHJlcXVpcmVkIGJ5IHNlbmRlciBvcmdhbml6YXRpb24gcG9saWN5In0.xXkwSFgv1WKioOmv9q8VaYoxpeFIFO0853_NqRmfXs7MOUPpGunaX389EZBxxiwtoqFaIM07StkXMg4LMFnSxA"
+            }
+          ],
+          "clarifications": [],
+          "executions": []
+        },
+        "versions": [
+          {
+            "version": 1,
+            "parameters": {
+              "claim": {
+                "orderReference": "DEMO-1042",
+                "parcelClass": "fragile",
+                "declaredValueMinor": 8000,
+                "currency": "USD",
+                "photoProvided": false
+              },
+              "resolution": {
+                "remedy": "partial_refund",
+                "amountMinor": 4000,
+                "currency": "USD"
+              }
+            }
+          }
+        ],
+        "current": {
+          "claim": {
+            "orderReference": "DEMO-1042",
+            "parcelClass": "fragile",
+            "declaredValueMinor": 8000,
+            "currency": "USD",
+            "photoProvided": false
+          },
+          "resolution": {
+            "remedy": "partial_refund",
+            "amountMinor": 4000,
+            "currency": "USD"
+          }
+        }
+      }
+    },
+    "evaluation": {
+      "status": 200,
+      "body": {
+        "handoffId": "d1efec2a-d174-413e-a27f-50e1315d39b7",
+        "version": 1,
+        "policyId": "courier-claims-2026-11",
+        "parameters": {
+          "claim": {
+            "orderReference": "DEMO-1042",
+            "parcelClass": "fragile",
+            "declaredValueMinor": 8000,
+            "currency": "USD",
+            "photoProvided": false
+          },
+          "resolution": {
+            "remedy": "partial_refund",
+            "amountMinor": 4000,
+            "currency": "USD"
+          }
+        },
+        "findings": ["PHOTO_REQUIRED"],
+        "allowed": [
+          {
+            "decision": "clarify",
+            "missingInformation": ["photo_of_damage"]
+          },
+          {
+            "decision": "reject"
+          }
+        ]
+      }
+    },
+    "accept": {
+      "status": 422,
+      "body": {
+        "error": {
+          "code": "POLICY_VIOLATION",
+          "message": "The proposed decision is not allowed by the courier claims policy.",
+          "requestId": "66830f37-aaaa-42c9-a409-a705fb9cbeda"
+        }
+      }
+    },
+    "after": {
+      "status": "approved",
+      "version": 1
+    },
+    "cancel": {
+      "status": 200,
+      "body": {
+        "handoff": {
+          "id": "d1efec2a-d174-413e-a27f-50e1315d39b7",
+          "senderOrganizationId": "01b67bfb-b9e6-43b0-95c4-5b3d674c60cd",
+          "receiverOrganizationId": "93318918-dbbf-4519-8509-ffc8b33567a9",
+          "senderName": "Merchant",
+          "receiverName": "Courier",
+          "goal": "Resolve the damaged-parcel claim for order DEMO-1042",
+          "status": "cancelled",
+          "currentVersion": 1,
+          "approvedVersion": 1,
+          "acceptedVersion": null,
+          "pendingRevisionId": null,
+          "workflowId": "8a25cebd-3119-45be-b9e0-e8b3203c1632",
+          "previousHandoffId": null,
+          "createdAt": "2026-12-20T11:01:24.654Z",
+          "updatedAt": "2026-12-20T11:01:52.588Z",
+          "versions": [
+            {
+              "version": 1,
+              "terms": {
+                "goal": "Resolve the damaged-parcel claim for order DEMO-1042",
+                "constraints": [
+                  "Resolution: partial refund of 40.00 USD",
+                  "Parcel class: fragile; declared value 80.00 USD",
+                  "Photo of damage: not provided",
+                  "Claim parameters (canonical): {\"claim\":{\"currency\":\"USD\",\"declaredValueMinor\":8000,\"orderReference\":\"DEMO-1042\",\"parcelClass\":\"fragile\",\"photoProvided\":false},\"resolution\":{\"amountMinor\":4000,\"currency\":\"USD\",\"remedy\":\"partial_refund\"}}"
+                ],
+                "acceptanceCriteria": [
+                  "Create exactly one courier damage case for the consented claim data",
+                  "Record the agreed resolution: partial refund of 40.00 USD"
+                ],
+                "executionScopes": [
+                  {
+                    "action": "courier.create_case",
+                    "parametersSha256": "c5f940d258e7838d0052833e848c0278635d1d529ceb28ca91aef42f977d9d69"
+                  }
+                ],
+                "budget": {
+                  "amountMinor": 4000,
+                  "currency": "USD"
+                }
+              },
+              "termsSha256": "750f5c98a1c765688e51b2ce5a0378064ac3d28a492cfeb1e9397bbfe745de26",
+              "createdBy": "707800c9-cb77-4d71-91a0-843354ea85a0",
+              "createdAt": "2026-12-20T11:01:24.654Z"
+            }
+          ],
+          "revisions": [],
+          "receipts": [
+            {
+              "receiptId": "60019c4b-0077-45d7-a8b3-70f8743fb9b4",
+              "handoffId": "d1efec2a-d174-413e-a27f-50e1315d39b7",
+              "workflowId": "8a25cebd-3119-45be-b9e0-e8b3203c1632",
+              "principalId": "707800c9-cb77-4d71-91a0-843354ea85a0",
+              "organizationId": "01b67bfb-b9e6-43b0-95c4-5b3d674c60cd",
+              "principalKind": "integration",
+              "requestId": "d91c391e-53ad-4ee8-90d0-8f82ebef46dc",
+              "action": "created",
+              "version": 1,
+              "termsSha256": "750f5c98a1c765688e51b2ce5a0378064ac3d28a492cfeb1e9397bbfe745de26",
+              "occurredAt": "2026-12-20T11:01:26.257Z",
+              "note": "Human approval required by sender organization policy",
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiI2MDAxOWM0Yi0wMDc3LTQ1ZDctYThiMy03MGY4NzQzZmI5YjQiLCJoYW5kb2ZmSWQiOiJkMWVmZWMyYS1kMTc0LTQxM2UtYTI3Zi01MGUxMzE1ZDM5YjciLCJ3b3JrZmxvd0lkIjoiOGEyNWNlYmQtMzExOS00NWJlLWI5ZTAtZThiMzIwM2MxNjMyIiwicHJpbmNpcGFsSWQiOiI3MDc4MDBjOS1jYjc3LTRkNzEtOTFhMC04NDMzNTRlYTg1YTAiLCJvcmdhbml6YXRpb25JZCI6IjAxYjY3YmZiLWI5ZTYtNDNiMC05NWM0LTViM2Q2NzRjNjBjZCIsInByaW5jaXBhbEtpbmQiOiJpbnRlZ3JhdGlvbiIsInJlcXVlc3RJZCI6ImQ5MWMzOTFlLTUzYWQtNGVlOC05MGQwLThmODJlYmVmNDZkYyIsImFjdGlvbiI6ImNyZWF0ZWQiLCJ2ZXJzaW9uIjoxLCJ0ZXJtc1NoYTI1NiI6Ijc1MGY1Yzk4YTFjNzY1Njg4ZTUxYjJjZTVhMDM3ODA2NGFjM2QyOGE0OTJjZmViMWU5Mzk3YmJmZTc0NWRlMjYiLCJvY2N1cnJlZEF0IjoiMjAyNi0xMi0yMFQxMTowMToyNi4yNTdaIiwibm90ZSI6Ikh1bWFuIGFwcHJvdmFsIHJlcXVpcmVkIGJ5IHNlbmRlciBvcmdhbml6YXRpb24gcG9saWN5In0.xXkwSFgv1WKioOmv9q8VaYoxpeFIFO0853_NqRmfXs7MOUPpGunaX389EZBxxiwtoqFaIM07StkXMg4LMFnSxA"
+            },
+            {
+              "receiptId": "26b3395e-728e-403b-85a3-7e482f5e6d3f",
+              "handoffId": "d1efec2a-d174-413e-a27f-50e1315d39b7",
+              "workflowId": "8a25cebd-3119-45be-b9e0-e8b3203c1632",
+              "principalId": "eca9723d-45f0-4d83-9979-ae5202de2a88",
+              "organizationId": "01b67bfb-b9e6-43b0-95c4-5b3d674c60cd",
+              "principalKind": "human",
+              "requestId": "481ced3f-4287-4a46-b163-c35ebc7c730f",
+              "action": "authorized",
+              "version": 1,
+              "termsSha256": "750f5c98a1c765688e51b2ce5a0378064ac3d28a492cfeb1e9397bbfe745de26",
+              "occurredAt": "2026-12-20T11:01:34.328Z",
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiIyNmIzMzk1ZS03MjhlLTQwM2ItODVhMy03ZTQ4MmY1ZTZkM2YiLCJoYW5kb2ZmSWQiOiJkMWVmZWMyYS1kMTc0LTQxM2UtYTI3Zi01MGUxMzE1ZDM5YjciLCJ3b3JrZmxvd0lkIjoiOGEyNWNlYmQtMzExOS00NWJlLWI5ZTAtZThiMzIwM2MxNjMyIiwicHJpbmNpcGFsSWQiOiJlY2E5NzIzZC00NWYwLTRkODMtOTk3OS1hZTUyMDJkZTJhODgiLCJvcmdhbml6YXRpb25JZCI6IjAxYjY3YmZiLWI5ZTYtNDNiMC05NWM0LTViM2Q2NzRjNjBjZCIsInByaW5jaXBhbEtpbmQiOiJodW1hbiIsInJlcXVlc3RJZCI6IjQ4MWNlZDNmLTQyODctNGE0Ni1iMTYzLWMzNWViYzdjNzMwZiIsImFjdGlvbiI6ImF1dGhvcml6ZWQiLCJ2ZXJzaW9uIjoxLCJ0ZXJtc1NoYTI1NiI6Ijc1MGY1Yzk4YTFjNzY1Njg4ZTUxYjJjZTVhMDM3ODA2NGFjM2QyOGE0OTJjZmViMWU5Mzk3YmJmZTc0NWRlMjYiLCJvY2N1cnJlZEF0IjoiMjAyNi0xMi0yMFQxMTowMTozNC4zMjhaIn0.01c6vxObitS3oHKTQAuiHJopkCyBLsM0MwedY-AlmU0ANm2pxD-ZgJHwSP2MMxwxL26hBnV9mWt2LmWihsrlCA"
+            },
+            {
+              "receiptId": "a2dcdab7-c490-4c5c-9ae7-1f2ab5a250a3",
+              "handoffId": "d1efec2a-d174-413e-a27f-50e1315d39b7",
+              "workflowId": "8a25cebd-3119-45be-b9e0-e8b3203c1632",
+              "principalId": "707800c9-cb77-4d71-91a0-843354ea85a0",
+              "organizationId": "01b67bfb-b9e6-43b0-95c4-5b3d674c60cd",
+              "principalKind": "integration",
+              "requestId": "031cd94b-bf9d-4355-9ba9-1b3ba7a59063",
+              "action": "cancelled",
+              "version": 1,
+              "termsSha256": "750f5c98a1c765688e51b2ce5a0378064ac3d28a492cfeb1e9397bbfe745de26",
+              "occurredAt": "2026-12-20T11:01:53.024Z",
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiJhMmRjZGFiNy1jNDkwLTRjNWMtOWFlNy0xZjJhYjVhMjUwYTMiLCJoYW5kb2ZmSWQiOiJkMWVmZWMyYS1kMTc0LTQxM2UtYTI3Zi01MGUxMzE1ZDM5YjciLCJ3b3JrZmxvd0lkIjoiOGEyNWNlYmQtMzExOS00NWJlLWI5ZTAtZThiMzIwM2MxNjMyIiwicHJpbmNpcGFsSWQiOiI3MDc4MDBjOS1jYjc3LTRkNzEtOTFhMC04NDMzNTRlYTg1YTAiLCJvcmdhbml6YXRpb25JZCI6IjAxYjY3YmZiLWI5ZTYtNDNiMC05NWM0LTViM2Q2NzRjNjBjZCIsInByaW5jaXBhbEtpbmQiOiJpbnRlZ3JhdGlvbiIsInJlcXVlc3RJZCI6IjAzMWNkOTRiLWJmOWQtNDM1NS05YmE5LTFiM2JhN2E1OTA2MyIsImFjdGlvbiI6ImNhbmNlbGxlZCIsInZlcnNpb24iOjEsInRlcm1zU2hhMjU2IjoiNzUwZjVjOThhMWM3NjU2ODhlNTFiMmNlNWEwMzc4MDY0YWMzZDI4YTQ5MmNmZWIxZTkzOTdiYmZlNzQ1ZGUyNiIsIm9jY3VycmVkQXQiOiIyMDI2LTEyLTIwVDExOjAxOjUzLjAyNFoifQ.uZnGvIsGtyyZpPDixf-JWgBJu13O1XbKbYbIIKJ4wUM7GEmOviyrGkfqiwDcIm_h1TtwHWzhNftnVK3pLLL7cA"
+            }
+          ],
+          "clarifications": [],
+          "executions": []
+        },
+        "versions": [
+          {
+            "version": 1,
+            "parameters": {
+              "claim": {
+                "orderReference": "DEMO-1042",
+                "parcelClass": "fragile",
+                "declaredValueMinor": 8000,
+                "currency": "USD",
+                "photoProvided": false
+              },
+              "resolution": {
+                "remedy": "partial_refund",
+                "amountMinor": 4000,
+                "currency": "USD"
+              }
+            }
+          }
+        ],
+        "current": {
+          "claim": {
+            "orderReference": "DEMO-1042",
+            "parcelClass": "fragile",
+            "declaredValueMinor": 8000,
+            "currency": "USD",
+            "photoProvided": false
+          },
+          "resolution": {
+            "remedy": "partial_refund",
+            "amountMinor": 4000,
+            "currency": "USD"
+          }
+        }
+      }
+    }
+  },
+  "oldConsent": {
+    "draft": {
+      "status": 201,
+      "body": {
+        "id": "d4fba420-2199-4fe4-be58-f62881e6de88",
+        "recipientOrigin": "https://porden-courier.vercel.app",
+        "caseType": "delivery_damage",
+        "data": {
+          "orderReference": "DEMO-1042",
+          "damageDescription": "vase arrived shattered"
+        },
+        "governance": {
+          "version": 1,
+          "handoffId": "972e922d-b58f-40be-9180-407259161392"
+        },
+        "status": "draft",
+        "approvedFields": [],
+        "receipt": null,
+        "createdAt": "2026-12-20T11:01:55.171Z"
+      }
+    },
+    "approved": {
+      "status": 409,
+      "body": {
+        "error": {
+          "code": "REQUEST_CONFLICT",
+          "message": "This transfer has already changed. Check its current status.",
+          "requestId": "9bf8e4ec-4749-4370-9b2c-138b7d776a41"
+        }
+      }
+    },
+    "draftNow": {
+      "status": 200,
+      "body": {
+        "id": "d4fba420-2199-4fe4-be58-f62881e6de88",
+        "recipientOrigin": "https://porden-courier.vercel.app",
+        "caseType": "delivery_damage",
+        "data": {
+          "orderReference": "DEMO-1042",
+          "damageDescription": "vase arrived shattered"
+        },
+        "governance": {
+          "version": 1,
+          "handoffId": "972e922d-b58f-40be-9180-407259161392"
+        },
+        "status": "draft",
+        "approvedFields": [],
+        "receipt": null,
+        "createdAt": "2026-12-20T11:01:55.171Z"
+      }
+    }
+  },
+  "replay": {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "REQUEST_CONFLICT",
+        "message": "This transfer has already changed. Check its current status.",
+        "requestId": "4a824177-0daa-4cd7-a69c-3804e837e336"
+      }
+    }
+  }
+}

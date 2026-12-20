@@ -1,0 +1,906 @@
+[
+  {
+    "name": "replacement",
+    "handoffId": "c3ed17c6-b095-4aed-ba81-9bb182ee5752",
+    "before": {
+      "status": "accepted",
+      "version": 1,
+      "executions": [
+        {
+          "action": "courier.create_case",
+          "parametersSha256": "52dedc744237626702b954d92b2939794fe655f48128edb7e13faab3a4821370",
+          "id": "fe95e979-5286-485a-a960-e05665b44847",
+          "version": 1,
+          "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+          "operationReference": "505e247ba808f01734fa5c724cb72b526dbb32a21feb4e1d837c946b2a0c96f6",
+          "status": "completed",
+          "resultReference": "COU-42EC421C-E4F7-47AC-A8BA-6C0963B2F4A1"
+        }
+      ],
+      "shop": [
+        "Wren & Ash",
+        "",
+        "Your claims",
+        "",
+        "Order DEMO-1042",
+        "",
+        "You sent the case. Waiting for the courier to finish the claim.",
+        ""
+      ]
+    },
+    "finish": {
+      "alreadyDone": false,
+      "shown": "Review before sending\ncourier_claim_decision — https://porden-courier.vercel.app (write)\nRecord the courier decision on a damaged-parcel claim: accept, reject, clarify (ask for missing information), counter (offer partial_refund or reship; the server computes the amount and terms), or complete after the case exists. The courier server refuses any decision its claims policy does not allow.\n{\n  \"handoffId\": \"c3ed17c6-b095-4aed-ba81-9bb182ee5752\",\n  \"version\": 1,\n  \"decision\": \"complete\",\n  \"reason\": \"The claim has been reviewed and is ready to be completed.\"\n}\nConfirm actionsCancel",
+      "desk": "REDWHARF COURIERS\n\nClaims desk\n\nClaim review\n\nLoading the claim…\n\nRedwharf Couriers\nRecorded by Porden",
+      "shop": "Wren & Ash\n\nYour claims\n\nOrder DEMO-1042\n\nYou sent the case. Waiting for the courier to finish the claim.\n\nReship the parcel · version 1 · updated Dec 20, 2026, 10:23 AM UTC\n\nContinue on the courier site\n\nThe courier completes the claim on its own site. This page updates when it does.\n\nOpen this claim on the courier site (new tab)\n\nSent to the courier\n\nThe courier has the case.\n\nHistory\nClaim sent\nYou · version 1 · Dec 20, 2026, 9:56 AM UTC\nClaim approved\nYou · version 1 · Dec 20, 2026, 9:57 AM UTC\nCourier accepted the version\nCourier · version 1 · Dec 20, 2026, 10:23 AM UTC\nSending the case started\nCourier · version 1 · Dec 20, 2026, 10:49 AM UTC\nSending the case finished\nCourier · version 1 · Dec 20, 2026, 10:49 AM UTC\nUse your own model\nDetails\nWren & Ash\nRecorded by Porden"
+    },
+    "final": {
+      "status": 200,
+      "body": {
+        "handoff": {
+          "id": "c3ed17c6-b095-4aed-ba81-9bb182ee5752",
+          "senderOrganizationId": "01b67bfb-b9e6-43b0-95c4-5b3d674c60cd",
+          "receiverOrganizationId": "93318918-dbbf-4519-8509-ffc8b33567a9",
+          "senderName": "Merchant",
+          "receiverName": "Courier",
+          "goal": "Resolve the damaged-parcel claim for order DEMO-1042",
+          "status": "completed",
+          "currentVersion": 1,
+          "approvedVersion": 1,
+          "acceptedVersion": 1,
+          "pendingRevisionId": null,
+          "workflowId": "f731b507-85a5-44b9-807c-eeb982a7ec19",
+          "previousHandoffId": null,
+          "createdAt": "2026-12-20T09:56:47.204Z",
+          "updatedAt": "2026-12-20T10:57:34.426Z",
+          "versions": [
+            {
+              "version": 1,
+              "terms": {
+                "goal": "Resolve the damaged-parcel claim for order DEMO-1042",
+                "constraints": [
+                  "Resolution: reship the order",
+                  "Parcel class: fragile; declared value 80.00 USD",
+                  "Photo of damage: not provided",
+                  "Claim parameters (canonical): {\"claim\":{\"currency\":\"USD\",\"declaredValueMinor\":8000,\"orderReference\":\"DEMO-1042\",\"parcelClass\":\"fragile\",\"photoProvided\":false},\"resolution\":{\"remedy\":\"reship\"}}"
+                ],
+                "acceptanceCriteria": [
+                  "Create exactly one courier damage case for the consented claim data",
+                  "Record the agreed resolution: reship the order"
+                ],
+                "executionScopes": [
+                  {
+                    "action": "courier.create_case",
+                    "parametersSha256": "52dedc744237626702b954d92b2939794fe655f48128edb7e13faab3a4821370"
+                  }
+                ]
+              },
+              "termsSha256": "d1a43fd436206c57f37d2a5a62b4530d6aaadd45558708eded78b75e1b6f9532",
+              "createdBy": "707800c9-cb77-4d71-91a0-843354ea85a0",
+              "createdAt": "2026-12-20T09:56:47.204Z"
+            }
+          ],
+          "revisions": [],
+          "receipts": [
+            {
+              "receiptId": "84927ef8-7064-4e9b-b8c8-7cec217bfee8",
+              "handoffId": "c3ed17c6-b095-4aed-ba81-9bb182ee5752",
+              "workflowId": "f731b507-85a5-44b9-807c-eeb982a7ec19",
+              "principalId": "707800c9-cb77-4d71-91a0-843354ea85a0",
+              "organizationId": "01b67bfb-b9e6-43b0-95c4-5b3d674c60cd",
+              "principalKind": "integration",
+              "requestId": "f4d75869-57a3-8259-9205-d62ea1e74ac9",
+              "action": "created",
+              "version": 1,
+              "termsSha256": "d1a43fd436206c57f37d2a5a62b4530d6aaadd45558708eded78b75e1b6f9532",
+              "occurredAt": "2026-12-20T09:56:48.841Z",
+              "note": "Human approval required by sender organization policy",
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiI4NDkyN2VmOC03MDY0LTRlOWItYjhjOC03Y2VjMjE3YmZlZTgiLCJoYW5kb2ZmSWQiOiJjM2VkMTdjNi1iMDk1LTRhZWQtYmE4MS05YmIxODJlZTU3NTIiLCJ3b3JrZmxvd0lkIjoiZjczMWI1MDctODVhNS00NGI5LTgwN2MtZWViOTgyYTdlYzE5IiwicHJpbmNpcGFsSWQiOiI3MDc4MDBjOS1jYjc3LTRkNzEtOTFhMC04NDMzNTRlYTg1YTAiLCJvcmdhbml6YXRpb25JZCI6IjAxYjY3YmZiLWI5ZTYtNDNiMC05NWM0LTViM2Q2NzRjNjBjZCIsInByaW5jaXBhbEtpbmQiOiJpbnRlZ3JhdGlvbiIsInJlcXVlc3RJZCI6ImY0ZDc1ODY5LTU3YTMtODI1OS05MjA1LWQ2MmVhMWU3NGFjOSIsImFjdGlvbiI6ImNyZWF0ZWQiLCJ2ZXJzaW9uIjoxLCJ0ZXJtc1NoYTI1NiI6ImQxYTQzZmQ0MzYyMDZjNTdmMzdkMmE1YTYyYjQ1MzBkNmFhYWRkNDU1NTg3MDhlZGVkNzhiNzVlMWI2Zjk1MzIiLCJvY2N1cnJlZEF0IjoiMjAyNi0xMi0yMFQwOTo1Njo0OC44NDFaIiwibm90ZSI6Ikh1bWFuIGFwcHJvdmFsIHJlcXVpcmVkIGJ5IHNlbmRlciBvcmdhbml6YXRpb24gcG9saWN5In0.d9t7aeRWAUNlSbFyrxz4UfkGMod-elXjEZ9YSIctnHsO7bFfphmW-LwLKVxT1wIdGHJkLJ1jF_khU0wfwOicLw"
+            },
+            {
+              "receiptId": "349507c5-eec2-4c17-807a-076c9c3df789",
+              "handoffId": "c3ed17c6-b095-4aed-ba81-9bb182ee5752",
+              "workflowId": "f731b507-85a5-44b9-807c-eeb982a7ec19",
+              "principalId": "eca9723d-45f0-4d83-9979-ae5202de2a88",
+              "organizationId": "01b67bfb-b9e6-43b0-95c4-5b3d674c60cd",
+              "principalKind": "human",
+              "requestId": "21272cd6-517e-447a-89e1-53730358b852",
+              "action": "authorized",
+              "version": 1,
+              "termsSha256": "d1a43fd436206c57f37d2a5a62b4530d6aaadd45558708eded78b75e1b6f9532",
+              "occurredAt": "2026-12-20T09:57:04.288Z",
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiIzNDk1MDdjNS1lZWMyLTRjMTctODA3YS0wNzZjOWMzZGY3ODkiLCJoYW5kb2ZmSWQiOiJjM2VkMTdjNi1iMDk1LTRhZWQtYmE4MS05YmIxODJlZTU3NTIiLCJ3b3JrZmxvd0lkIjoiZjczMWI1MDctODVhNS00NGI5LTgwN2MtZWViOTgyYTdlYzE5IiwicHJpbmNpcGFsSWQiOiJlY2E5NzIzZC00NWYwLTRkODMtOTk3OS1hZTUyMDJkZTJhODgiLCJvcmdhbml6YXRpb25JZCI6IjAxYjY3YmZiLWI5ZTYtNDNiMC05NWM0LTViM2Q2NzRjNjBjZCIsInByaW5jaXBhbEtpbmQiOiJodW1hbiIsInJlcXVlc3RJZCI6IjIxMjcyY2Q2LTUxN2UtNDQ3YS04OWUxLTUzNzMwMzU4Yjg1MiIsImFjdGlvbiI6ImF1dGhvcml6ZWQiLCJ2ZXJzaW9uIjoxLCJ0ZXJtc1NoYTI1NiI6ImQxYTQzZmQ0MzYyMDZjNTdmMzdkMmE1YTYyYjQ1MzBkNmFhYWRkNDU1NTg3MDhlZGVkNzhiNzVlMWI2Zjk1MzIiLCJvY2N1cnJlZEF0IjoiMjAyNi0xMi0yMFQwOTo1NzowNC4yODhaIn0.DhbLOZJcX79cMJuPuyL1jbA7GTLDqNghwqcg7vc9--AaU5JHuw_a7-f3q5BQ0HdtXGohQqR9qcwYPag6Oxd84A"
+            },
+            {
+              "receiptId": "6908c799-dd0c-4be3-9155-4998315afd44",
+              "handoffId": "c3ed17c6-b095-4aed-ba81-9bb182ee5752",
+              "workflowId": "f731b507-85a5-44b9-807c-eeb982a7ec19",
+              "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+              "organizationId": "93318918-dbbf-4519-8509-ffc8b33567a9",
+              "principalKind": "integration",
+              "requestId": "9c160bcc-aa01-8a7c-886f-4343285c4f85",
+              "action": "accepted",
+              "version": 1,
+              "termsSha256": "d1a43fd436206c57f37d2a5a62b4530d6aaadd45558708eded78b75e1b6f9532",
+              "occurredAt": "2026-12-20T10:23:09.183Z",
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiI2OTA4Yzc5OS1kZDBjLTRiZTMtOTE1NS00OTk4MzE1YWZkNDQiLCJoYW5kb2ZmSWQiOiJjM2VkMTdjNi1iMDk1LTRhZWQtYmE4MS05YmIxODJlZTU3NTIiLCJ3b3JrZmxvd0lkIjoiZjczMWI1MDctODVhNS00NGI5LTgwN2MtZWViOTgyYTdlYzE5IiwicHJpbmNpcGFsSWQiOiIxYzMxZWJiMS1lYzAzLTRhY2ItYWRjYy03NGRiMWY2ZGE4NTIiLCJvcmdhbml6YXRpb25JZCI6IjkzMzE4OTE4LWRiYmYtNDUxOS04NTA5LWZmYzhiMzM1NjdhOSIsInByaW5jaXBhbEtpbmQiOiJpbnRlZ3JhdGlvbiIsInJlcXVlc3RJZCI6IjljMTYwYmNjLWFhMDEtOGE3Yy04ODZmLTQzNDMyODVjNGY4NSIsImFjdGlvbiI6ImFjY2VwdGVkIiwidmVyc2lvbiI6MSwidGVybXNTaGEyNTYiOiJkMWE0M2ZkNDM2MjA2YzU3ZjM3ZDJhNWE2MmI0NTMwZDZhYWFkZDQ1NTU4NzA4ZWRlZDc4Yjc1ZTFiNmY5NTMyIiwib2NjdXJyZWRBdCI6IjIwMjYtMTItMjBUMTA6MjM6MDkuMTgzWiJ9.UPDs_ZyDc_rY-5WqIxFC9OT0gTeMIVO6Bs_Arj0QtitpReu6pw6WM8Wl0yYTY5GCE6ADLXiPkjqa5_r1YDWWug"
+            },
+            {
+              "receiptId": "cb6726fc-624d-485f-88e1-2dcdf6e7f4a4",
+              "handoffId": "c3ed17c6-b095-4aed-ba81-9bb182ee5752",
+              "workflowId": "f731b507-85a5-44b9-807c-eeb982a7ec19",
+              "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+              "organizationId": "93318918-dbbf-4519-8509-ffc8b33567a9",
+              "principalKind": "integration",
+              "requestId": "147a3897-c991-4fbd-b6a2-fbd21fab00f3",
+              "action": "execution_reserved",
+              "version": 1,
+              "termsSha256": "d1a43fd436206c57f37d2a5a62b4530d6aaadd45558708eded78b75e1b6f9532",
+              "occurredAt": "2026-12-20T10:49:10.023Z",
+              "event": {
+                "type": "execution_reserved",
+                "execution": {
+                  "action": "courier.create_case",
+                  "parametersSha256": "52dedc744237626702b954d92b2939794fe655f48128edb7e13faab3a4821370",
+                  "id": "fe95e979-5286-485a-a960-e05665b44847",
+                  "version": 1,
+                  "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+                  "operationReference": "505e247ba808f01734fa5c724cb72b526dbb32a21feb4e1d837c946b2a0c96f6",
+                  "status": "reserved"
+                }
+              },
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiJjYjY3MjZmYy02MjRkLTQ4NWYtODhlMS0yZGNkZjZlN2Y0YTQiLCJoYW5kb2ZmSWQiOiJjM2VkMTdjNi1iMDk1LTRhZWQtYmE4MS05YmIxODJlZTU3NTIiLCJ3b3JrZmxvd0lkIjoiZjczMWI1MDctODVhNS00NGI5LTgwN2MtZWViOTgyYTdlYzE5IiwicHJpbmNpcGFsSWQiOiIxYzMxZWJiMS1lYzAzLTRhY2ItYWRjYy03NGRiMWY2ZGE4NTIiLCJvcmdhbml6YXRpb25JZCI6IjkzMzE4OTE4LWRiYmYtNDUxOS04NTA5LWZmYzhiMzM1NjdhOSIsInByaW5jaXBhbEtpbmQiOiJpbnRlZ3JhdGlvbiIsInJlcXVlc3RJZCI6IjE0N2EzODk3LWM5OTEtNGZiZC1iNmEyLWZiZDIxZmFiMDBmMyIsImFjdGlvbiI6ImV4ZWN1dGlvbl9yZXNlcnZlZCIsInZlcnNpb24iOjEsInRlcm1zU2hhMjU2IjoiZDFhNDNmZDQzNjIwNmM1N2YzN2QyYTVhNjJiNDUzMGQ2YWFhZGQ0NTU1ODcwOGVkZWQ3OGI3NWUxYjZmOTUzMiIsIm9jY3VycmVkQXQiOiIyMDI2LTEyLTIwVDEwOjQ5OjEwLjAyM1oiLCJldmVudCI6eyJ0eXBlIjoiZXhlY3V0aW9uX3Jlc2VydmVkIiwiZXhlY3V0aW9uIjp7ImlkIjoiZmU5NWU5NzktNTI4Ni00ODVhLWE5NjAtZTA1NjY1YjQ0ODQ3IiwidmVyc2lvbiI6MSwicHJpbmNpcGFsSWQiOiIxYzMxZWJiMS1lYzAzLTRhY2ItYWRjYy03NGRiMWY2ZGE4NTIiLCJvcGVyYXRpb25SZWZlcmVuY2UiOiI1MDVlMjQ3YmE4MDhmMDE3MzRmYTVjNzI0Y2I3MmI1MjZkYmIzMmEyMWZlYjRlMWQ4MzdjOTQ2YjJhMGM5NmY2IiwiYWN0aW9uIjoiY291cmllci5jcmVhdGVfY2FzZSIsInBhcmFtZXRlcnNTaGEyNTYiOiI1MmRlZGM3NDQyMzc2MjY3MDJiOTU0ZDkyYjI5Mzk3OTRmZTY1NWY0ODEyOGVkYjdlMTNmYWFiM2E0ODIxMzcwIiwic3RhdHVzIjoicmVzZXJ2ZWQifX19.ae2jVl0wmrWZ12EYBqu-VOv_c3RLvZC7X7D1pBG7f5LX27HhGfqAE29qp8CjNZeo4G2oeU5oSVtbMNAHKlBRNg"
+            },
+            {
+              "receiptId": "4b13abb3-b494-497a-84e1-07ab0c53967f",
+              "handoffId": "c3ed17c6-b095-4aed-ba81-9bb182ee5752",
+              "workflowId": "f731b507-85a5-44b9-807c-eeb982a7ec19",
+              "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+              "organizationId": "93318918-dbbf-4519-8509-ffc8b33567a9",
+              "principalKind": "integration",
+              "requestId": "fe95e979-5286-485a-a960-e05665b44847",
+              "action": "execution_settled",
+              "version": 1,
+              "termsSha256": "d1a43fd436206c57f37d2a5a62b4530d6aaadd45558708eded78b75e1b6f9532",
+              "occurredAt": "2026-12-20T10:49:17.549Z",
+              "event": {
+                "type": "execution_settled",
+                "executionId": "fe95e979-5286-485a-a960-e05665b44847",
+                "outcome": "completed",
+                "resultReference": "COU-42EC421C-E4F7-47AC-A8BA-6C0963B2F4A1"
+              },
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiI0YjEzYWJiMy1iNDk0LTQ5N2EtODRlMS0wN2FiMGM1Mzk2N2YiLCJoYW5kb2ZmSWQiOiJjM2VkMTdjNi1iMDk1LTRhZWQtYmE4MS05YmIxODJlZTU3NTIiLCJ3b3JrZmxvd0lkIjoiZjczMWI1MDctODVhNS00NGI5LTgwN2MtZWViOTgyYTdlYzE5IiwicHJpbmNpcGFsSWQiOiIxYzMxZWJiMS1lYzAzLTRhY2ItYWRjYy03NGRiMWY2ZGE4NTIiLCJvcmdhbml6YXRpb25JZCI6IjkzMzE4OTE4LWRiYmYtNDUxOS04NTA5LWZmYzhiMzM1NjdhOSIsInByaW5jaXBhbEtpbmQiOiJpbnRlZ3JhdGlvbiIsInJlcXVlc3RJZCI6ImZlOTVlOTc5LTUyODYtNDg1YS1hOTYwLWUwNTY2NWI0NDg0NyIsImFjdGlvbiI6ImV4ZWN1dGlvbl9zZXR0bGVkIiwidmVyc2lvbiI6MSwidGVybXNTaGEyNTYiOiJkMWE0M2ZkNDM2MjA2YzU3ZjM3ZDJhNWE2MmI0NTMwZDZhYWFkZDQ1NTU4NzA4ZWRlZDc4Yjc1ZTFiNmY5NTMyIiwib2NjdXJyZWRBdCI6IjIwMjYtMTItMjBUMTA6NDk6MTcuNTQ5WiIsImV2ZW50Ijp7InR5cGUiOiJleGVjdXRpb25fc2V0dGxlZCIsImV4ZWN1dGlvbklkIjoiZmU5NWU5NzktNTI4Ni00ODVhLWE5NjAtZTA1NjY1YjQ0ODQ3Iiwib3V0Y29tZSI6ImNvbXBsZXRlZCIsInJlc3VsdFJlZmVyZW5jZSI6IkNPVS00MkVDNDIxQy1FNEY3LTQ3QUMtQThCQS02QzA5NjNCMkY0QTEifX0.y9MhIg_0vVEy1Izo-_6E0TMpGgN7KsiIHGpTFBoOkt-r6tiBGafmy5gtYHHq_i0dtAr3dMOs--tjLQipnBlfBA"
+            },
+            {
+              "receiptId": "2ecbebd9-4375-4e16-a6de-8135613dc669",
+              "handoffId": "c3ed17c6-b095-4aed-ba81-9bb182ee5752",
+              "workflowId": "f731b507-85a5-44b9-807c-eeb982a7ec19",
+              "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+              "organizationId": "93318918-dbbf-4519-8509-ffc8b33567a9",
+              "principalKind": "integration",
+              "requestId": "c5870ac8-0580-89fc-9e4d-9f23f40f4604",
+              "action": "completed",
+              "version": 1,
+              "termsSha256": "d1a43fd436206c57f37d2a5a62b4530d6aaadd45558708eded78b75e1b6f9532",
+              "occurredAt": "2026-12-20T10:57:34.857Z",
+              "note": "The claim has been reviewed and is ready to be completed.",
+              "event": {
+                "type": "completion",
+                "criterionResults": [
+                  {
+                    "criterionIndex": 0,
+                    "met": true
+                  },
+                  {
+                    "criterionIndex": 1,
+                    "met": true
+                  }
+                ]
+              },
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiIyZWNiZWJkOS00Mzc1LTRlMTYtYTZkZS04MTM1NjEzZGM2NjkiLCJoYW5kb2ZmSWQiOiJjM2VkMTdjNi1iMDk1LTRhZWQtYmE4MS05YmIxODJlZTU3NTIiLCJ3b3JrZmxvd0lkIjoiZjczMWI1MDctODVhNS00NGI5LTgwN2MtZWViOTgyYTdlYzE5IiwicHJpbmNpcGFsSWQiOiIxYzMxZWJiMS1lYzAzLTRhY2ItYWRjYy03NGRiMWY2ZGE4NTIiLCJvcmdhbml6YXRpb25JZCI6IjkzMzE4OTE4LWRiYmYtNDUxOS04NTA5LWZmYzhiMzM1NjdhOSIsInByaW5jaXBhbEtpbmQiOiJpbnRlZ3JhdGlvbiIsInJlcXVlc3RJZCI6ImM1ODcwYWM4LTA1ODAtODlmYy05ZTRkLTlmMjNmNDBmNDYwNCIsImFjdGlvbiI6ImNvbXBsZXRlZCIsInZlcnNpb24iOjEsInRlcm1zU2hhMjU2IjoiZDFhNDNmZDQzNjIwNmM1N2YzN2QyYTVhNjJiNDUzMGQ2YWFhZGQ0NTU1ODcwOGVkZWQ3OGI3NWUxYjZmOTUzMiIsIm9jY3VycmVkQXQiOiIyMDI2LTEyLTIwVDEwOjU3OjM0Ljg1N1oiLCJub3RlIjoiVGhlIGNsYWltIGhhcyBiZWVuIHJldmlld2VkIGFuZCBpcyByZWFkeSB0byBiZSBjb21wbGV0ZWQuIiwiZXZlbnQiOnsidHlwZSI6ImNvbXBsZXRpb24iLCJjcml0ZXJpb25SZXN1bHRzIjpbeyJjcml0ZXJpb25JbmRleCI6MCwibWV0Ijp0cnVlfSx7ImNyaXRlcmlvbkluZGV4IjoxLCJtZXQiOnRydWV9XX19.8KlZSQZAVeAfNLxluY-bX3HEMw4i4vN9Ii4tVEsQT3oTpx-i9ymvQFX1tLU5Z-cP787ohCE9e6m9t6vA7j72WQ"
+            }
+          ],
+          "clarifications": [],
+          "executions": [
+            {
+              "action": "courier.create_case",
+              "parametersSha256": "52dedc744237626702b954d92b2939794fe655f48128edb7e13faab3a4821370",
+              "id": "fe95e979-5286-485a-a960-e05665b44847",
+              "version": 1,
+              "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+              "operationReference": "505e247ba808f01734fa5c724cb72b526dbb32a21feb4e1d837c946b2a0c96f6",
+              "status": "completed",
+              "resultReference": "COU-42EC421C-E4F7-47AC-A8BA-6C0963B2F4A1"
+            }
+          ]
+        },
+        "versions": [
+          {
+            "version": 1,
+            "parameters": {
+              "claim": {
+                "orderReference": "DEMO-1042",
+                "parcelClass": "fragile",
+                "declaredValueMinor": 8000,
+                "currency": "USD",
+                "photoProvided": false
+              },
+              "resolution": {
+                "remedy": "reship"
+              }
+            }
+          }
+        ],
+        "current": {
+          "claim": {
+            "orderReference": "DEMO-1042",
+            "parcelClass": "fragile",
+            "declaredValueMinor": 8000,
+            "currency": "USD",
+            "photoProvided": false
+          },
+          "resolution": {
+            "remedy": "reship"
+          }
+        }
+      }
+    },
+    "outcome": "completed",
+    "shop": "Wren & Ash\n\nYour claims\n\nOrder DEMO-1042\n\nDone. The signed receipt is valid.\n\nReship the parcel · version 1 · updated Dec 20, 2026, 10:57 AM UTC\n\nAgreed: Reship the parcel\n\nThe courier signed its completion receipt, and this site verified the signature.\n\nReport another problem\n\nSent to the courier\n\nThe courier has the case.\n\nHistory\nClaim sent\nYou · version 1 · Dec 20, 2026, 9:56 AM UTC\nClaim approved\nYou · version 1 · Dec 20, 2026, 9:57 AM UTC\nCourier accepted the version\nCourier · version 1 · Dec 20, 2026, 10:23 AM UTC\nSending the case started\nCourier · version 1 · Dec 20, 2026, 10:49 AM UTC\nSending the case finished\nCourier · version 1 · Dec 20, 2026, 10:49 AM UTC\nCourier finished the claim\nCourier · version 1 · Dec 20, 2026, 10:57 AM UTC\nUse your own model\nDetails\nWren & Ash\nRecorded by Porden"
+  },
+  {
+    "name": "clarify",
+    "handoffId": "91c0b3ad-7694-42be-8089-9de5da440eb0",
+    "before": {
+      "status": "accepted",
+      "version": 1,
+      "executions": [
+        {
+          "action": "courier.create_case",
+          "parametersSha256": "08a640a87b598296240ff94aef168b04fb93b452a1916138d6c4e6a98502760f",
+          "id": "eab8fcbc-927b-4ce0-bbcd-4d995dfedc21",
+          "version": 1,
+          "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+          "operationReference": "d1af4ec8f8bb1c22eb09bba4f562e215d4953768f74c5fe421eba9ada87786db",
+          "status": "completed",
+          "resultReference": "COU-B0FCB72C-271F-4409-9F15-32BC78C06DFC"
+        }
+      ],
+      "shop": [
+        "Wren & Ash",
+        "",
+        "Your claims",
+        "",
+        "Order DEMO-1042",
+        "",
+        "You sent the case. Waiting for the courier to finish the claim.",
+        ""
+      ]
+    },
+    "finish": {
+      "alreadyDone": false,
+      "shown": "Review before sending\ncourier_claim_decision — https://porden-courier.vercel.app (write)\nRecord the courier decision on a damaged-parcel claim: accept, reject, clarify (ask for missing information), counter (offer partial_refund or reship; the server computes the amount and terms), or complete after the case exists. The courier server refuses any decision its claims policy does not allow.\n{\n  \"handoffId\": \"91c0b3ad-7694-42be-8089-9de5da440eb0\",\n  \"version\": 1,\n  \"decision\": \"complete\",\n  \"reason\": \"The damaged-parcel claim is complete and ready to be finalized.\"\n}\nConfirm actionsCancel",
+      "desk": "REDWHARF COURIERS\n\nClaims desk\n\nClaim review\n\nLoading the claim…\n\nRedwharf Couriers\nRecorded by Porden",
+      "shop": "Wren & Ash\n\nYour claims\n\nOrder DEMO-1042\n\nYou sent the case. Waiting for the courier to finish the claim.\n\nPartial refund of 40.00 USD · version 1 · updated Dec 20, 2026, 10:26 AM UTC\n\nContinue on the courier site\n\nThe courier completes the claim on its own site. This page updates when it does.\n\nOpen this claim on the courier site (new tab)\n\nSent to the courier\n\nThe courier has the case.\n\nHistory\nClaim sent\nYou · version 1 · Dec 20, 2026, 9:58 AM UTC\nClaim approved\nYou · version 1 · Dec 20, 2026, 9:58 AM UTC\nCourier asked a question\nCourier · version 1 · Dec 20, 2026, 10:25 AM UTC\nQuestion answered\nYou · version 1 · Dec 20, 2026, 10:25 AM UTC\nCourier accepted the version\nCourier · version 1 · Dec 20, 2026, 10:26 AM UTC\nSending the case started\nCourier · version 1 · Dec 20, 2026, 10:52 AM UTC\nSending the case finished\nCourier · version 1 · Dec 20, 2026, 10:52 AM UTC\nUse your own model\nDetails\nWren & Ash\nRecorded by Porden"
+    },
+    "final": {
+      "status": 200,
+      "body": {
+        "handoff": {
+          "id": "91c0b3ad-7694-42be-8089-9de5da440eb0",
+          "senderOrganizationId": "01b67bfb-b9e6-43b0-95c4-5b3d674c60cd",
+          "receiverOrganizationId": "93318918-dbbf-4519-8509-ffc8b33567a9",
+          "senderName": "Merchant",
+          "receiverName": "Courier",
+          "goal": "Resolve the damaged-parcel claim for order DEMO-1042",
+          "status": "completed",
+          "currentVersion": 1,
+          "approvedVersion": 1,
+          "acceptedVersion": 1,
+          "pendingRevisionId": null,
+          "workflowId": "7d298ad9-8f7b-4e1a-9621-3b08e93f3b47",
+          "previousHandoffId": null,
+          "createdAt": "2026-12-20T09:58:16.021Z",
+          "updatedAt": "2026-12-20T10:58:39.298Z",
+          "versions": [
+            {
+              "version": 1,
+              "terms": {
+                "goal": "Resolve the damaged-parcel claim for order DEMO-1042",
+                "constraints": [
+                  "Resolution: partial refund of 40.00 USD",
+                  "Parcel class: fragile; declared value 80.00 USD",
+                  "Photo of damage: not provided",
+                  "Claim parameters (canonical): {\"claim\":{\"currency\":\"USD\",\"declaredValueMinor\":8000,\"orderReference\":\"DEMO-1042\",\"parcelClass\":\"fragile\",\"photoProvided\":false},\"resolution\":{\"amountMinor\":4000,\"currency\":\"USD\",\"remedy\":\"partial_refund\"}}"
+                ],
+                "acceptanceCriteria": [
+                  "Create exactly one courier damage case for the consented claim data",
+                  "Record the agreed resolution: partial refund of 40.00 USD"
+                ],
+                "executionScopes": [
+                  {
+                    "action": "courier.create_case",
+                    "parametersSha256": "08a640a87b598296240ff94aef168b04fb93b452a1916138d6c4e6a98502760f"
+                  }
+                ],
+                "budget": {
+                  "amountMinor": 4000,
+                  "currency": "USD"
+                }
+              },
+              "termsSha256": "5494ad511629d3c195a0e855d1f00dc81a3246c918e05181d426c2673b9f9390",
+              "createdBy": "707800c9-cb77-4d71-91a0-843354ea85a0",
+              "createdAt": "2026-12-20T09:58:16.021Z"
+            }
+          ],
+          "revisions": [],
+          "receipts": [
+            {
+              "receiptId": "a09bff09-de77-4d38-82a2-3e22c623b992",
+              "handoffId": "91c0b3ad-7694-42be-8089-9de5da440eb0",
+              "workflowId": "7d298ad9-8f7b-4e1a-9621-3b08e93f3b47",
+              "principalId": "707800c9-cb77-4d71-91a0-843354ea85a0",
+              "organizationId": "01b67bfb-b9e6-43b0-95c4-5b3d674c60cd",
+              "principalKind": "integration",
+              "requestId": "e09b2b09-2083-8eb5-a4f0-55298de581f2",
+              "action": "created",
+              "version": 1,
+              "termsSha256": "5494ad511629d3c195a0e855d1f00dc81a3246c918e05181d426c2673b9f9390",
+              "occurredAt": "2026-12-20T09:58:17.642Z",
+              "note": "Human approval required by sender organization policy",
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiJhMDliZmYwOS1kZTc3LTRkMzgtODJhMi0zZTIyYzYyM2I5OTIiLCJoYW5kb2ZmSWQiOiI5MWMwYjNhZC03Njk0LTQyYmUtODA4OS05ZGU1ZGE0NDBlYjAiLCJ3b3JrZmxvd0lkIjoiN2QyOThhZDktOGY3Yi00ZTFhLTk2MjEtM2IwOGU5M2YzYjQ3IiwicHJpbmNpcGFsSWQiOiI3MDc4MDBjOS1jYjc3LTRkNzEtOTFhMC04NDMzNTRlYTg1YTAiLCJvcmdhbml6YXRpb25JZCI6IjAxYjY3YmZiLWI5ZTYtNDNiMC05NWM0LTViM2Q2NzRjNjBjZCIsInByaW5jaXBhbEtpbmQiOiJpbnRlZ3JhdGlvbiIsInJlcXVlc3RJZCI6ImUwOWIyYjA5LTIwODMtOGViNS1hNGYwLTU1Mjk4ZGU1ODFmMiIsImFjdGlvbiI6ImNyZWF0ZWQiLCJ2ZXJzaW9uIjoxLCJ0ZXJtc1NoYTI1NiI6IjU0OTRhZDUxMTYyOWQzYzE5NWEwZTg1NWQxZjAwZGM4MWEzMjQ2YzkxOGUwNTE4MWQ0MjZjMjY3M2I5ZjkzOTAiLCJvY2N1cnJlZEF0IjoiMjAyNi0xMi0yMFQwOTo1ODoxNy42NDJaIiwibm90ZSI6Ikh1bWFuIGFwcHJvdmFsIHJlcXVpcmVkIGJ5IHNlbmRlciBvcmdhbml6YXRpb24gcG9saWN5In0.11h3tJ3ZNIm0mWvaOWbAxnfg4bLmMvsxUAqc-987NkGTRAr1qoG7yD4B11Wce7RPJidtlzv3NYGeWb7-LzJmfA"
+            },
+            {
+              "receiptId": "487bbf61-d47f-4f10-9f63-baff4cbf81a7",
+              "handoffId": "91c0b3ad-7694-42be-8089-9de5da440eb0",
+              "workflowId": "7d298ad9-8f7b-4e1a-9621-3b08e93f3b47",
+              "principalId": "eca9723d-45f0-4d83-9979-ae5202de2a88",
+              "organizationId": "01b67bfb-b9e6-43b0-95c4-5b3d674c60cd",
+              "principalKind": "human",
+              "requestId": "99c27f61-170b-4b85-9fc6-d35a1127636c",
+              "action": "authorized",
+              "version": 1,
+              "termsSha256": "5494ad511629d3c195a0e855d1f00dc81a3246c918e05181d426c2673b9f9390",
+              "occurredAt": "2026-12-20T09:58:30.685Z",
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiI0ODdiYmY2MS1kNDdmLTRmMTAtOWY2My1iYWZmNGNiZjgxYTciLCJoYW5kb2ZmSWQiOiI5MWMwYjNhZC03Njk0LTQyYmUtODA4OS05ZGU1ZGE0NDBlYjAiLCJ3b3JrZmxvd0lkIjoiN2QyOThhZDktOGY3Yi00ZTFhLTk2MjEtM2IwOGU5M2YzYjQ3IiwicHJpbmNpcGFsSWQiOiJlY2E5NzIzZC00NWYwLTRkODMtOTk3OS1hZTUyMDJkZTJhODgiLCJvcmdhbml6YXRpb25JZCI6IjAxYjY3YmZiLWI5ZTYtNDNiMC05NWM0LTViM2Q2NzRjNjBjZCIsInByaW5jaXBhbEtpbmQiOiJodW1hbiIsInJlcXVlc3RJZCI6Ijk5YzI3ZjYxLTE3MGItNGI4NS05ZmM2LWQzNWExMTI3NjM2YyIsImFjdGlvbiI6ImF1dGhvcml6ZWQiLCJ2ZXJzaW9uIjoxLCJ0ZXJtc1NoYTI1NiI6IjU0OTRhZDUxMTYyOWQzYzE5NWEwZTg1NWQxZjAwZGM4MWEzMjQ2YzkxOGUwNTE4MWQ0MjZjMjY3M2I5ZjkzOTAiLCJvY2N1cnJlZEF0IjoiMjAyNi0xMi0yMFQwOTo1ODozMC42ODVaIn0.3IWBeM-YDb_qEsmTt6pHWaJS3Lmj97M4hco9hw5MU2Ar2xJoGGkCPKd2neZGnNhJ8UNUrBAgdOP_8lussZpGFQ"
+            },
+            {
+              "receiptId": "50eaf121-da33-4242-9b71-fe828165b8fb",
+              "handoffId": "91c0b3ad-7694-42be-8089-9de5da440eb0",
+              "workflowId": "7d298ad9-8f7b-4e1a-9621-3b08e93f3b47",
+              "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+              "organizationId": "93318918-dbbf-4519-8509-ffc8b33567a9",
+              "principalKind": "integration",
+              "requestId": "97aa2618-306d-8779-aa1e-2a861834eae4",
+              "action": "clarification_requested",
+              "version": 1,
+              "termsSha256": "5494ad511629d3c195a0e855d1f00dc81a3246c918e05181d426c2673b9f9390",
+              "occurredAt": "2026-12-20T10:25:05.583Z",
+              "event": {
+                "type": "clarification_requested",
+                "clarification": {
+                  "id": "baf56e48-bdae-47ba-b048-a8f366e3d545",
+                  "version": 1,
+                  "missingInformation": [
+                    "photo_of_damage: a clear photo of the damaged parcel and its contents"
+                  ],
+                  "reason": "A photo of the damage is required (PHOTO_REQUIRED) before any claim decision can be made under policy courier-claims-2026-11."
+                }
+              },
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiI1MGVhZjEyMS1kYTMzLTQyNDItOWI3MS1mZTgyODE2NWI4ZmIiLCJoYW5kb2ZmSWQiOiI5MWMwYjNhZC03Njk0LTQyYmUtODA4OS05ZGU1ZGE0NDBlYjAiLCJ3b3JrZmxvd0lkIjoiN2QyOThhZDktOGY3Yi00ZTFhLTk2MjEtM2IwOGU5M2YzYjQ3IiwicHJpbmNpcGFsSWQiOiIxYzMxZWJiMS1lYzAzLTRhY2ItYWRjYy03NGRiMWY2ZGE4NTIiLCJvcmdhbml6YXRpb25JZCI6IjkzMzE4OTE4LWRiYmYtNDUxOS04NTA5LWZmYzhiMzM1NjdhOSIsInByaW5jaXBhbEtpbmQiOiJpbnRlZ3JhdGlvbiIsInJlcXVlc3RJZCI6Ijk3YWEyNjE4LTMwNmQtODc3OS1hYTFlLTJhODYxODM0ZWFlNCIsImFjdGlvbiI6ImNsYXJpZmljYXRpb25fcmVxdWVzdGVkIiwidmVyc2lvbiI6MSwidGVybXNTaGEyNTYiOiI1NDk0YWQ1MTE2MjlkM2MxOTVhMGU4NTVkMWYwMGRjODFhMzI0NmM5MThlMDUxODFkNDI2YzI2NzNiOWY5MzkwIiwib2NjdXJyZWRBdCI6IjIwMjYtMTItMjBUMTA6MjU6MDUuNTgzWiIsImV2ZW50Ijp7InR5cGUiOiJjbGFyaWZpY2F0aW9uX3JlcXVlc3RlZCIsImNsYXJpZmljYXRpb24iOnsiaWQiOiJiYWY1NmU0OC1iZGFlLTQ3YmEtYjA0OC1hOGYzNjZlM2Q1NDUiLCJ2ZXJzaW9uIjoxLCJtaXNzaW5nSW5mb3JtYXRpb24iOlsicGhvdG9fb2ZfZGFtYWdlOiBhIGNsZWFyIHBob3RvIG9mIHRoZSBkYW1hZ2VkIHBhcmNlbCBhbmQgaXRzIGNvbnRlbnRzIl0sInJlYXNvbiI6IkEgcGhvdG8gb2YgdGhlIGRhbWFnZSBpcyByZXF1aXJlZCAoUEhPVE9fUkVRVUlSRUQpIGJlZm9yZSBhbnkgY2xhaW0gZGVjaXNpb24gY2FuIGJlIG1hZGUgdW5kZXIgcG9saWN5IGNvdXJpZXItY2xhaW1zLTIwMjYtMTEuIn19fQ.Dqc3giNtFho-iPTMfzIT0H5MH5G0X8YjAhmFe-3kjAn02-aHpA_dPtny0F8lG8j7qeKOfYguIgKc1-tmmRUkNg"
+            },
+            {
+              "receiptId": "9a109b25-2d17-48eb-b809-795680e2fb0c",
+              "handoffId": "91c0b3ad-7694-42be-8089-9de5da440eb0",
+              "workflowId": "7d298ad9-8f7b-4e1a-9621-3b08e93f3b47",
+              "principalId": "707800c9-cb77-4d71-91a0-843354ea85a0",
+              "organizationId": "01b67bfb-b9e6-43b0-95c4-5b3d674c60cd",
+              "principalKind": "integration",
+              "requestId": "2600876d-9851-8003-834a-f04449ede647",
+              "action": "clarification_resolved",
+              "version": 1,
+              "termsSha256": "5494ad511629d3c195a0e855d1f00dc81a3246c918e05181d426c2673b9f9390",
+              "occurredAt": "2026-12-20T10:25:40.095Z",
+              "event": {
+                "type": "clarification_resolved",
+                "clarificationId": "baf56e48-bdae-47ba-b048-a8f366e3d545",
+                "response": "Here is a photo of the crack."
+              },
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiI5YTEwOWIyNS0yZDE3LTQ4ZWItYjgwOS03OTU2ODBlMmZiMGMiLCJoYW5kb2ZmSWQiOiI5MWMwYjNhZC03Njk0LTQyYmUtODA4OS05ZGU1ZGE0NDBlYjAiLCJ3b3JrZmxvd0lkIjoiN2QyOThhZDktOGY3Yi00ZTFhLTk2MjEtM2IwOGU5M2YzYjQ3IiwicHJpbmNpcGFsSWQiOiI3MDc4MDBjOS1jYjc3LTRkNzEtOTFhMC04NDMzNTRlYTg1YTAiLCJvcmdhbml6YXRpb25JZCI6IjAxYjY3YmZiLWI5ZTYtNDNiMC05NWM0LTViM2Q2NzRjNjBjZCIsInByaW5jaXBhbEtpbmQiOiJpbnRlZ3JhdGlvbiIsInJlcXVlc3RJZCI6IjI2MDA4NzZkLTk4NTEtODAwMy04MzRhLWYwNDQ0OWVkZTY0NyIsImFjdGlvbiI6ImNsYXJpZmljYXRpb25fcmVzb2x2ZWQiLCJ2ZXJzaW9uIjoxLCJ0ZXJtc1NoYTI1NiI6IjU0OTRhZDUxMTYyOWQzYzE5NWEwZTg1NWQxZjAwZGM4MWEzMjQ2YzkxOGUwNTE4MWQ0MjZjMjY3M2I5ZjkzOTAiLCJvY2N1cnJlZEF0IjoiMjAyNi0xMi0yMFQxMDoyNTo0MC4wOTVaIiwiZXZlbnQiOnsidHlwZSI6ImNsYXJpZmljYXRpb25fcmVzb2x2ZWQiLCJjbGFyaWZpY2F0aW9uSWQiOiJiYWY1NmU0OC1iZGFlLTQ3YmEtYjA0OC1hOGYzNjZlM2Q1NDUiLCJyZXNwb25zZSI6IkhlcmUgaXMgYSBwaG90byBvZiB0aGUgY3JhY2suIn19.KoDwZofZ-Tie3h1q0e8Wm3itP8oKtQeUY4pklGJn6hDTm1w8vkdOjCx6yzEfyuSbIi0ZyO2611AaoNJ8AqBAQg"
+            },
+            {
+              "receiptId": "ead1556f-d41c-43d3-81d0-6c4e20b9c55b",
+              "handoffId": "91c0b3ad-7694-42be-8089-9de5da440eb0",
+              "workflowId": "7d298ad9-8f7b-4e1a-9621-3b08e93f3b47",
+              "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+              "organizationId": "93318918-dbbf-4519-8509-ffc8b33567a9",
+              "principalKind": "integration",
+              "requestId": "d453b7e2-1a93-8156-865b-77915d3ebc14",
+              "action": "accepted",
+              "version": 1,
+              "termsSha256": "5494ad511629d3c195a0e855d1f00dc81a3246c918e05181d426c2673b9f9390",
+              "occurredAt": "2026-12-20T10:26:32.370Z",
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiJlYWQxNTU2Zi1kNDFjLTQzZDMtODFkMC02YzRlMjBiOWM1NWIiLCJoYW5kb2ZmSWQiOiI5MWMwYjNhZC03Njk0LTQyYmUtODA4OS05ZGU1ZGE0NDBlYjAiLCJ3b3JrZmxvd0lkIjoiN2QyOThhZDktOGY3Yi00ZTFhLTk2MjEtM2IwOGU5M2YzYjQ3IiwicHJpbmNpcGFsSWQiOiIxYzMxZWJiMS1lYzAzLTRhY2ItYWRjYy03NGRiMWY2ZGE4NTIiLCJvcmdhbml6YXRpb25JZCI6IjkzMzE4OTE4LWRiYmYtNDUxOS04NTA5LWZmYzhiMzM1NjdhOSIsInByaW5jaXBhbEtpbmQiOiJpbnRlZ3JhdGlvbiIsInJlcXVlc3RJZCI6ImQ0NTNiN2UyLTFhOTMtODE1Ni04NjViLTc3OTE1ZDNlYmMxNCIsImFjdGlvbiI6ImFjY2VwdGVkIiwidmVyc2lvbiI6MSwidGVybXNTaGEyNTYiOiI1NDk0YWQ1MTE2MjlkM2MxOTVhMGU4NTVkMWYwMGRjODFhMzI0NmM5MThlMDUxODFkNDI2YzI2NzNiOWY5MzkwIiwib2NjdXJyZWRBdCI6IjIwMjYtMTItMjBUMTA6MjY6MzIuMzcwWiJ9.XMWoWPwUGe1qVvOjMo0nPD1yuK48vbXudrmGIZcBTBQ78rqQNxosX7wBD1cShmS6Z6i-gDlcgiEdEZOfcEqW0A"
+            },
+            {
+              "receiptId": "f3c8567d-beab-4b04-b2c6-7dff49005c75",
+              "handoffId": "91c0b3ad-7694-42be-8089-9de5da440eb0",
+              "workflowId": "7d298ad9-8f7b-4e1a-9621-3b08e93f3b47",
+              "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+              "organizationId": "93318918-dbbf-4519-8509-ffc8b33567a9",
+              "principalKind": "integration",
+              "requestId": "04cce6b2-ea63-4e98-ad15-bb11cce088da",
+              "action": "execution_reserved",
+              "version": 1,
+              "termsSha256": "5494ad511629d3c195a0e855d1f00dc81a3246c918e05181d426c2673b9f9390",
+              "occurredAt": "2026-12-20T10:52:24.070Z",
+              "event": {
+                "type": "execution_reserved",
+                "execution": {
+                  "action": "courier.create_case",
+                  "parametersSha256": "08a640a87b598296240ff94aef168b04fb93b452a1916138d6c4e6a98502760f",
+                  "id": "eab8fcbc-927b-4ce0-bbcd-4d995dfedc21",
+                  "version": 1,
+                  "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+                  "operationReference": "d1af4ec8f8bb1c22eb09bba4f562e215d4953768f74c5fe421eba9ada87786db",
+                  "status": "reserved"
+                }
+              },
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiJmM2M4NTY3ZC1iZWFiLTRiMDQtYjJjNi03ZGZmNDkwMDVjNzUiLCJoYW5kb2ZmSWQiOiI5MWMwYjNhZC03Njk0LTQyYmUtODA4OS05ZGU1ZGE0NDBlYjAiLCJ3b3JrZmxvd0lkIjoiN2QyOThhZDktOGY3Yi00ZTFhLTk2MjEtM2IwOGU5M2YzYjQ3IiwicHJpbmNpcGFsSWQiOiIxYzMxZWJiMS1lYzAzLTRhY2ItYWRjYy03NGRiMWY2ZGE4NTIiLCJvcmdhbml6YXRpb25JZCI6IjkzMzE4OTE4LWRiYmYtNDUxOS04NTA5LWZmYzhiMzM1NjdhOSIsInByaW5jaXBhbEtpbmQiOiJpbnRlZ3JhdGlvbiIsInJlcXVlc3RJZCI6IjA0Y2NlNmIyLWVhNjMtNGU5OC1hZDE1LWJiMTFjY2UwODhkYSIsImFjdGlvbiI6ImV4ZWN1dGlvbl9yZXNlcnZlZCIsInZlcnNpb24iOjEsInRlcm1zU2hhMjU2IjoiNTQ5NGFkNTExNjI5ZDNjMTk1YTBlODU1ZDFmMDBkYzgxYTMyNDZjOTE4ZTA1MTgxZDQyNmMyNjczYjlmOTM5MCIsIm9jY3VycmVkQXQiOiIyMDI2LTEyLTIwVDEwOjUyOjI0LjA3MFoiLCJldmVudCI6eyJ0eXBlIjoiZXhlY3V0aW9uX3Jlc2VydmVkIiwiZXhlY3V0aW9uIjp7ImlkIjoiZWFiOGZjYmMtOTI3Yi00Y2UwLWJiY2QtNGQ5OTVkZmVkYzIxIiwidmVyc2lvbiI6MSwicHJpbmNpcGFsSWQiOiIxYzMxZWJiMS1lYzAzLTRhY2ItYWRjYy03NGRiMWY2ZGE4NTIiLCJvcGVyYXRpb25SZWZlcmVuY2UiOiJkMWFmNGVjOGY4YmIxYzIyZWIwOWJiYTRmNTYyZTIxNWQ0OTUzNzY4Zjc0YzVmZTQyMWViYTlhZGE4Nzc4NmRiIiwiYWN0aW9uIjoiY291cmllci5jcmVhdGVfY2FzZSIsInBhcmFtZXRlcnNTaGEyNTYiOiIwOGE2NDBhODdiNTk4Mjk2MjQwZmY5NGFlZjE2OGIwNGZiOTNiNDUyYTE5MTYxMzhkNmM0ZTZhOTg1MDI3NjBmIiwic3RhdHVzIjoicmVzZXJ2ZWQifX19.QnYrl5wy-mr0jloHLPvE7g335D3_XEVTstwNRQbho6bEcASqgG3kp_kCLCLy9FQOkqOQZ2aWnwertx0Q_5ercQ"
+            },
+            {
+              "receiptId": "ade886e9-1e64-47dd-a447-c428db437e67",
+              "handoffId": "91c0b3ad-7694-42be-8089-9de5da440eb0",
+              "workflowId": "7d298ad9-8f7b-4e1a-9621-3b08e93f3b47",
+              "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+              "organizationId": "93318918-dbbf-4519-8509-ffc8b33567a9",
+              "principalKind": "integration",
+              "requestId": "eab8fcbc-927b-4ce0-bbcd-4d995dfedc21",
+              "action": "execution_settled",
+              "version": 1,
+              "termsSha256": "5494ad511629d3c195a0e855d1f00dc81a3246c918e05181d426c2673b9f9390",
+              "occurredAt": "2026-12-20T10:52:31.385Z",
+              "event": {
+                "type": "execution_settled",
+                "executionId": "eab8fcbc-927b-4ce0-bbcd-4d995dfedc21",
+                "outcome": "completed",
+                "resultReference": "COU-B0FCB72C-271F-4409-9F15-32BC78C06DFC"
+              },
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiJhZGU4ODZlOS0xZTY0LTQ3ZGQtYTQ0Ny1jNDI4ZGI0MzdlNjciLCJoYW5kb2ZmSWQiOiI5MWMwYjNhZC03Njk0LTQyYmUtODA4OS05ZGU1ZGE0NDBlYjAiLCJ3b3JrZmxvd0lkIjoiN2QyOThhZDktOGY3Yi00ZTFhLTk2MjEtM2IwOGU5M2YzYjQ3IiwicHJpbmNpcGFsSWQiOiIxYzMxZWJiMS1lYzAzLTRhY2ItYWRjYy03NGRiMWY2ZGE4NTIiLCJvcmdhbml6YXRpb25JZCI6IjkzMzE4OTE4LWRiYmYtNDUxOS04NTA5LWZmYzhiMzM1NjdhOSIsInByaW5jaXBhbEtpbmQiOiJpbnRlZ3JhdGlvbiIsInJlcXVlc3RJZCI6ImVhYjhmY2JjLTkyN2ItNGNlMC1iYmNkLTRkOTk1ZGZlZGMyMSIsImFjdGlvbiI6ImV4ZWN1dGlvbl9zZXR0bGVkIiwidmVyc2lvbiI6MSwidGVybXNTaGEyNTYiOiI1NDk0YWQ1MTE2MjlkM2MxOTVhMGU4NTVkMWYwMGRjODFhMzI0NmM5MThlMDUxODFkNDI2YzI2NzNiOWY5MzkwIiwib2NjdXJyZWRBdCI6IjIwMjYtMTItMjBUMTA6NTI6MzEuMzg1WiIsImV2ZW50Ijp7InR5cGUiOiJleGVjdXRpb25fc2V0dGxlZCIsImV4ZWN1dGlvbklkIjoiZWFiOGZjYmMtOTI3Yi00Y2UwLWJiY2QtNGQ5OTVkZmVkYzIxIiwib3V0Y29tZSI6ImNvbXBsZXRlZCIsInJlc3VsdFJlZmVyZW5jZSI6IkNPVS1CMEZDQjcyQy0yNzFGLTQ0MDktOUYxNS0zMkJDNzhDMDZERkMifX0.cBduPvLPvlAQgET3UZ7yHvDCj5LxgjjeMD5-qvwSTwuIgVC2jVZmY1HKV6IDXUDLX9TuDHJr1FCd96gHsXpfKQ"
+            },
+            {
+              "receiptId": "eee90795-ff33-4231-b172-bfa183d45cff",
+              "handoffId": "91c0b3ad-7694-42be-8089-9de5da440eb0",
+              "workflowId": "7d298ad9-8f7b-4e1a-9621-3b08e93f3b47",
+              "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+              "organizationId": "93318918-dbbf-4519-8509-ffc8b33567a9",
+              "principalKind": "integration",
+              "requestId": "f31a4fec-8ebe-8a3b-87d9-027132b48bf9",
+              "action": "completed",
+              "version": 1,
+              "termsSha256": "5494ad511629d3c195a0e855d1f00dc81a3246c918e05181d426c2673b9f9390",
+              "occurredAt": "2026-12-20T10:58:39.715Z",
+              "note": "The damaged-parcel claim is complete and ready to be finalized.",
+              "event": {
+                "type": "completion",
+                "criterionResults": [
+                  {
+                    "criterionIndex": 0,
+                    "met": true
+                  },
+                  {
+                    "criterionIndex": 1,
+                    "met": true
+                  }
+                ]
+              },
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiJlZWU5MDc5NS1mZjMzLTQyMzEtYjE3Mi1iZmExODNkNDVjZmYiLCJoYW5kb2ZmSWQiOiI5MWMwYjNhZC03Njk0LTQyYmUtODA4OS05ZGU1ZGE0NDBlYjAiLCJ3b3JrZmxvd0lkIjoiN2QyOThhZDktOGY3Yi00ZTFhLTk2MjEtM2IwOGU5M2YzYjQ3IiwicHJpbmNpcGFsSWQiOiIxYzMxZWJiMS1lYzAzLTRhY2ItYWRjYy03NGRiMWY2ZGE4NTIiLCJvcmdhbml6YXRpb25JZCI6IjkzMzE4OTE4LWRiYmYtNDUxOS04NTA5LWZmYzhiMzM1NjdhOSIsInByaW5jaXBhbEtpbmQiOiJpbnRlZ3JhdGlvbiIsInJlcXVlc3RJZCI6ImYzMWE0ZmVjLThlYmUtOGEzYi04N2Q5LTAyNzEzMmI0OGJmOSIsImFjdGlvbiI6ImNvbXBsZXRlZCIsInZlcnNpb24iOjEsInRlcm1zU2hhMjU2IjoiNTQ5NGFkNTExNjI5ZDNjMTk1YTBlODU1ZDFmMDBkYzgxYTMyNDZjOTE4ZTA1MTgxZDQyNmMyNjczYjlmOTM5MCIsIm9jY3VycmVkQXQiOiIyMDI2LTEyLTIwVDEwOjU4OjM5LjcxNVoiLCJub3RlIjoiVGhlIGRhbWFnZWQtcGFyY2VsIGNsYWltIGlzIGNvbXBsZXRlIGFuZCByZWFkeSB0byBiZSBmaW5hbGl6ZWQuIiwiZXZlbnQiOnsidHlwZSI6ImNvbXBsZXRpb24iLCJjcml0ZXJpb25SZXN1bHRzIjpbeyJjcml0ZXJpb25JbmRleCI6MCwibWV0Ijp0cnVlfSx7ImNyaXRlcmlvbkluZGV4IjoxLCJtZXQiOnRydWV9XX19.Eozi8UoaoLfFWxCzTyPX5qprViwWwLi-zoBnO2ooSQ7jOBtp_GqPMZml3kCO3qPjt329PHYda-ypRV3zS7uAbA"
+            }
+          ],
+          "clarifications": [
+            {
+              "id": "baf56e48-bdae-47ba-b048-a8f366e3d545",
+              "version": 1,
+              "missingInformation": [
+                "photo_of_damage: a clear photo of the damaged parcel and its contents"
+              ],
+              "reason": "A photo of the damage is required (PHOTO_REQUIRED) before any claim decision can be made under policy courier-claims-2026-11.",
+              "response": "Here is a photo of the crack."
+            }
+          ],
+          "executions": [
+            {
+              "action": "courier.create_case",
+              "parametersSha256": "08a640a87b598296240ff94aef168b04fb93b452a1916138d6c4e6a98502760f",
+              "id": "eab8fcbc-927b-4ce0-bbcd-4d995dfedc21",
+              "version": 1,
+              "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+              "operationReference": "d1af4ec8f8bb1c22eb09bba4f562e215d4953768f74c5fe421eba9ada87786db",
+              "status": "completed",
+              "resultReference": "COU-B0FCB72C-271F-4409-9F15-32BC78C06DFC"
+            }
+          ]
+        },
+        "versions": [
+          {
+            "version": 1,
+            "parameters": {
+              "claim": {
+                "orderReference": "DEMO-1042",
+                "parcelClass": "fragile",
+                "declaredValueMinor": 8000,
+                "currency": "USD",
+                "photoProvided": false
+              },
+              "resolution": {
+                "remedy": "partial_refund",
+                "amountMinor": 4000,
+                "currency": "USD"
+              }
+            }
+          }
+        ],
+        "current": {
+          "claim": {
+            "orderReference": "DEMO-1042",
+            "parcelClass": "fragile",
+            "declaredValueMinor": 8000,
+            "currency": "USD",
+            "photoProvided": false
+          },
+          "resolution": {
+            "remedy": "partial_refund",
+            "amountMinor": 4000,
+            "currency": "USD"
+          }
+        }
+      }
+    },
+    "outcome": "completed",
+    "shop": "Wren & Ash\n\nYour claims\n\nOrder DEMO-1042\n\nDone. The signed receipt is valid.\n\nPartial refund of 40.00 USD · version 1 · updated Dec 20, 2026, 10:58 AM UTC\n\nAgreed: Partial refund of 40.00 USD\n\nThe courier signed its completion receipt, and this site verified the signature.\n\nReport another problem\n\nSent to the courier\n\nThe courier has the case.\n\nHistory\nClaim sent\nYou · version 1 · Dec 20, 2026, 9:58 AM UTC\nClaim approved\nYou · version 1 · Dec 20, 2026, 9:58 AM UTC\nCourier asked a question\nCourier · version 1 · Dec 20, 2026, 10:25 AM UTC\nQuestion answered\nYou · version 1 · Dec 20, 2026, 10:25 AM UTC\nCourier accepted the version\nCourier · version 1 · Dec 20, 2026, 10:26 AM UTC\nSending the case started\nCourier · version 1 · Dec 20, 2026, 10:52 AM UTC\nSending the case finished\nCourier · version 1 · Dec 20, 2026, 10:52 AM UTC\nCourier finished the claim\nCourier · version 1 · Dec 20, 2026, 10:58 AM UTC\nUse your own model\nDetails\nWren & Ash\nRecorded by Porden"
+  },
+  {
+    "name": "counter",
+    "handoffId": "972e922d-b58f-40be-9180-407259161392",
+    "before": {
+      "status": "accepted",
+      "version": 2,
+      "executions": [
+        {
+          "action": "courier.create_case",
+          "parametersSha256": "63da75cc2a684767a42aa45f1a7739b17db15ae70d8212a4761f521b516fe114",
+          "id": "ea37fea7-609c-4459-a400-e254f888e681",
+          "version": 2,
+          "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+          "operationReference": "baa4c8e51f6bea9c0464339136d1e1ee3e7d9b6f0acf954f021846036f59f882",
+          "status": "completed",
+          "resultReference": "COU-1E450660-94BC-46C3-8E74-88ECC5635D46"
+        }
+      ],
+      "shop": [
+        "Wren & Ash",
+        "",
+        "Your claims",
+        "",
+        "Order DEMO-1042",
+        "",
+        "You sent the case. Waiting for the courier to finish the claim.",
+        ""
+      ]
+    },
+    "finish": {
+      "alreadyDone": false,
+      "shown": "Review before sending\ncourier_claim_decision — https://porden-courier.vercel.app (write)\nRecord the courier decision on a damaged-parcel claim: accept, reject, clarify (ask for missing information), counter (offer partial_refund or reship; the server computes the amount and terms), or complete after the case exists. The courier server refuses any decision its claims policy does not allow.\n{\n  \"handoffId\": \"972e922d-b58f-40be-9180-407259161392\",\n  \"version\": 2,\n  \"decision\": \"complete\",\n  \"reason\": \"The claim is complete and ready for finalization under courier claims policy.\"\n}\nConfirm actionsCancel",
+      "desk": "REDWHARF COURIERS\n\nClaims desk\n\nClaim review\n\nLoading the claim…\n\nRedwharf Couriers\nRecorded by Porden",
+      "shop": "Wren & Ash\n\nYour claims\n\nOrder DEMO-1042\n\nYou sent the case. Waiting for the courier to finish the claim.\n\nPartial refund of 50.00 USD · version 2 · updated Dec 20, 2026, 10:29 AM UTC\n\nContinue on the courier site\n\nThe courier completes the claim on its own site. This page updates when it does.\n\nOpen this claim on the courier site (new tab)\n\nSent to the courier\n\nThe courier has the case.\n\nHistory\nClaim sent\nYou · version 1 · Dec 20, 2026, 9:59 AM UTC\nClaim approved\nYou · version 1 · Dec 20, 2026, 9:59 AM UTC\nCourier made a counter-offer\nCourier · version 2 · Dec 20, 2026, 10:28 AM UTC\nCounter-offer approved\nYou · version 2 · Dec 20, 2026, 10:28 AM UTC\nCourier accepted the version\nCourier · version 2 · Dec 20, 2026, 10:29 AM UTC\nSending the case started\nCourier · version 2 · Dec 20, 2026, 10:54 AM UTC\nSending the case finished\nCourier · version 2 · Dec 20, 2026, 10:55 AM UTC\nVersions\nVersion 1: Full refund of 80.00 USD\nVersion 2: Partial refund of 50.00 USD\ncurrent, accepted\nUse your own model\nDetails\nWren & Ash\nRecorded by Porden"
+    },
+    "final": {
+      "status": 200,
+      "body": {
+        "handoff": {
+          "id": "972e922d-b58f-40be-9180-407259161392",
+          "senderOrganizationId": "01b67bfb-b9e6-43b0-95c4-5b3d674c60cd",
+          "receiverOrganizationId": "93318918-dbbf-4519-8509-ffc8b33567a9",
+          "senderName": "Merchant",
+          "receiverName": "Courier",
+          "goal": "Resolve the damaged-parcel claim for order DEMO-1042",
+          "status": "completed",
+          "currentVersion": 2,
+          "approvedVersion": 2,
+          "acceptedVersion": 2,
+          "pendingRevisionId": null,
+          "workflowId": "7d7c568c-806f-46c0-a8a6-772efe0c2218",
+          "previousHandoffId": null,
+          "createdAt": "2026-12-20T09:59:36.476Z",
+          "updatedAt": "2026-12-20T10:59:40.794Z",
+          "versions": [
+            {
+              "version": 1,
+              "terms": {
+                "goal": "Resolve the damaged-parcel claim for order DEMO-1042",
+                "constraints": [
+                  "Resolution: full refund of 80.00 USD",
+                  "Parcel class: fragile; declared value 80.00 USD",
+                  "Photo of damage: provided",
+                  "Claim parameters (canonical): {\"claim\":{\"currency\":\"USD\",\"declaredValueMinor\":8000,\"orderReference\":\"DEMO-1042\",\"parcelClass\":\"fragile\",\"photoProvided\":true},\"resolution\":{\"amountMinor\":8000,\"currency\":\"USD\",\"remedy\":\"full_refund\"}}"
+                ],
+                "acceptanceCriteria": [
+                  "Create exactly one courier damage case for the consented claim data",
+                  "Record the agreed resolution: full refund of 80.00 USD"
+                ],
+                "executionScopes": [
+                  {
+                    "action": "courier.create_case",
+                    "parametersSha256": "63da75cc2a684767a42aa45f1a7739b17db15ae70d8212a4761f521b516fe114"
+                  }
+                ],
+                "budget": {
+                  "amountMinor": 8000,
+                  "currency": "USD"
+                }
+              },
+              "termsSha256": "aada9bab5c41b7648bdda4a13651756fe8c219e0fd0ce1c69b150d20586904a7",
+              "createdBy": "707800c9-cb77-4d71-91a0-843354ea85a0",
+              "createdAt": "2026-12-20T09:59:36.476Z"
+            },
+            {
+              "version": 2,
+              "terms": {
+                "goal": "Resolve the damaged-parcel claim for order DEMO-1042",
+                "constraints": [
+                  "Resolution: partial refund of 50.00 USD",
+                  "Parcel class: fragile; declared value 80.00 USD",
+                  "Photo of damage: provided",
+                  "Claim parameters (canonical): {\"claim\":{\"currency\":\"USD\",\"declaredValueMinor\":8000,\"orderReference\":\"DEMO-1042\",\"parcelClass\":\"fragile\",\"photoProvided\":true},\"resolution\":{\"amountMinor\":5000,\"currency\":\"USD\",\"remedy\":\"partial_refund\"}}"
+                ],
+                "acceptanceCriteria": [
+                  "Create exactly one courier damage case for the consented claim data",
+                  "Record the agreed resolution: partial refund of 50.00 USD"
+                ],
+                "executionScopes": [
+                  {
+                    "action": "courier.create_case",
+                    "parametersSha256": "63da75cc2a684767a42aa45f1a7739b17db15ae70d8212a4761f521b516fe114"
+                  }
+                ],
+                "budget": {
+                  "amountMinor": 5000,
+                  "currency": "USD"
+                }
+              },
+              "termsSha256": "90b9c129f799e5610142b29f9e1c70321310ab01c87479e67d0556a0ba560240",
+              "createdBy": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+              "createdAt": "2026-12-20T10:28:26.129Z"
+            }
+          ],
+          "revisions": [
+            {
+              "id": "17f694a1-f22f-4d59-af4e-fdc669e1c8da",
+              "baseVersion": 1,
+              "proposedVersion": 2,
+              "reason": "The requested full refund of $80.00 exceeds the cover allowed under courier-claims-2026-11, so the claim cannot be accepted as filed. A partial refund of $50.00 is offered instead.",
+              "proposerId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+              "status": "approved",
+              "decidedBy": "eca9723d-45f0-4d83-9979-ae5202de2a88",
+              "createdAt": "2026-12-20T10:28:26.129Z",
+              "decidedAt": "2026-12-20T10:28:38.614Z"
+            }
+          ],
+          "receipts": [
+            {
+              "receiptId": "46a5d202-a37a-45a2-8a12-adc1b3a2d2d2",
+              "handoffId": "972e922d-b58f-40be-9180-407259161392",
+              "workflowId": "7d7c568c-806f-46c0-a8a6-772efe0c2218",
+              "principalId": "707800c9-cb77-4d71-91a0-843354ea85a0",
+              "organizationId": "01b67bfb-b9e6-43b0-95c4-5b3d674c60cd",
+              "principalKind": "integration",
+              "requestId": "a8d7c660-69b0-8e8e-aff3-2f613603e51d",
+              "action": "created",
+              "version": 1,
+              "termsSha256": "aada9bab5c41b7648bdda4a13651756fe8c219e0fd0ce1c69b150d20586904a7",
+              "occurredAt": "2026-12-20T09:59:38.074Z",
+              "note": "Human approval required by sender organization policy",
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiI0NmE1ZDIwMi1hMzdhLTQ1YTItOGExMi1hZGMxYjNhMmQyZDIiLCJoYW5kb2ZmSWQiOiI5NzJlOTIyZC1iNThmLTQwYmUtOTE4MC00MDcyNTkxNjEzOTIiLCJ3b3JrZmxvd0lkIjoiN2Q3YzU2OGMtODA2Zi00NmMwLWE4YTYtNzcyZWZlMGMyMjE4IiwicHJpbmNpcGFsSWQiOiI3MDc4MDBjOS1jYjc3LTRkNzEtOTFhMC04NDMzNTRlYTg1YTAiLCJvcmdhbml6YXRpb25JZCI6IjAxYjY3YmZiLWI5ZTYtNDNiMC05NWM0LTViM2Q2NzRjNjBjZCIsInByaW5jaXBhbEtpbmQiOiJpbnRlZ3JhdGlvbiIsInJlcXVlc3RJZCI6ImE4ZDdjNjYwLTY5YjAtOGU4ZS1hZmYzLTJmNjEzNjAzZTUxZCIsImFjdGlvbiI6ImNyZWF0ZWQiLCJ2ZXJzaW9uIjoxLCJ0ZXJtc1NoYTI1NiI6ImFhZGE5YmFiNWM0MWI3NjQ4YmRkYTRhMTM2NTE3NTZmZThjMjE5ZTBmZDBjZTFjNjliMTUwZDIwNTg2OTA0YTciLCJvY2N1cnJlZEF0IjoiMjAyNi0xMi0yMFQwOTo1OTozOC4wNzRaIiwibm90ZSI6Ikh1bWFuIGFwcHJvdmFsIHJlcXVpcmVkIGJ5IHNlbmRlciBvcmdhbml6YXRpb24gcG9saWN5In0.Y3rK6nONhoISiohgR5tZkxv8RRHLJl2xVggqsP3P6BFQ5GdqBgS3G8sYJE7IWtE3h-nq7x_9Za8IYedP3f3csQ"
+            },
+            {
+              "receiptId": "35b66c06-631c-41c0-a109-3d653afb8e28",
+              "handoffId": "972e922d-b58f-40be-9180-407259161392",
+              "workflowId": "7d7c568c-806f-46c0-a8a6-772efe0c2218",
+              "principalId": "eca9723d-45f0-4d83-9979-ae5202de2a88",
+              "organizationId": "01b67bfb-b9e6-43b0-95c4-5b3d674c60cd",
+              "principalKind": "human",
+              "requestId": "c86c0520-fcbd-4c03-a198-ba8757e977ef",
+              "action": "authorized",
+              "version": 1,
+              "termsSha256": "aada9bab5c41b7648bdda4a13651756fe8c219e0fd0ce1c69b150d20586904a7",
+              "occurredAt": "2026-12-20T09:59:52.811Z",
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiIzNWI2NmMwNi02MzFjLTQxYzAtYTEwOS0zZDY1M2FmYjhlMjgiLCJoYW5kb2ZmSWQiOiI5NzJlOTIyZC1iNThmLTQwYmUtOTE4MC00MDcyNTkxNjEzOTIiLCJ3b3JrZmxvd0lkIjoiN2Q3YzU2OGMtODA2Zi00NmMwLWE4YTYtNzcyZWZlMGMyMjE4IiwicHJpbmNpcGFsSWQiOiJlY2E5NzIzZC00NWYwLTRkODMtOTk3OS1hZTUyMDJkZTJhODgiLCJvcmdhbml6YXRpb25JZCI6IjAxYjY3YmZiLWI5ZTYtNDNiMC05NWM0LTViM2Q2NzRjNjBjZCIsInByaW5jaXBhbEtpbmQiOiJodW1hbiIsInJlcXVlc3RJZCI6ImM4NmMwNTIwLWZjYmQtNGMwMy1hMTk4LWJhODc1N2U5NzdlZiIsImFjdGlvbiI6ImF1dGhvcml6ZWQiLCJ2ZXJzaW9uIjoxLCJ0ZXJtc1NoYTI1NiI6ImFhZGE5YmFiNWM0MWI3NjQ4YmRkYTRhMTM2NTE3NTZmZThjMjE5ZTBmZDBjZTFjNjliMTUwZDIwNTg2OTA0YTciLCJvY2N1cnJlZEF0IjoiMjAyNi0xMi0yMFQwOTo1OTo1Mi44MTFaIn0.x76dqAInHiVu-oOYDLa1d6u5TUNbtI4_Y9AoDpAyh2-NeyHdi1hYEhcnBU-wPFP24Y4LC56ic3A7K32v6gQcZQ"
+            },
+            {
+              "receiptId": "108d2415-1f90-4e62-a881-dee3e1f38036",
+              "handoffId": "972e922d-b58f-40be-9180-407259161392",
+              "workflowId": "7d7c568c-806f-46c0-a8a6-772efe0c2218",
+              "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+              "organizationId": "93318918-dbbf-4519-8509-ffc8b33567a9",
+              "principalKind": "integration",
+              "requestId": "4f253654-f4ad-8ae3-8c33-dfda5e16c947",
+              "action": "revision_proposed",
+              "version": 2,
+              "termsSha256": "90b9c129f799e5610142b29f9e1c70321310ab01c87479e67d0556a0ba560240",
+              "occurredAt": "2026-12-20T10:28:29.311Z",
+              "note": "The requested full refund of $80.00 exceeds the cover allowed under courier-claims-2026-11, so the claim cannot be accepted as filed. A partial refund of $50.00 is offered instead.",
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiIxMDhkMjQxNS0xZjkwLTRlNjItYTg4MS1kZWUzZTFmMzgwMzYiLCJoYW5kb2ZmSWQiOiI5NzJlOTIyZC1iNThmLTQwYmUtOTE4MC00MDcyNTkxNjEzOTIiLCJ3b3JrZmxvd0lkIjoiN2Q3YzU2OGMtODA2Zi00NmMwLWE4YTYtNzcyZWZlMGMyMjE4IiwicHJpbmNpcGFsSWQiOiIxYzMxZWJiMS1lYzAzLTRhY2ItYWRjYy03NGRiMWY2ZGE4NTIiLCJvcmdhbml6YXRpb25JZCI6IjkzMzE4OTE4LWRiYmYtNDUxOS04NTA5LWZmYzhiMzM1NjdhOSIsInByaW5jaXBhbEtpbmQiOiJpbnRlZ3JhdGlvbiIsInJlcXVlc3RJZCI6IjRmMjUzNjU0LWY0YWQtOGFlMy04YzMzLWRmZGE1ZTE2Yzk0NyIsImFjdGlvbiI6InJldmlzaW9uX3Byb3Bvc2VkIiwidmVyc2lvbiI6MiwidGVybXNTaGEyNTYiOiI5MGI5YzEyOWY3OTllNTYxMDE0MmIyOWY5ZTFjNzAzMjEzMTBhYjAxYzg3NDc5ZTY3ZDA1NTZhMGJhNTYwMjQwIiwib2NjdXJyZWRBdCI6IjIwMjYtMTItMjBUMTA6Mjg6MjkuMzExWiIsIm5vdGUiOiJUaGUgcmVxdWVzdGVkIGZ1bGwgcmVmdW5kIG9mICQ4MC4wMCBleGNlZWRzIHRoZSBjb3ZlciBhbGxvd2VkIHVuZGVyIGNvdXJpZXItY2xhaW1zLTIwMjYtMTEsIHNvIHRoZSBjbGFpbSBjYW5ub3QgYmUgYWNjZXB0ZWQgYXMgZmlsZWQuIEEgcGFydGlhbCByZWZ1bmQgb2YgJDUwLjAwIGlzIG9mZmVyZWQgaW5zdGVhZC4ifQ.FHYPshG-oTqzzMDeHUcIlneVidulWXyXTiHzRezx_qXTbE7ryU5axxd-Ddg34dp0WnjO51_ZSQbdyu8H6VHvNg"
+            },
+            {
+              "receiptId": "62f8f8eb-a050-4278-b797-9401c1d78d0a",
+              "handoffId": "972e922d-b58f-40be-9180-407259161392",
+              "workflowId": "7d7c568c-806f-46c0-a8a6-772efe0c2218",
+              "principalId": "eca9723d-45f0-4d83-9979-ae5202de2a88",
+              "organizationId": "01b67bfb-b9e6-43b0-95c4-5b3d674c60cd",
+              "principalKind": "human",
+              "requestId": "1a41f216-f145-45dc-9645-4ce41976bd2f",
+              "action": "revision_approved",
+              "version": 2,
+              "termsSha256": "90b9c129f799e5610142b29f9e1c70321310ab01c87479e67d0556a0ba560240",
+              "occurredAt": "2026-12-20T10:28:39.269Z",
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiI2MmY4ZjhlYi1hMDUwLTQyNzgtYjc5Ny05NDAxYzFkNzhkMGEiLCJoYW5kb2ZmSWQiOiI5NzJlOTIyZC1iNThmLTQwYmUtOTE4MC00MDcyNTkxNjEzOTIiLCJ3b3JrZmxvd0lkIjoiN2Q3YzU2OGMtODA2Zi00NmMwLWE4YTYtNzcyZWZlMGMyMjE4IiwicHJpbmNpcGFsSWQiOiJlY2E5NzIzZC00NWYwLTRkODMtOTk3OS1hZTUyMDJkZTJhODgiLCJvcmdhbml6YXRpb25JZCI6IjAxYjY3YmZiLWI5ZTYtNDNiMC05NWM0LTViM2Q2NzRjNjBjZCIsInByaW5jaXBhbEtpbmQiOiJodW1hbiIsInJlcXVlc3RJZCI6IjFhNDFmMjE2LWYxNDUtNDVkYy05NjQ1LTRjZTQxOTc2YmQyZiIsImFjdGlvbiI6InJldmlzaW9uX2FwcHJvdmVkIiwidmVyc2lvbiI6MiwidGVybXNTaGEyNTYiOiI5MGI5YzEyOWY3OTllNTYxMDE0MmIyOWY5ZTFjNzAzMjEzMTBhYjAxYzg3NDc5ZTY3ZDA1NTZhMGJhNTYwMjQwIiwib2NjdXJyZWRBdCI6IjIwMjYtMTItMjBUMTA6Mjg6MzkuMjY5WiJ9.um8Xq6-TLKNW4vXb1AcFXZlAqVotCm1oyjMK371ucEAn773W15EkJyDGKlkF1EM6BRzunXWGkIoquctkmWEJig"
+            },
+            {
+              "receiptId": "d93d55a0-2dbd-4d23-adb8-74e5d4c7b8d5",
+              "handoffId": "972e922d-b58f-40be-9180-407259161392",
+              "workflowId": "7d7c568c-806f-46c0-a8a6-772efe0c2218",
+              "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+              "organizationId": "93318918-dbbf-4519-8509-ffc8b33567a9",
+              "principalKind": "integration",
+              "requestId": "36af8159-36ac-83bd-86d7-d48591f698ef",
+              "action": "accepted",
+              "version": 2,
+              "termsSha256": "90b9c129f799e5610142b29f9e1c70321310ab01c87479e67d0556a0ba560240",
+              "occurredAt": "2026-12-20T10:29:40.933Z",
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiJkOTNkNTVhMC0yZGJkLTRkMjMtYWRiOC03NGU1ZDRjN2I4ZDUiLCJoYW5kb2ZmSWQiOiI5NzJlOTIyZC1iNThmLTQwYmUtOTE4MC00MDcyNTkxNjEzOTIiLCJ3b3JrZmxvd0lkIjoiN2Q3YzU2OGMtODA2Zi00NmMwLWE4YTYtNzcyZWZlMGMyMjE4IiwicHJpbmNpcGFsSWQiOiIxYzMxZWJiMS1lYzAzLTRhY2ItYWRjYy03NGRiMWY2ZGE4NTIiLCJvcmdhbml6YXRpb25JZCI6IjkzMzE4OTE4LWRiYmYtNDUxOS04NTA5LWZmYzhiMzM1NjdhOSIsInByaW5jaXBhbEtpbmQiOiJpbnRlZ3JhdGlvbiIsInJlcXVlc3RJZCI6IjM2YWY4MTU5LTM2YWMtODNiZC04NmQ3LWQ0ODU5MWY2OThlZiIsImFjdGlvbiI6ImFjY2VwdGVkIiwidmVyc2lvbiI6MiwidGVybXNTaGEyNTYiOiI5MGI5YzEyOWY3OTllNTYxMDE0MmIyOWY5ZTFjNzAzMjEzMTBhYjAxYzg3NDc5ZTY3ZDA1NTZhMGJhNTYwMjQwIiwib2NjdXJyZWRBdCI6IjIwMjYtMTItMjBUMTA6Mjk6NDAuOTMzWiJ9.cJwbJLD6EP1U5ncgXWZW2HoJtAq2F4XNzgHGFPobMyGPMNxFSf0hKMtA6SVzVUD8WUmpT4WFS6_18LI1bazBGg"
+            },
+            {
+              "receiptId": "ea8a5328-ad76-414e-9837-6009c43abf5a",
+              "handoffId": "972e922d-b58f-40be-9180-407259161392",
+              "workflowId": "7d7c568c-806f-46c0-a8a6-772efe0c2218",
+              "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+              "organizationId": "93318918-dbbf-4519-8509-ffc8b33567a9",
+              "principalKind": "integration",
+              "requestId": "9e34eaba-1ac2-4c7d-bee9-c5e211e1d137",
+              "action": "execution_reserved",
+              "version": 2,
+              "termsSha256": "90b9c129f799e5610142b29f9e1c70321310ab01c87479e67d0556a0ba560240",
+              "occurredAt": "2026-12-20T10:54:59.226Z",
+              "event": {
+                "type": "execution_reserved",
+                "execution": {
+                  "action": "courier.create_case",
+                  "parametersSha256": "63da75cc2a684767a42aa45f1a7739b17db15ae70d8212a4761f521b516fe114",
+                  "id": "ea37fea7-609c-4459-a400-e254f888e681",
+                  "version": 2,
+                  "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+                  "operationReference": "baa4c8e51f6bea9c0464339136d1e1ee3e7d9b6f0acf954f021846036f59f882",
+                  "status": "reserved"
+                }
+              },
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiJlYThhNTMyOC1hZDc2LTQxNGUtOTgzNy02MDA5YzQzYWJmNWEiLCJoYW5kb2ZmSWQiOiI5NzJlOTIyZC1iNThmLTQwYmUtOTE4MC00MDcyNTkxNjEzOTIiLCJ3b3JrZmxvd0lkIjoiN2Q3YzU2OGMtODA2Zi00NmMwLWE4YTYtNzcyZWZlMGMyMjE4IiwicHJpbmNpcGFsSWQiOiIxYzMxZWJiMS1lYzAzLTRhY2ItYWRjYy03NGRiMWY2ZGE4NTIiLCJvcmdhbml6YXRpb25JZCI6IjkzMzE4OTE4LWRiYmYtNDUxOS04NTA5LWZmYzhiMzM1NjdhOSIsInByaW5jaXBhbEtpbmQiOiJpbnRlZ3JhdGlvbiIsInJlcXVlc3RJZCI6IjllMzRlYWJhLTFhYzItNGM3ZC1iZWU5LWM1ZTIxMWUxZDEzNyIsImFjdGlvbiI6ImV4ZWN1dGlvbl9yZXNlcnZlZCIsInZlcnNpb24iOjIsInRlcm1zU2hhMjU2IjoiOTBiOWMxMjlmNzk5ZTU2MTAxNDJiMjlmOWUxYzcwMzIxMzEwYWIwMWM4NzQ3OWU2N2QwNTU2YTBiYTU2MDI0MCIsIm9jY3VycmVkQXQiOiIyMDI2LTEyLTIwVDEwOjU0OjU5LjIyNloiLCJldmVudCI6eyJ0eXBlIjoiZXhlY3V0aW9uX3Jlc2VydmVkIiwiZXhlY3V0aW9uIjp7ImlkIjoiZWEzN2ZlYTctNjA5Yy00NDU5LWE0MDAtZTI1NGY4ODhlNjgxIiwidmVyc2lvbiI6MiwicHJpbmNpcGFsSWQiOiIxYzMxZWJiMS1lYzAzLTRhY2ItYWRjYy03NGRiMWY2ZGE4NTIiLCJvcGVyYXRpb25SZWZlcmVuY2UiOiJiYWE0YzhlNTFmNmJlYTljMDQ2NDMzOTEzNmQxZTFlZTNlN2Q5YjZmMGFjZjk1NGYwMjE4NDYwMzZmNTlmODgyIiwiYWN0aW9uIjoiY291cmllci5jcmVhdGVfY2FzZSIsInBhcmFtZXRlcnNTaGEyNTYiOiI2M2RhNzVjYzJhNjg0NzY3YTQyYWE0NWYxYTc3MzliMTdkYjE1YWU3MGQ4MjEyYTQ3NjFmNTIxYjUxNmZlMTE0Iiwic3RhdHVzIjoicmVzZXJ2ZWQifX19.GGakztFU1DL9A41rziP8Tztpxf6FRVRbuBFIySKTA-_sbGoHub3EBZbAZq3JmC15aF0LoCMeDTk-jHTMXbfrlg"
+            },
+            {
+              "receiptId": "ff78a435-ed0c-489e-9b6f-24ee7ca64a3e",
+              "handoffId": "972e922d-b58f-40be-9180-407259161392",
+              "workflowId": "7d7c568c-806f-46c0-a8a6-772efe0c2218",
+              "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+              "organizationId": "93318918-dbbf-4519-8509-ffc8b33567a9",
+              "principalKind": "integration",
+              "requestId": "ea37fea7-609c-4459-a400-e254f888e681",
+              "action": "execution_settled",
+              "version": 2,
+              "termsSha256": "90b9c129f799e5610142b29f9e1c70321310ab01c87479e67d0556a0ba560240",
+              "occurredAt": "2026-12-20T10:55:06.494Z",
+              "event": {
+                "type": "execution_settled",
+                "executionId": "ea37fea7-609c-4459-a400-e254f888e681",
+                "outcome": "completed",
+                "resultReference": "COU-1E450660-94BC-46C3-8E74-88ECC5635D46"
+              },
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiJmZjc4YTQzNS1lZDBjLTQ4OWUtOWI2Zi0yNGVlN2NhNjRhM2UiLCJoYW5kb2ZmSWQiOiI5NzJlOTIyZC1iNThmLTQwYmUtOTE4MC00MDcyNTkxNjEzOTIiLCJ3b3JrZmxvd0lkIjoiN2Q3YzU2OGMtODA2Zi00NmMwLWE4YTYtNzcyZWZlMGMyMjE4IiwicHJpbmNpcGFsSWQiOiIxYzMxZWJiMS1lYzAzLTRhY2ItYWRjYy03NGRiMWY2ZGE4NTIiLCJvcmdhbml6YXRpb25JZCI6IjkzMzE4OTE4LWRiYmYtNDUxOS04NTA5LWZmYzhiMzM1NjdhOSIsInByaW5jaXBhbEtpbmQiOiJpbnRlZ3JhdGlvbiIsInJlcXVlc3RJZCI6ImVhMzdmZWE3LTYwOWMtNDQ1OS1hNDAwLWUyNTRmODg4ZTY4MSIsImFjdGlvbiI6ImV4ZWN1dGlvbl9zZXR0bGVkIiwidmVyc2lvbiI6MiwidGVybXNTaGEyNTYiOiI5MGI5YzEyOWY3OTllNTYxMDE0MmIyOWY5ZTFjNzAzMjEzMTBhYjAxYzg3NDc5ZTY3ZDA1NTZhMGJhNTYwMjQwIiwib2NjdXJyZWRBdCI6IjIwMjYtMTItMjBUMTA6NTU6MDYuNDk0WiIsImV2ZW50Ijp7InR5cGUiOiJleGVjdXRpb25fc2V0dGxlZCIsImV4ZWN1dGlvbklkIjoiZWEzN2ZlYTctNjA5Yy00NDU5LWE0MDAtZTI1NGY4ODhlNjgxIiwib3V0Y29tZSI6ImNvbXBsZXRlZCIsInJlc3VsdFJlZmVyZW5jZSI6IkNPVS0xRTQ1MDY2MC05NEJDLTQ2QzMtOEU3NC04OEVDQzU2MzVENDYifX0.nfWYy1698E140aEa1lTRxwo3V9b-ygo6scxme3X9cjcw7dwQMP8gFNspyN-YimaTccxB16TQok_gc-Q2_VlMpg"
+            },
+            {
+              "receiptId": "8365cfa8-38f0-4dbd-8c26-1e3e74aab16e",
+              "handoffId": "972e922d-b58f-40be-9180-407259161392",
+              "workflowId": "7d7c568c-806f-46c0-a8a6-772efe0c2218",
+              "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+              "organizationId": "93318918-dbbf-4519-8509-ffc8b33567a9",
+              "principalKind": "integration",
+              "requestId": "5cde5942-f69b-8e5f-844a-ea1e0c20f9c3",
+              "action": "completed",
+              "version": 2,
+              "termsSha256": "90b9c129f799e5610142b29f9e1c70321310ab01c87479e67d0556a0ba560240",
+              "occurredAt": "2026-12-20T10:59:41.227Z",
+              "note": "The claim is complete and ready for finalization under courier claims policy.",
+              "event": {
+                "type": "completion",
+                "criterionResults": [
+                  {
+                    "criterionIndex": 0,
+                    "met": true
+                  },
+                  {
+                    "criterionIndex": 1,
+                    "met": true
+                  }
+                ]
+              },
+              "signedReceipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBvcmRlbi1wbGF0Zm9ybS12MSIsInR5cCI6InBvcmRlbi1oYW5kb2ZmLXJlY2VpcHQrand0In0.eyJyZWNlaXB0SWQiOiI4MzY1Y2ZhOC0zOGYwLTRkYmQtOGMyNi0xZTNlNzRhYWIxNmUiLCJoYW5kb2ZmSWQiOiI5NzJlOTIyZC1iNThmLTQwYmUtOTE4MC00MDcyNTkxNjEzOTIiLCJ3b3JrZmxvd0lkIjoiN2Q3YzU2OGMtODA2Zi00NmMwLWE4YTYtNzcyZWZlMGMyMjE4IiwicHJpbmNpcGFsSWQiOiIxYzMxZWJiMS1lYzAzLTRhY2ItYWRjYy03NGRiMWY2ZGE4NTIiLCJvcmdhbml6YXRpb25JZCI6IjkzMzE4OTE4LWRiYmYtNDUxOS04NTA5LWZmYzhiMzM1NjdhOSIsInByaW5jaXBhbEtpbmQiOiJpbnRlZ3JhdGlvbiIsInJlcXVlc3RJZCI6IjVjZGU1OTQyLWY2OWItOGU1Zi04NDRhLWVhMWUwYzIwZjljMyIsImFjdGlvbiI6ImNvbXBsZXRlZCIsInZlcnNpb24iOjIsInRlcm1zU2hhMjU2IjoiOTBiOWMxMjlmNzk5ZTU2MTAxNDJiMjlmOWUxYzcwMzIxMzEwYWIwMWM4NzQ3OWU2N2QwNTU2YTBiYTU2MDI0MCIsIm9jY3VycmVkQXQiOiIyMDI2LTEyLTIwVDEwOjU5OjQxLjIyN1oiLCJub3RlIjoiVGhlIGNsYWltIGlzIGNvbXBsZXRlIGFuZCByZWFkeSBmb3IgZmluYWxpemF0aW9uIHVuZGVyIGNvdXJpZXIgY2xhaW1zIHBvbGljeS4iLCJldmVudCI6eyJ0eXBlIjoiY29tcGxldGlvbiIsImNyaXRlcmlvblJlc3VsdHMiOlt7ImNyaXRlcmlvbkluZGV4IjowLCJtZXQiOnRydWV9LHsiY3JpdGVyaW9uSW5kZXgiOjEsIm1ldCI6dHJ1ZX1dfX0.9cVl1PJGY-2tw9vulBiUyk6RpOWyOmBJ93ntxSxZ9t8I3Fti8d7crXuqhk-ZTZLEp4AKTyb5pMHl-Zn0BbAgPA"
+            }
+          ],
+          "clarifications": [],
+          "executions": [
+            {
+              "action": "courier.create_case",
+              "parametersSha256": "63da75cc2a684767a42aa45f1a7739b17db15ae70d8212a4761f521b516fe114",
+              "id": "ea37fea7-609c-4459-a400-e254f888e681",
+              "version": 2,
+              "principalId": "1c31ebb1-ec03-4acb-adcc-74db1f6da852",
+              "operationReference": "baa4c8e51f6bea9c0464339136d1e1ee3e7d9b6f0acf954f021846036f59f882",
+              "status": "completed",
+              "resultReference": "COU-1E450660-94BC-46C3-8E74-88ECC5635D46"
+            }
+          ]
+        },
+        "versions": [
+          {
+            "version": 1,
+            "parameters": {
+              "claim": {
+                "orderReference": "DEMO-1042",
+                "parcelClass": "fragile",
+                "declaredValueMinor": 8000,
+                "currency": "USD",
+                "photoProvided": true
+              },
+              "resolution": {
+                "remedy": "full_refund",
+                "amountMinor": 8000,
+                "currency": "USD"
+              }
+            }
+          },
+          {
+            "version": 2,
+            "parameters": {
+              "claim": {
+                "orderReference": "DEMO-1042",
+                "parcelClass": "fragile",
+                "declaredValueMinor": 8000,
+                "currency": "USD",
+                "photoProvided": true
+              },
+              "resolution": {
+                "remedy": "partial_refund",
+                "amountMinor": 5000,
+                "currency": "USD"
+              }
+            }
+          }
+        ],
+        "current": {
+          "claim": {
+            "orderReference": "DEMO-1042",
+            "parcelClass": "fragile",
+            "declaredValueMinor": 8000,
+            "currency": "USD",
+            "photoProvided": true
+          },
+          "resolution": {
+            "remedy": "partial_refund",
+            "amountMinor": 5000,
+            "currency": "USD"
+          }
+        }
+      }
+    },
+    "outcome": "completed",
+    "shop": "Wren & Ash\n\nYour claims\n\nOrder DEMO-1042\n\nDone. The signed receipt is valid.\n\nPartial refund of 50.00 USD · version 2 · updated Dec 20, 2026, 10:59 AM UTC\n\nAgreed: Partial refund of 50.00 USD\n\nThe courier signed its completion receipt, and this site verified the signature.\n\nReport another problem\n\nSent to the courier\n\nThe courier has the case.\n\nHistory\nClaim sent\nYou · version 1 · Dec 20, 2026, 9:59 AM UTC\nClaim approved\nYou · version 1 · Dec 20, 2026, 9:59 AM UTC\nCourier made a counter-offer\nCourier · version 2 · Dec 20, 2026, 10:28 AM UTC\nCounter-offer approved\nYou · version 2 · Dec 20, 2026, 10:28 AM UTC\nCourier accepted the version\nCourier · version 2 · Dec 20, 2026, 10:29 AM UTC\nSending the case started\nCourier · version 2 · Dec 20, 2026, 10:54 AM UTC\nSending the case finished\nCourier · version 2 · Dec 20, 2026, 10:55 AM UTC\nCourier finished the claim\nCourier · version 2 · Dec 20, 2026, 10:59 AM UTC\nVersions\nVersion 1: Full refund of 80.00 USD\nVersion 2: Partial refund of 50.00 USD\ncurrent, accepted\nUse your own model\nDetails\nWren & Ash\nRecorded by Porden"
+  }
+]

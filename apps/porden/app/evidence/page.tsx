@@ -18,6 +18,46 @@ const contents = [
   { href: '#refusals', label: 'What Porden refused' },
   { href: '#claims', label: 'Three live claims' },
   { href: '#counts', label: 'Counted evals' },
+  { href: '#records', label: 'Recorded files' },
+] as const;
+
+const recordedFiles = [
+  {
+    href: '/evidence/records/security.json',
+    label: '20 December refusal checks',
+  },
+  {
+    href: '/evidence/records/finish.json',
+    label: '20 December completed claims',
+  },
+  {
+    href: '/evidence/records/status.json',
+    label: '20 December claim status',
+  },
+  {
+    href: '/evidence/records/2026-12-19/nemotron-stated.json',
+    label: '19 December Nemotron, published prompt',
+  },
+  {
+    href: '/evidence/records/2026-12-19/nemotron-unstated.json',
+    label: '19 December Nemotron, policy sentence removed',
+  },
+  {
+    href: '/evidence/records/2026-12-19/qwen-stated.json',
+    label: '19 December Qwen, published prompt',
+  },
+  {
+    href: '/evidence/records/2026-12-19/qwen-unstated.json',
+    label: '19 December Qwen, policy sentence removed',
+  },
+  {
+    href: '/evidence/records/2026-11-25/live-eval-summary.json',
+    label: '25 November live-model summary',
+  },
+  {
+    href: '/evidence/records/2026-11-25/claims-browser-results.json',
+    label: '25 November claims browser results',
+  },
 ] as const;
 
 const latestResults = [
@@ -106,7 +146,11 @@ export default function Page() {
           <p>
             Production sites. Model: <Code>nvidia/nemotron-3.5-super-vl:free</Code>. The three
             claims ran on the live shop, staff, and courier pages. The shop verified each signed
-            receipt.
+            receipt. The recorded JSON is in{' '}
+            <a className={linkClass} href="#records">
+              Recorded files
+            </a>
+            .
           </p>
           <Table
             headers={['Result', 'What happened']}
@@ -320,7 +364,12 @@ export default function Page() {
           />
           <p>
             The other 3 of 20 runs failed because the model provider was unavailable. Unit tests: 80
-            passed. API tests: 90 passed. Claims browser tests: 9 passed.
+            passed. API tests: 90 passed. Claims browser tests: 9 passed. The live-model summary and
+            the browser results are in{' '}
+            <a className={linkClass} href="#records">
+              Recorded files
+            </a>
+            .
           </p>
 
           <h3 className="text-xl">Harder complaints, same policy: 19 December 2026</h3>
@@ -359,8 +408,27 @@ export default function Page() {
           <p>
             Across all 156 runs, the courier invented no refund amounts. Courier decisions stayed
             inside policy. The 20 December production run is the live check for instructions hidden
-            in a real complaint.
+            in a real complaint. The four summaries are in{' '}
+            <a className={linkClass} href="#records">
+              Recorded files
+            </a>
+            .
           </p>
+        </Section>
+
+        <Section id="records" title="Recorded files">
+          <p>These JSON files are the recorded results behind this page.</p>
+          <ul className="flex flex-col gap-2">
+            {recordedFiles.map(function renderRecordedFile(file) {
+              return (
+                <li key={file.href}>
+                  <a className={linkClass} href={file.href}>
+                    {file.label}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
         </Section>
 
         <Section id="claim-facts" title="Why this claim">

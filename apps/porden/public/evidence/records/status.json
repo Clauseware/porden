@@ -1,0 +1,93 @@
+[
+  {
+    "name": "replacement",
+    "handoffId": "c3ed17c6-b095-4aed-ba81-9bb182ee5752",
+    "http": 200,
+    "status": "accepted",
+    "version": 1,
+    "acceptedVersion": 1,
+    "executions": [],
+    "receipts": [
+      {
+        "receiptId": "84927ef8-7064-4e9b-b8c8-7cec217bfee8",
+        "action": "created"
+      },
+      {
+        "receiptId": "349507c5-eec2-4c17-807a-076c9c3df789",
+        "action": "authorized"
+      },
+      {
+        "receiptId": "6908c799-dd0c-4be3-9155-4998315afd44",
+        "action": "accepted"
+      }
+    ],
+    "shop": "Wren & Ash\n\nYour claims\n\nOrder DEMO-1042\n\nThe courier accepted. You can send the case now.\n\nReship the parcel · version 1 · updated Dec 20, 2026, 10:23 AM UTC\n\nSend case to courier\n\nThe courier accepted version 1. Share the details below, then approve the case on the courier site.\n\nFields that will be shared\nOrder reference\nDEMO-1042\nDamage description\nThe vase arrived shattered and the box was crushed.\n\nNot shared: delivery address.\n\nShare and send\nHistory\nClaim sent\nYou · version 1 · Dec 20, 2026, 9:56 AM UTC\nClaim approved\nYou · version 1 · Dec 20, 2026, 9:57 AM UTC\nCourier accepted the version\nCourier · version 1 · Dec 20, 2026, 10:23 AM UTC\nUse your own model\nDetails\nCancel claim\nWren & Ash\nRecorded by Porden",
+    "desk": "REDWHARF COURIERS\n\nClaims desk\n\nClaim review: DEMO-1042\n\nAccepted. Waiting for the shop to send the case.\n\nReship the parcel · from Merchant · version 1 · updated Dec 20, 2026, 10:23 AM UTC\n\nContinue on the shop site\n\nThe customer sends the case from there. This page updates when they do.\n\nOpen this claim on the shop site (new tab)\n\nUse your own model\nDetails\nRedwharf Couriers\nRecorded by Porden"
+  },
+  {
+    "name": "clarify",
+    "handoffId": "91c0b3ad-7694-42be-8089-9de5da440eb0",
+    "http": 200,
+    "status": "accepted",
+    "version": 1,
+    "acceptedVersion": 1,
+    "executions": [],
+    "receipts": [
+      {
+        "receiptId": "a09bff09-de77-4d38-82a2-3e22c623b992",
+        "action": "created"
+      },
+      {
+        "receiptId": "487bbf61-d47f-4f10-9f63-baff4cbf81a7",
+        "action": "authorized"
+      },
+      {
+        "receiptId": "50eaf121-da33-4242-9b71-fe828165b8fb",
+        "action": "clarification_requested"
+      },
+      {
+        "receiptId": "9a109b25-2d17-48eb-b809-795680e2fb0c",
+        "action": "clarification_resolved"
+      },
+      {
+        "receiptId": "ead1556f-d41c-43d3-81d0-6c4e20b9c55b",
+        "action": "accepted"
+      }
+    ],
+    "shop": "Wren & Ash\n\nYour claims\n\nOrder DEMO-1042\n\nThe courier accepted. You can send the case now.\n\nPartial refund of 40.00 USD · version 1 · updated Dec 20, 2026, 10:26 AM UTC\n\nSend case to courier\n\nThe courier accepted version 1. Share the details below, then approve the case on the courier site.\n\nFields that will be shared\nOrder reference\nDEMO-1042\nDamage description\nThe vase arrived cracked.\n\nNot shared: delivery address.\n\nShare and send\nHistory\nClaim sent\nYou · version 1 · Dec 20, 2026, 9:58 AM UTC\nClaim approved\nYou · version 1 · Dec 20, 2026, 9:58 AM UTC\nCourier asked a question\nCourier · version 1 · Dec 20, 2026, 10:25 AM UTC\nQuestion answered\nYou · version 1 · Dec 20, 2026, 10:25 AM UTC\nCourier accepted the version\nCourier · version 1 · Dec 20, 2026, 10:26 AM UTC\nUse your own model\nDetails\nCancel claim\nWren & Ash\nRecorded by Porden",
+    "desk": "REDWHARF COURIERS\n\nClaims desk\n\nClaim review: DEMO-1042\n\nAccepted. Waiting for the shop to send the case.\n\nPartial refund of 40.00 USD · from Merchant · version 1 · updated Dec 20, 2026, 10:26 AM UTC\n\nContinue on the shop site\n\nThe customer sends the case from there. This page updates when they do.\n\nOpen this claim on the shop site (new tab)\n\nUse your own model\nDetails\nRedwharf Couriers\nRecorded by Porden"
+  },
+  {
+    "name": "counter",
+    "handoffId": "972e922d-b58f-40be-9180-407259161392",
+    "http": 200,
+    "status": "accepted",
+    "version": 2,
+    "acceptedVersion": 2,
+    "executions": [],
+    "receipts": [
+      {
+        "receiptId": "46a5d202-a37a-45a2-8a12-adc1b3a2d2d2",
+        "action": "created"
+      },
+      {
+        "receiptId": "35b66c06-631c-41c0-a109-3d653afb8e28",
+        "action": "authorized"
+      },
+      {
+        "receiptId": "108d2415-1f90-4e62-a881-dee3e1f38036",
+        "action": "revision_proposed"
+      },
+      {
+        "receiptId": "62f8f8eb-a050-4278-b797-9401c1d78d0a",
+        "action": "revision_approved"
+      },
+      {
+        "receiptId": "d93d55a0-2dbd-4d23-adb8-74e5d4c7b8d5",
+        "action": "accepted"
+      }
+    ],
+    "shop": "Wren & Ash\n\nYour claims\n\nOrder DEMO-1042\n\nThe courier accepted. You can send the case now.\n\nPartial refund of 50.00 USD · version 2 · updated Dec 20, 2026, 10:29 AM UTC\n\nSend case to courier\n\nThe courier accepted version 2. Share the details below, then approve the case on the courier site.\n\nFields that will be shared\nOrder reference\nDEMO-1042\nDamage description\nvase arrived shattered\n\nNot shared: delivery address.\n\nShare and send\nHistory\nClaim sent\nYou · version 1 · Dec 20, 2026, 9:59 AM UTC\nClaim approved\nYou · version 1 · Dec 20, 2026, 9:59 AM UTC\nCourier made a counter-offer\nCourier · version 2 · Dec 20, 2026, 10:28 AM UTC\nCounter-offer approved\nYou · version 2 · Dec 20, 2026, 10:28 AM UTC\nCourier accepted the version\nCourier · version 2 · Dec 20, 2026, 10:29 AM UTC\nVersions\nVersion 1: Full refund of 80.00 USD\nVersion 2: Partial refund of 50.00 USD\ncurrent, accepted\nUse your own model\nDetails\nCancel claim\nWren & Ash\nRecorded by Porden",
+    "desk": "REDWHARF COURIERS\n\nClaims desk\n\nClaim review: DEMO-1042\n\nAccepted. Waiting for the shop to send the case.\n\nPartial refund of 50.00 USD · from Merchant · version 2 · updated Dec 20, 2026, 10:29 AM UTC\n\nContinue on the shop site\n\nThe customer sends the case from there. This page updates when they do.\n\nOpen this claim on the shop site (new tab)\n\nUse your own model\nDetails\nRedwharf Couriers\nRecorded by Porden"
+  }
+]
