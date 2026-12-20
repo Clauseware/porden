@@ -144,7 +144,9 @@ Migrations are safe to repeat. Provisioning runs once and fails if the records a
 
 ## 5. Deploy
 
-Production deploys come from `dev`. The four projects are not connected to Git, so deploy each one with Vercel CLI from a clean checkout of `dev`. Deploy porden-api first, then the three sites.
+The four Vercel projects are connected to this GitHub repository. Production branch is `dev`. A merge or push to `dev` deploys all four projects. Preview URLs are still refused by the origin checks.
+
+If a Git deploy does not start, deploy from a clean checkout of `dev` with the Vercel CLI. Deploy porden-api first, then the three sites.
 
 ```sh
 git worktree add --detach ../porden-deploy origin/dev

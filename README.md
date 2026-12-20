@@ -50,7 +50,7 @@ The merchant and courier sites need no sign-in. Each page starts a demo session.
 
 ### Open Agentic Web Challenge: Stage 1
 
-Both agent sites pass the challenge's conformance check, [`conformance/check_site.mjs`](https://github.com/cognizant-ai-labs/agentic-web#testing). Last run: 19 December 2026.
+Both agent sites pass the challenge's conformance check, [`conformance/check_site.mjs`](https://github.com/cognizant-ai-labs/agentic-web#testing). Last run: 20 December 2026. Both sites also returned a live reply from nvidia/nemotron-3.5-super-vl:free.
 
 | Site     | Result |
 | -------- | ------ |
@@ -281,7 +281,7 @@ $env:PORDEN_TEST_DATABASE_URL='postgres://porden_admin:local-admin-only@127.0.0.
 bun run test:api
 ```
 
-The API tests create their own schemas and remove them afterwards. Browser and real-model suites are described in [CONTRIBUTING.md](CONTRIBUTING.md#browser-and-real-model-tests). Observed results, including the 19 December 2026 constraint-pressure study of 13 stated and unstated cases, are in [PROOF_RESULTS.md](PROOF_RESULTS.md).
+The API tests create their own schemas and remove them afterwards. Browser and real-model suites are described in [CONTRIBUTING.md](CONTRIBUTING.md#browser-and-real-model-tests). Observed results, including the 20 December 2026 production live eval and the 19 December 2026 constraint-pressure study, are in [PROOF_RESULTS.md](PROOF_RESULTS.md).
 
 ## Documentation
 
@@ -291,7 +291,7 @@ The API tests create their own schemas and remove them afterwards. Browser and r
 | [docs/WORKSPACE.md](docs/WORKSPACE.md)                                     | The organization APIs, the claim workflow and the transfer flow |
 | [docs/claims-integration-contract.md](docs/claims-integration-contract.md) | The claim workflow: endpoints, agent tasks and receipt verifier |
 | [infra/vercel/README.md](infra/vercel/README.md)                           | Deploying on Vercel with Neon                                   |
-| [PROOF_RESULTS.md](PROOF_RESULTS.md)                                       | Observed test results, including the 19 December 2026 study     |
+| [PROOF_RESULTS.md](PROOF_RESULTS.md)                                       | Observed test results, including the 20 December 2026 live eval |
 | [CONTRIBUTING.md](CONTRIBUTING.md)                                         | Branch rules and the full test matrix                           |
 | [vendor/README.md](vendor/README.md)                                       | The nsDeploy pin and how to update it                           |
 
