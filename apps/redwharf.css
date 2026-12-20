@@ -1,0 +1,35 @@
+/* Redwharf Couriers. Harbor paper and navy, used at a claims desk under office light. */
+:root {
+  color-scheme: light;
+  --bg: #e8edf1;
+  --surface: #f5f7f8;
+  --surface-raised: #d9e1e7;
+  --text: #15202b;
+  --muted: #4a5a68;
+  --border: #c2ccd4;
+  --field-border: #667684;
+  --accent: #1c3f66;
+  --accent-hover: #163250;
+  --on-accent: #f5f7f8;
+  --header: #1c3f66;
+  --on-header: #f5f7f8;
+  --header-muted: #d5e0ea;
+  --danger: #9b2f2f;
+  --danger-surface: #f3e4e2;
+  --success: #1c5a45;
+  --lavender: var(--accent);
+  --lavender-hover: var(--accent-hover);
+  --on-lavender: var(--on-accent);
+  --font: 'Barlow', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 var(--font);
+}
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
