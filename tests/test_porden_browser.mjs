@@ -94,7 +94,7 @@ async function prepare({mutateDelegation=false,mutateAction=false,address=false,
   });
   // No courier page is opened first: the courier approval window starts its own session, as for a visitor.
   const courier=await context.newPage();
-  await page.goto(origins.merchant);
+  await page.goto(origins.merchant+'/handoff');
   await page.getByLabel('What happened?').waitFor();
   // Observe the actual engine trace without adding a production SDK debugging API.
   await page.evaluate(async ()=>{
@@ -186,7 +186,7 @@ try {
       const context=await browser.newContext(),page=await context.newPage();
       try {
         await context.route(origins.merchant+'/api/config',route=>route.fulfill({status:502,contentType:'text/html',body:'<html>Unexpected gateway response</html>'}));
-        await page.goto(origins.merchant);
+        await page.goto(origins.merchant+'/handoff');
         await page.locator('.notice[role="alert"]').waitFor();
         assert.ok((await page.locator('.notice[role="alert"]').textContent()).includes('The service could not complete the request'));
       } finally {await context.close();}

@@ -145,7 +145,8 @@ try {
     await courier.getByLabel('Ask the courier agent').waitFor();
     const merchant = await context.newPage();
     await merchant.goto(origins.merchant);
-    await merchant.getByLabel('What happened?').waitFor();
+    await merchant.getByRole('link', { name: 'Report a problem', exact: true }).click();
+    await merchant.getByLabel('Describe the damage').waitFor();
     const dashboard = await context.newPage();
     await dashboard.goto(origins.dashboard);
     await dashboard.getByLabel('Login').fill(required('TEST_HUMAN_LOGIN'));
