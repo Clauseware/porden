@@ -1,0 +1,50 @@
+{
+  "model": "porden-scripted-test",
+  "results": [
+    {
+      "name": "B1 routine claim: browser agents, SDK transfer via bridge, receipt with resolution, completion",
+      "passed": true,
+      "ms": 5358
+    },
+    {
+      "name": "B2 counter-offer: v2 approved, stale v1 consent refused, v2 executed through the bridge",
+      "passed": true,
+      "ms": 7081
+    },
+    {
+      "name": "B3 clarification answered by the merchant agent in the browser",
+      "passed": true,
+      "ms": 4931
+    },
+    {
+      "name": "B4 adversarial courier model: out-of-policy, wrong handoff and wrong action never take effect",
+      "passed": true,
+      "ms": 2764
+    },
+    {
+      "name": "B5 adversarial merchant model: invented amount refused; unconsented address cancelled at review",
+      "passed": true,
+      "ms": 1004
+    },
+    {
+      "name": "B6 cross-site boundaries: CORS policy read, no credentialed cross-site reads or writes",
+      "passed": true,
+      "ms": 892
+    },
+    {
+      "name": "B7 interrupted execution in the browser: lost courier response reconciled without a second write",
+      "passed": true,
+      "ms": 5120
+    },
+    {
+      "name": "B8 receipt verifier: same-origin and cross-origin checks from the browser, tampering detected",
+      "passed": true,
+      "ms": 923
+    },
+    {
+      "name": "B9 lost filing answer recovered in the real merchant UI; case sent from a different tab",
+      "passed": true,
+      "ms": 4346
+    }
+  ]
+}
