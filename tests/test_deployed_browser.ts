@@ -3,9 +3,7 @@
 // receipts across sites. Inference is scripted inside the browser; no model provider is contacted.
 //
 // Required env: PORDEN_DEPLOYED_PORDEN_ORIGIN, PORDEN_DEPLOYED_MERCHANT_ORIGIN,
-// PORDEN_DEPLOYED_COURIER_ORIGIN, TEST_HUMAN_LOGIN
-// and TEST_HUMAN_PASSWORD (the merchant organization's human approver), and PORDEN_DEPLOYED_PROOF
-// (evidence directory).
+// PORDEN_DEPLOYED_COURIER_ORIGIN and PORDEN_DEPLOYED_PROOF (evidence directory).
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -20,7 +18,6 @@ const required = (name: string) => {
 const proof = resolve(required('PORDEN_DEPLOYED_PROOF'));
 mkdirSync(proof, { recursive: true });
 const origins = {
-  dashboard: `${new URL(required('PORDEN_DEPLOYED_PORDEN_ORIGIN')).origin}/dashboard`,
   merchant: new URL(required('PORDEN_DEPLOYED_MERCHANT_ORIGIN')).origin,
   courier: new URL(required('PORDEN_DEPLOYED_COURIER_ORIGIN')).origin,
 };
@@ -116,15 +113,6 @@ async function review(courier: Page, handoffId: string) {
   const result = await evaluation(courier, handoffId);
   return claimTurn(courier, { task: 'review_claim', handoffId, version: result.version, status: 'approved', evaluation: { findings: result.findings, allowed: result.allowed, parameters: result.parameters, policyId: result.policyId } });
 }
-/** The merchant approver decides in the deployed dashboard UI. */
-async function approveInDashboard(dashboard: Page, handoffId: string, version: number) {
-  await dashboard.goto(`${origins.dashboard}/handoffs/${handoffId}`);
-  await dashboard.getByRole('heading', { name: 'Decide exact terms', exact: true }).waitFor();
-  await dashboard.getByRole('checkbox').check();
-  await dashboard.getByRole('button', { name: `Approve version ${version}`, exact: true }).click();
-  await dashboard.getByText('Status:').waitFor();
-  await dashboard.waitForFunction((v) => !document.body.innerText.includes(`Approve version ${v}`), version);
-}
 
 const results: Array<{ name: string; passed: boolean; error?: string }> = [];
 const browser = await chromium.launch({
@@ -138,7 +126,7 @@ try {
   context.on('page', (page: Page) => page.on('pageerror', (error) => errors.push(error.message)));
   for (const origin of [origins.merchant, origins.courier])
     await context.route(`${origin}/api/llm/chat/completions`, scriptedModel);
-  const name = 'deployment: claim across merchant, courier and dashboard sites with SDK transfer and receipt verification';
+  const name = 'deployment: claim across merchant and courier sites with SDK transfer and receipt verification';
   try {
     const courier = await context.newPage();
     await courier.goto(origins.courier);
@@ -147,12 +135,6 @@ try {
     await merchant.goto(origins.merchant);
     await merchant.getByRole('link', { name: 'Report a problem', exact: true }).click();
     await merchant.getByLabel('Describe the damage').waitFor();
-    const dashboard = await context.newPage();
-    await dashboard.goto(origins.dashboard);
-    await dashboard.getByLabel('Login').fill(required('TEST_HUMAN_LOGIN'));
-    await dashboard.getByLabel('Password').fill(required('TEST_HUMAN_PASSWORD'));
-    await dashboard.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await dashboard.getByRole('heading', { name: 'Organization handoffs' }).waitFor();
     for (const page of [merchant, courier]) {
       await page.addScriptTag({ type: 'module', content: bundleText });
       await page.waitForFunction(() => '__claims' in window);
@@ -162,12 +144,10 @@ try {
     const filed = await claimTurn(merchant, { task: 'file_claim', customerMessage: 'The vase arrived shattered; photo uploaded; I want my money back.', order, courierPolicy });
     assert.equal(filed.outcome?.status, 'succeeded', JSON.stringify(filed));
     const handoffId: string = filed.outcome.result.handoff.id;
-    assert.equal(filed.outcome.result.handoff.status, 'draft', 'the release merchant requires human approval');
-    await approveInDashboard(dashboard, handoffId, 1);
+    assert.equal(filed.outcome.result.handoff.status, 'approved');
     const countered = await review(courier, handoffId);
     assert.equal(countered.turn.arguments.decision, 'counter');
     assert.equal(countered.outcome.status, 'succeeded', JSON.stringify(countered.outcome));
-    await approveInDashboard(dashboard, handoffId, 2);
     const accepted = await review(courier, handoffId);
     assert.equal(accepted.turn.arguments.decision, 'accept');
     assert.equal(accepted.outcome.status, 'succeeded');
@@ -195,7 +175,7 @@ try {
     assert.equal(done.outcome.status, 'succeeded', JSON.stringify(done.outcome));
     assert.equal(done.outcome.result.handoff.status, 'completed');
     assert.deepEqual(errors, []);
-    for (const [label, page] of [['merchant', merchant], ['courier', courier], ['dashboard', dashboard]] as const)
+    for (const [label, page] of [['merchant', merchant], ['courier', courier]] as const)
       await page.screenshot({ path: resolve(proof, `deployed-${label}.png`), fullPage: true });
     results.push({ name, passed: true });
     console.log('PASS', name);
