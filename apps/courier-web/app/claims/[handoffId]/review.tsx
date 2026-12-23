@@ -190,8 +190,9 @@ export default function Review({ handoffId }: { handoffId: string }) {
     if (turn.kind === 'none') {
       setAction({
         state: 'result',
-        tone: 'info',
-        title: 'The assistant has a question',
+        tone: turn.reason === 'INVALID_OUTPUT' ? 'error' : 'info',
+        title:
+          turn.reason === 'INVALID_OUTPUT' ? 'No valid proposal' : 'The assistant has a question',
         text: turn.text,
       });
       return;

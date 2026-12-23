@@ -223,8 +223,9 @@ export default function Status({ handoffId }: { handoffId: string }) {
       if (turn.kind === 'none') {
         setAct({
           state: 'result',
-          tone: 'info',
-          title: 'The assistant has a question',
+          tone: turn.reason === 'INVALID_OUTPUT' ? 'error' : 'info',
+          title:
+            turn.reason === 'INVALID_OUTPUT' ? 'No valid reply' : 'The assistant has a question',
           text: turn.text,
         });
         return;
@@ -467,8 +468,9 @@ export default function Status({ handoffId }: { handoffId: string }) {
         <div className="claims-step">
           <h2>Counter-offer: {resolutionText(offered.resolution)}</h2>
           <p>
-            The shop is reviewing this exact version before the courier can continue.{' '}
-            <Link href="/office">Open the shop office</Link>
+            Shop staff decide this exact version on the{' '}
+            <Link href={`/staff/${encodeURIComponent(handoffId)}`}>approvals</Link> page. This page
+            updates when they decide.
           </p>
         </div>
       )}
