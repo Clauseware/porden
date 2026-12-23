@@ -1,4 +1,30 @@
-# Porden
+<p align="center">
+  <img src="docs/porden-devpost-banner.webp" alt="Porden" />
+</p>
+
+<h1 align="center">Porden</h1>
+
+<p align="center">
+  Verification infrastructure for agreements between agents and organizations.
+</p>
+
+<p align="center">
+  <a href="#live-demo">Live demo</a>
+  &middot;
+  <a href="#quality-of-the-idea">Quality</a>
+  &middot;
+  <a href="#local-development">Local development</a>
+  &middot;
+  <a href="#checks">Checks</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Clauseware/porden/actions/workflows/apps-quality.yml"><img src="https://github.com/Clauseware/porden/actions/workflows/apps-quality.yml/badge.svg?branch=dev" alt="Apps quality" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Clauseware/porden" alt="Licence: Apache 2.0" /></a>
+  <img src="https://img.shields.io/badge/bun-1.4.3-C5A1C9" alt="Bun 1.4.3" />
+</p>
+
+<hr />
 
 Porden is the verification layer beneath a two-site damaged-parcel claim demo. Wren & Ash files a claim; Redwharf Couriers reviews it against its own policy, can ask for information or counter the remedy, and records the final signed receipt.
 
@@ -11,6 +37,8 @@ Agents propose. Servers validate. Receipts prove what happened.
 - [Redwharf Couriers](https://porden-courier.vercel.app) — review claims at `/desk`
 
 The shop and courier start a demo session automatically. No account is required for the judged flow.
+
+> **Demo. Fictional businesses. No real refund is paid.**
 
 ### Judge flow
 
@@ -34,6 +62,18 @@ We re-ran the live claims eval and Stage 1 against the deployed Wren & Ash and R
 - A changed version invalidates earlier consent.
 - A signed receipt binds the actor, version, resolution and terms digest.
 - Unknown writes remain unknown until a read reconciles them; the client never retries a write silently.
+
+## Quality of the idea
+
+The demo is not just a delivery form. It shows agent negotiation across two organizations:
+
+- **Counter-offers are versioned.** A changed remedy becomes a new version instead of silently changing an accepted claim.
+- **People approve exact terms.** The shop office compares the versions and approves or refuses the current one.
+- **Old consent cannot be reused.** Consent for an earlier version is rejected after a counter-offer.
+- **Receipts are independently checkable.** The courier signs the completed result; the shop verifies the actor, version, resolution and terms digest.
+- **The security boundary is visible.** Agents propose actions, while each organization's server enforces policy, approved fields and write safety.
+
+Porden is useful beyond parcel claims: the same versioned agreement and receipt pattern fits freight quotes, insurance claims and procurement.
 
 ## Local development
 
