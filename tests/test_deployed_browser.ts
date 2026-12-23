@@ -149,9 +149,15 @@ try {
     await merchant.getByLabel('Describe the damage').waitFor();
     const dashboard = await context.newPage();
     await dashboard.goto(origins.dashboard);
-    await dashboard.getByLabel('Login').fill(required('TEST_HUMAN_LOGIN'));
-    await dashboard.getByLabel('Password').fill(required('TEST_HUMAN_PASSWORD'));
-    await dashboard.getByRole('button', { name: 'Sign in', exact: true }).click();
+    if (process.env.PORDEN_DEPLOYED_DEMO === '1') {
+      await dashboard
+        .getByRole('button', { name: 'Sign in as the demo approver', exact: true })
+        .click();
+    } else {
+      await dashboard.getByLabel('Login').fill(required('TEST_HUMAN_LOGIN'));
+      await dashboard.getByLabel('Password').fill(required('TEST_HUMAN_PASSWORD'));
+      await dashboard.getByRole('button', { name: 'Sign in', exact: true }).click();
+    }
     await dashboard.getByRole('heading', { name: 'Organization handoffs' }).waitFor();
     for (const page of [merchant, courier]) {
       await page.addScriptTag({ type: 'module', content: bundleText });
