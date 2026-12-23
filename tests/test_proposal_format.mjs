@@ -18,6 +18,11 @@ test('agent prompt examples use the exact official CRUSE fence and envelope', as
   const rejected = parseAgentResponse(malformed);
   assert.equal(rejected.presentation,null);
   assert.ok(rejected.presentationIssues.includes('The presentation could not be parsed.'));
+
+  const malformedXml = `<cruse-ui>${JSON.stringify({version:1,components:[{kind:'action',action:ref,arguments:args}]})}</cruse-ui>`;
+  const rejectedXml = parseAgentResponse(malformedXml);
+  assert.equal(rejectedXml.presentation,null);
+
   for (const site of ['merchant','courier']) {
     const network = JSON.parse(await readFile(`apps/api/public/${site}.network.json`,'utf8'));
     const prompt = network.tools[0].instructions;

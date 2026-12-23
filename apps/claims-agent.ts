@@ -43,6 +43,7 @@ export type ClaimEngine = {
     turnId: string;
     text: string;
     presentation?: { components: Component[] };
+    presentationIssues?: string[];
   }>;
   submitActions(input: {
     turnId: string;
@@ -60,7 +61,7 @@ export type ClaimTurn =
       arguments: Binding['arguments'];
       text: string;
     }
-  | { kind: 'none'; text: string }
+  | { kind: 'none'; text: string; reason: 'NO_PROPOSAL' | 'INVALID_OUTPUT' }
   | {
       kind: 'invalid';
       text: string;
@@ -79,7 +80,18 @@ export async function proposeClaimAction(
   const components = (result.presentation?.components ?? []).filter(
     (component) => actionBindings(component).length > 0,
   );
-  if (!components.length) return { kind: 'none', text: result.text };
+  if (!components.length) {
+    const invalidOutput =
+      (result.presentationIssues?.length ?? 0) > 0 ||
+      /(?:<cruse-ui|```cruse-ui|\{\s*["'](?:version|components|action)["'])/i.test(result.text);
+    return {
+      kind: 'none',
+      text: invalidOutput
+        ? 'The assistant returned an invalid action format. Nothing was sent. Try again.'
+        : result.text,
+      reason: invalidOutput ? 'INVALID_OUTPUT' : 'NO_PROPOSAL',
+    };
+  }
   const bindings = actionBindings(components[0]);
   if (components.length !== 1 || bindings.length !== 1)
     return { kind: 'invalid', text: result.text, reason: 'MULTIPLE_PROPOSALS' };

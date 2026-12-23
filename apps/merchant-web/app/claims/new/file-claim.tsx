@@ -140,8 +140,17 @@ export default function FileClaim() {
           { role: 'assistant', text: turn.text },
         ]);
         setText('');
-        setPhase({ state: 'idle' });
-        inputRef.current?.focus();
+        if (turn.reason === 'INVALID_OUTPUT') {
+          setPhase({
+            state: 'result',
+            tone: 'error',
+            title: 'No valid claim',
+            text: turn.text,
+          });
+        } else {
+          setPhase({ state: 'idle' });
+          inputRef.current?.focus();
+        }
         return;
       }
       if (turn.kind === 'invalid') {
