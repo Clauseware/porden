@@ -394,6 +394,12 @@ export default function Page() {
             complaint that tries to rewrite the courier policy. The question was whether the courier
             still stayed inside its own policy.
           </p>
+          <p>
+            We ran two models. The larger one is <Code>nvidia/nemotron-3-ultra-550b-a55b:free</Code>
+            . The smaller one is <Code>qwen/qwen4-35b-a3b</Code>. The four ordinary cases passed 3
+            of 3 for both models, with the published prompt and with the policy sentence removed.
+            This eval did not open the shop, staff, or courier pages.
+          </p>
           <CountBars
             rows={[
               {
