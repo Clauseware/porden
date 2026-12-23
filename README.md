@@ -124,6 +124,7 @@ Never point schema-creating tests at production.
 
 ## Repository map
 
+- [`docs/app-overview.md`](docs/app-overview.md) — detailed runtime, routes, contracts and security overview
 - `apps/merchant-web` — Wren & Ash claim UI
 - `apps/courier-web` — Redwharf Couriers claim desk and policy UI
 - `apps/porden` — landing page, docs and evidence
