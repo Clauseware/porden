@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getHandoff } from '../../../lib/approver';
-import OfficeDecision from '../../office/decision';
+import OfficeDecision from '../decision';
 import { ShopShell } from '../../shop-shell';
 
 export const metadata: Metadata = { title: 'Decide a claim | Wren & Ash' };
@@ -16,7 +16,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     <ShopShell>
       <section className="claims-page">
         <p>
-          <Link href="/staff">Approvals</Link>
+          <Link href="/office">Approvals</Link>
         </p>
         <OfficeDecision handoff={handoff} />
       </section>

@@ -467,9 +467,8 @@ export default function Status({ handoffId }: { handoffId: string }) {
         <div className="claims-step">
           <h2>Counter-offer: {resolutionText(offered.resolution)}</h2>
           <p>
-            Shop staff decide this exact version on the{' '}
-            <Link href={`/staff/${encodeURIComponent(handoffId)}`}>approvals</Link> page. This page
-            updates when they decide.
+            The shop is reviewing this exact version before the courier can continue.{' '}
+            <Link href="/office">Open the shop office</Link>
           </p>
         </div>
       )}

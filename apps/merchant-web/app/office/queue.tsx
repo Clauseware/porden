@@ -19,7 +19,7 @@ export function OfficeQueue({ items }: { items: HandoffDetail[] }) {
             : item.goal;
         return (
           <li key={item.id}>
-            <Link href={`/staff/${encodeURIComponent(item.id)}`}>
+            <Link href={`/office/${encodeURIComponent(item.id)}`}>
               <strong>{label}</strong>
               <span className="end">Version {item.currentVersion}</span>
             </Link>

@@ -138,8 +138,6 @@ export default function Storefront() {
           </form>
           <p className="staff-entry">
             <Link href="/claims">Your claims</Link>
-            {' · '}
-            <Link href="/staff">Shop staff</Link>
           </p>
         </>
       )}

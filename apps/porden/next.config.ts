@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 import { createMDX } from 'fumadocs-mdx/next';
 
-// The dashboard calls the platform API, which is at the root of the one Porden API.
+// The docs and landing site call the platform API at the root of the one Porden API.
 const api = process.env.PORDEN_API_INTERNAL_ORIGIN || 'http://127.0.0.1:5300';
 const config: NextConfig = {
   transpilePackages: ['@porden/sdk', '@porden/contracts'],

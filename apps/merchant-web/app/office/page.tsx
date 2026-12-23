@@ -2,7 +2,7 @@ import type { HandoffDetail } from '@porden/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { listApprovals } from '../../lib/approver';
-import { OfficeQueue } from '../office/queue';
+import { OfficeQueue } from './queue';
 import { ShopShell } from '../shop-shell';
 
 export const metadata: Metadata = { title: 'Approvals | Wren & Ash' };
