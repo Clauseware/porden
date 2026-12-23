@@ -17,8 +17,9 @@ The shop and courier start a demo session automatically. No account is required 
 1. Open Wren & Ash and report the damaged parcel.
 2. Review the exact fields the shop will share and submit the claim.
 3. Open the courier claim link and let the courier agent choose an allowed decision.
-4. Follow any clarification or counter-offer until the courier records the result.
-5. Verify the signed receipt from the claim page.
+4. If the courier makes a counter-offer, open the shop office at `/office` and approve or refuse that exact version.
+5. Follow any clarification or counter-offer until the courier records the result.
+6. Verify the signed receipt from the claim page.
 
 The Porden site is supporting evidence, not a required step in the demo. `/evidence` contains recorded browser, security and model results.
 
