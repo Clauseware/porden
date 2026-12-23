@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { Literata, Schibsted_Grotesk } from 'next/font/google';
 import '../../wren.css';
 import '../../claims.css';
-import './verify/verify.css';
 import './globals.css';
 
 const sans = Schibsted_Grotesk({ subsets: ['latin'], variable: '--font' });
