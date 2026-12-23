@@ -16,12 +16,6 @@ const config: NextConfig = {
   },
   // The proxied model route can wait on provider rate limits for longer than the 30 s default.
   experimental: { proxyTimeout: 120_000 },
-  async redirects() {
-    return [
-      { source: '/claims', destination: '/desk', permanent: false },
-      { source: '/claims/:id', destination: '/desk/:id', permanent: false },
-    ];
-  },
   async rewrites() {
     return [
       {
