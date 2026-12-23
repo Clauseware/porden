@@ -41,12 +41,12 @@ function currentClaim(state: HandoffDetail) {
   if (!claim) throw new ApiError('NOT_FOUND', 404);
   return claim;
 }
-function photoReceived(state: HandoffDetail) {
-  return state.clarifications.some(
-    (item) =>
-      item.response !== undefined &&
-      item.missingInformation.some((entry) => entry.startsWith('photo_of_damage')),
+async function photoReceived(state: HandoffDetail, config: Config, fetcher: Fetcher) {
+  const response = await fetcher(
+    `${config.peerOrigin}/api/v1/claims/${encodeURIComponent(state.id)}/photo`,
+    { redirect: 'error', signal: AbortSignal.timeout(5000) },
   );
+  return response.ok && response.headers.get('content-type')?.startsWith('image/') === true;
 }
 
 // The courier's claims desk. Agents propose a decision; this service checks it against the
@@ -54,14 +54,16 @@ function photoReceived(state: HandoffDetail) {
 export function courierClaims(config: Config, fetcher: Fetcher) {
   const { client, handoff } = deliveryPlatform(config, fetcher);
   const load = (handoffId: string) => handoff({ handoffId }).catch(authorizationFailure);
-  function evaluation(state: HandoffDetail): ClaimEvaluation {
+  async function evaluation(state: HandoffDetail): Promise<ClaimEvaluation> {
     const { parameters } = currentClaim(state);
     return {
       handoffId: state.id,
       version: state.currentVersion,
       policyId: courierClaimPolicy.id,
       parameters,
-      ...evaluateClaim(courierClaimPolicy, parameters, { photoReceived: photoReceived(state) }),
+      ...evaluateClaim(courierClaimPolicy, parameters, {
+        photoReceived: await photoReceived(state, config, fetcher),
+      }),
     };
   }
   return {
@@ -144,7 +146,7 @@ export function courierClaims(config: Config, fetcher: Fetcher) {
           })
           .catch(authorizationFailure);
       }
-      const result = evaluation(state);
+      const result = await evaluation(state);
       const allowed = result.allowed.find((item) => item.decision === input.decision);
       if (input.decision === 'accept' && allowed)
         return client.acceptHandoff(handoffId, command).catch(authorizationFailure);
@@ -170,7 +172,9 @@ export function courierClaims(config: Config, fetcher: Fetcher) {
           const { caseScope } = currentClaim(state);
           const claim = {
             ...result.parameters.claim,
-            photoProvided: photoReceived(state) || result.parameters.claim.photoProvided,
+            photoProvided:
+              (await photoReceived(state, config, fetcher)) ||
+              result.parameters.claim.photoProvided,
           };
           return client
             .proposeRevision(handoffId, {
