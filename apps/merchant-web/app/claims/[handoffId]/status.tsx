@@ -466,7 +466,10 @@ export default function Status({ handoffId }: { handoffId: string }) {
       {handoff.status === 'awaiting_approval' && (
         <div className="claims-step">
           <h2>Counter-offer: {resolutionText(offered.resolution)}</h2>
-          <p>The shop is reviewing this exact version before the courier can continue.</p>
+          <p>
+            The shop is reviewing this exact version before the courier can continue.{' '}
+            <Link href="/office">Open the shop office</Link>
+          </p>
         </div>
       )}
 
