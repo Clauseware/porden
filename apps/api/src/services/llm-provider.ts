@@ -37,6 +37,45 @@ const maxFallbackWaitMs = 60_000;
 // Every provider must answer with headers within this time of the request, waits included. It stays
 // under the API server's 120 s idle timeout and Vercel's 120 s limit for a proxied request.
 const firstByteBudgetMs = 110_000;
+const freeAllowanceMessage =
+  'This demo’s free AI allowance is spent. Enter your own provider key in “Use your own model” to continue.';
+
+function freeAllowanceResponse(body: Record<string, unknown>, model: string) {
+  const content = JSON.stringify({
+    id: `chatcmpl-free-${crypto.randomUUID()}`,
+    object: 'chat.completion',
+    created: Math.floor(Date.now() / 1000),
+    model,
+    choices: [
+      {
+        index: 0,
+        message: { role: 'assistant', content: freeAllowanceMessage },
+        finish_reason: 'stop',
+      },
+    ],
+  });
+  if (body.stream === true) {
+    const chunk = JSON.stringify({
+      id: `chatcmpl-free-${crypto.randomUUID()}`,
+      object: 'chat.completion.chunk',
+      created: Math.floor(Date.now() / 1000),
+      model,
+      choices: [
+        {
+          index: 0,
+          delta: { role: 'assistant', content: freeAllowanceMessage },
+          finish_reason: 'stop',
+        },
+      ],
+    });
+    return new Response(`data: ${chunk}\n\ndata: [DONE]\n\n`, {
+      headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' },
+    });
+  }
+  return new Response(content, {
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  });
+}
 
 function pause(ms: number, signal: AbortSignal) {
   return new Promise<void>((resolve) => {
@@ -151,6 +190,8 @@ export function llmProvider(config: Config, fetcher: Fetcher) {
       if (!cooling(primary)) {
         const result = await attempt(primary, body, signal, primaryHeaderTimeoutMs);
         if (result.kind === 'response') return result.response;
+        if (result.kind === 'http' && result.status === 402)
+          return freeAllowanceResponse(body, primary.model);
         const retryable = result.kind === 'network' || transientStatuses.has(result.status);
         // A departed client (aborted signal) gets no fallback request spent on it.
         if (!retryable || signal.aborted) throw failure(result, primary);
@@ -194,6 +235,8 @@ export function llmProvider(config: Config, fetcher: Fetcher) {
         }
         const result = await attempt(fallback, body, signal, deadline - Date.now());
         if (result.kind === 'response') return result.response;
+        if (result.kind === 'http' && result.status === 402)
+          return freeAllowanceResponse(body, fallback.model);
         // Every 429 sets a cooldown of at least 1 s, so each repeat adds to the bounded wait.
         if (result.kind === 'http' && result.status === 429 && !signal.aborted) continue;
         logger.warn(
