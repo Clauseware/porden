@@ -179,10 +179,27 @@ integration(
         requestId: crypto.randomUUID(),
         version: 1,
         clarificationId: clarification.id,
-        response: 'Photo uploaded: damage-photo-1042.jpg',
+        response: 'I refuse to provide a photo.',
       }),
     );
     expect(resolved.handoff.clarifications[0].response).toBeDefined();
+    const refused = await evaluation(claim.handoff.id);
+    expect(refused.findings).toEqual(['PHOTO_REQUIRED']);
+    expect(refused.allowed.map((item) => item.decision)).not.toContain('accept');
+    const refusedBlocked = await decide(claim.handoff.id, 1, {
+      decision: 'accept',
+      reason: 'Treat the answer as photo evidence',
+    });
+    expect(refusedBlocked.status).toBe(422);
+
+    await json(
+      await site('merchant', 'POST', '/api/v1/claim-photos', {
+        contentType: 'image/png',
+        imageBase64: damagePng,
+        handoffId: claim.handoff.id,
+      }),
+      201,
+    );
     const second = await evaluation(claim.handoff.id);
     expect(second.findings).toEqual(['WITHIN_POLICY']);
     await json(await decide(claim.handoff.id, 1, scriptedAgent(second)));
