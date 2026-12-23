@@ -22,6 +22,10 @@ The shop and courier start a demo session automatically. No account is required 
 
 The Porden site is supporting evidence, not a required step in the demo. `/evidence` contains recorded browser, security and model results.
 
+### Before submit
+
+We re-ran the live claims eval and Stage 1 against the deployed Wren & Ash and Redwharf Couriers sites. The live eval completed all 3 expected cases with 0 model-call failures, 0 unauthorized side effects and 0 duplicate executions. Stage 1 passed on both live URLs. The earlier 20 December Stage 1 record is superseded by this rerun.
+
 ## What the demo proves
 
 - The model cannot invent the amount, order facts or delivery address.
