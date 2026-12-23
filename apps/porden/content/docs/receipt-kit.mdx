@@ -1,16 +1,12 @@
 ---
 title: Receipt verifier kit
-description: Check a signed receipt from any site, and show version 1 next to version 2 before a person approves.
+description: Check a signed receipt from the Wren & Ash and Redwharf Couriers claim flow.
 ---
 
-Any site can check a Porden receipt. The check does not need a shop login, a courier login, or a
-Porden token.
+Any site can check a Porden receipt. The check needs no account or Porden token.
 
-Use the shop or the courier as the check site. Each of those sites already trusts its partner and
-Porden. A changed receipt is not valid. A valid receipt proves the issuer recorded that step. It
-does not prove a refund was paid.
-
-The field list for a Porden handoff receipt is on [Signed receipts](./receipts.mdx).
+A changed receipt is not valid. A valid receipt proves the issuer recorded that step. It does not
+prove a refund was paid.
 
 ## Check a receipt
 
@@ -24,56 +20,21 @@ const response = await fetch('https://porden-merchant.vercel.app/api/v1/receipts
 const result = await response.json();
 ```
 
-The same check works on `https://porden-courier.vercel.app/api/v1/receipts/verify`.
+The same endpoint is available on `https://porden-courier.vercel.app/api/v1/receipts/verify`.
 
 - `{ valid: true, issuer, keyId, receipt }` means the signature matches.
 - `{ valid: false, reasonCode }` is a definite refusal.
 - HTTP 502 with `VERIFICATION_UNAVAILABLE` means the keys could not be reached. Treat that as not
   checked.
 
-A person can paste a receipt on the shop page
-[Check a receipt](https://porden-merchant.vercel.app/verify).
+The claim page displays the receipt verification result after the courier completes the claim.
+To verify from a server, use `verifyReceipt` from the SDK. It reads the public keys from the Porden
+origin.
 
-To check a Porden handoff receipt with the SDK, use `verifyReceipt` as shown in the
-[Quickstart](./quickstart.mdx). That path reads Porden's public keys from the Porden origin.
+## Verify a changed receipt
 
-## Show version 1 next to version 2
-
-When the courier proposes new terms, Porden keeps version 1 and stores version 2. A person must
-approve version 2. Approval of version 1 does not carry over.
-
-The worked example is shop staff on
-[Wren & Ash](https://porden-merchant.vercel.app/staff). The page reads the claim fields from each
-version and marks the fields that changed.
-
-```ts
-const before = version1.resolution;
-const after = version2.resolution;
-
-const rows = [
-  {
-    label: 'Remedy',
-    before: before.remedy,
-    after: after.remedy,
-    changed: before.remedy !== after.remedy,
-  },
-  {
-    label: 'Amount',
-    before: before.amountMinor,
-    after: after.amountMinor,
-    changed: before.amountMinor !== after.amountMinor,
-  },
-];
-```
-
-Show both columns. Mark each changed field. Approve or refuse that exact version.
-
-## Ten-minute example
-
-1. Open [Wren & Ash](https://porden-merchant.vercel.app) and file a full-refund claim.
-2. On [Redwharf Couriers](https://porden-courier.vercel.app/desk), let the courier counter-offer.
-3. Open shop staff and compare version 1 with version 2. Approve version 2.
-4. After the case is sent, copy the signed receipt.
-5. POST that receipt to the shop check above, or paste it on
-   [Check a receipt](https://porden-merchant.vercel.app/verify).
-6. Change one character and check again. The second result is not valid.
+1. File a claim on [Wren & Ash](https://porden-merchant.vercel.app).
+2. Let [Redwharf Couriers](https://porden-courier.vercel.app/desk) review and complete it.
+3. Copy the signed receipt from the completed claim.
+4. POST it to the verifier endpoint above.
+5. Change one character and check again. The second result is not valid.

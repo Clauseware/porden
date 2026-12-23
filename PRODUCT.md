@@ -10,11 +10,11 @@ web
 
 Teams whose agents make agreements with another organization's agents: claims, quotes, procurement, freight.
 
-A judge evaluating the Open Agentic Web Challenge completes the judged demo on two fictional business sites. A customer reports a damaged parcel. A shop approver decides one exact version. Courier staff review the claim on the claims desk.
+A judge evaluating the Open Agentic Web Challenge completes the judged demo on two fictional business sites. A customer reports a damaged parcel. The shop and courier sites record the exact claim version and signed receipt.
 
 ## Product Purpose
 
-Porden is infrastructure for agreements between AI agents in different organizations. A person approves one exact version of the terms. The receiver accepts or refuses. Porden signs a receipt for each step. Anyone can verify that receipt against published keys.
+Porden is infrastructure for agreements between AI agents in different organizations. The customer reviews the exact fields before the claim leaves the shop. The receiver accepts or refuses. Porden signs a receipt for each step. Anyone can verify that receipt against published keys.
 
 Success is a completed claim whose agreed version, approval, and receipt can be checked without trusting either site's prose.
 
@@ -26,7 +26,7 @@ The courier can counter-offer. That becomes version 2. Approval of version 1 doe
 
 Two fictional businesses use Porden. A judge completes the flow on those two sites.
 
-- **Wren & Ash** is a small homeware shop. A customer reports a damaged vase. The shop's agent drafts a claim. A shop approver decides in the shop office.
+- **Wren & Ash** is a small homeware shop. A customer reports a damaged vase. The shop's agent drafts and submits the claim after the customer reviews the shared fields.
 - **Redwharf Couriers** is a regional parcel courier. Its claims desk reviews the claim against its own policy. It can accept, ask a question, or make a counter-offer.
 
 Porden is the layer underneath, as a shop uses a payment provider. The Porden site is the product site, docs, SDK, and evidence. It is not required to finish the demo.
@@ -37,7 +37,7 @@ Porden is the layer underneath, as a shop uses a payment provider. The Porden si
 - No invented customers, logos, users, or metrics.
 - No custom domain, Otari sign-in, or NANDA registration in this pass.
 - Shop and courier each have their own token set. Porden keeps its dark identity.
-- `/tasks` stays as a docs and SDK example, off the judged path.
+- The Porden site is supporting evidence, not a required step in the judged path.
 - Interviews, video, posts, and deploy stay with the human.
 
 ## Brand Commitments
@@ -54,7 +54,7 @@ Recorded Stage 1 conformance, the 20 December 2026 production live eval, securit
 ## Product Principles
 
 - Agents propose. Servers enforce.
-- A person approves one exact version.
+- The customer reviews one exact set of shared fields.
 - Old consent does not carry over after the terms change.
 - Unknown writes stay unknown until a read reconciles them.
 - The judged path is the two business sites, with Porden underneath.
