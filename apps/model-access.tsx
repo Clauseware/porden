@@ -12,6 +12,11 @@ import {
 
 type Note = { tone: 'ok' | 'error'; text: string };
 
+const modelPresets = [
+  { label: 'OpenRouter', router: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini' },
+  { label: 'OpenAI', router: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+] as const;
+
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
@@ -120,6 +125,24 @@ export default function ModelAccess() {
           void save();
         }}
       >
+        <label htmlFor={`${id}-preset`}>Provider preset</label>
+        <select
+          id={`${id}-preset`}
+          defaultValue=""
+          onChange={(event) => {
+            const preset = modelPresets.find((item) => item.label === event.target.value);
+            if (!preset) return;
+            setRouter(preset.router);
+            setModel(preset.model);
+          }}
+        >
+          <option value="">Choose a provider</option>
+          {modelPresets.map((preset) => (
+            <option key={preset.label} value={preset.label}>
+              {preset.label}
+            </option>
+          ))}
+        </select>
         <label htmlFor={`${id}-router`}>Router base URL</label>
         <input
           id={`${id}-router`}

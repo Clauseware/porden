@@ -400,7 +400,6 @@ describe('consistent failure boundaries', () => {
     for (const [upstream, code, status] of [
       [400, 'PROVIDER_REQUEST_REJECTED', 502],
       [401, 'PROVIDER_AUTHENTICATION_FAILED', 502],
-      [402, 'PROVIDER_CREDITS_EXHAUSTED', 503],
       [403, 'PROVIDER_AUTHENTICATION_FAILED', 502],
       [404, 'PROVIDER_MODEL_UNAVAILABLE', 502],
       [429, 'PROVIDER_RATE_LIMITED', 429],
@@ -418,6 +417,13 @@ describe('consistent failure boundaries', () => {
         code,
         status,
       );
+    const freeAllowance = await provider(
+      async () => new Response('private-secret', { status: 402 }),
+    );
+    expect(freeAllowance.status).toBe(200);
+    expect((await freeAllowance.json()).choices[0].message.content).toContain(
+      'Enter your own provider key',
+    );
   });
   test('unexpected exceptions, non-Error throws, database failures and conflicts are contained', async () => {
     const id = crypto.randomUUID();
@@ -594,10 +600,9 @@ describe('fallback provider for the model route', () => {
     });
   });
 
-  test('rate limits, quota, transient errors and network failures switch to Groq with the turn intact', async () => {
+  test('rate limits, transient errors and network failures switch to Groq with the turn intact', async () => {
     for (const primary of [
       async () => new Response('busy', { status: 429 }),
-      async () => new Response('no credits', { status: 402 }),
       async () => new Response('down', { status: 503 }),
       async () => {
         throw new TypeError('Connection refused');

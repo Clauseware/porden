@@ -27,6 +27,8 @@ export const footerColumns = [
       { href: '#developers', label: 'Developers' },
       { href: '#faq', label: 'FAQ' },
       { href: '/evidence', label: 'Evidence' },
+      { href: 'https://porden-merchant.vercel.app', label: 'Wren & Ash' },
+      { href: 'https://porden-courier.vercel.app', label: 'Redwharf Couriers' },
     ],
   },
   {
