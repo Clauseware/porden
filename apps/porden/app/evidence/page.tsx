@@ -18,6 +18,7 @@ const linkClass =
 
 const contents = [
   { href: '#latest', label: 'Latest results' },
+  { href: '#timing', label: 'Production timing' },
   { href: '#refusals', label: 'What Porden refused' },
   { href: '#claims', label: 'Three live claims' },
   { href: '#counts', label: 'Counted evals' },
@@ -173,6 +174,27 @@ export default function Page() {
               return [item[0], item[1]];
             })}
           />
+        </Section>
+
+        <Section id="timing" title="Production timing sample, 23 December 2026">
+          <p>
+            One browser sample on the live deployments. Times are wall-clock milliseconds from
+            navigation or interaction start to the requested page or control being ready.
+          </p>
+          <Table
+            headers={['Site or step', 'Time']}
+            rows={[
+              ['Porden landing: navigation to load', '1,007 ms'],
+              ['Wren & Ash: navigation to load', '751 ms'],
+              ['Redwharf Couriers: navigation to load', '1,418 ms'],
+              ['Wren & Ash: open damage-claim form', '1,681 ms'],
+              ['Wren & Ash: fill damage description', '13 ms'],
+            ]}
+          />
+          <p>
+            This is a single cold-browser sample, not a performance average. The full live claim
+            evaluation and Stage 1 rerun are separate checks.
+          </p>
         </Section>
 
         <Section id="refusals" title="What Porden refused">
