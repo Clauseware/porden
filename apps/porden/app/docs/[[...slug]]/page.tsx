@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page';
 import defaultMdxComponents, { createRelativeLink } from 'fumadocs-ui/mdx';
+import { pageMetadata } from '@/lib/site';
 import { source } from '@/lib/source';
 
 type Props = { params: Promise<{ slug?: string[] }> };
@@ -28,5 +29,10 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = source.getPage((await params).slug);
   if (!page) notFound();
-  return { title: `${page.data.title} | Porden docs`, description: page.data.description };
+  if (!page.data.description) throw new Error(`${page.url} has no description.`);
+  return pageMetadata({
+    title: `${page.data.title} | Porden docs`,
+    description: page.data.description,
+    path: page.url,
+  });
 }
