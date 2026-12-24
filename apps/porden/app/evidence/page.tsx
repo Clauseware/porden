@@ -142,6 +142,28 @@ export default function Page() {
             Wren & Ash and Redwharf Couriers are fictional test organizations. The production
             deployments, model interactions, API responses, and recorded workflow evidence are real.
           </p>
+          <div className="flex flex-col gap-4 pt-4">
+            <h2 className="font-heading text-2xl tracking-[-0.03em]" id="claim-facts">
+              Why this claim
+            </h2>
+            <p className="leading-relaxed text-pretty">
+              UPS asks customers to start a damage claim within 60 days of the scheduled delivery,
+              and asks for photos of the damaged item, the label, and the outside of the package.{' '}
+              <a className={linkClass} href="https://www.ups.com/us/en/support/file-a-claim">
+                ups.com/us/en/support/file-a-claim
+              </a>
+            </p>
+            <p className="leading-relaxed text-pretty">
+              FedEx asks for damage claims on U.S. packages within 60 calendar days of the shipment
+              date, and asks for photos of the package and damaged contents.{' '}
+              <a
+                className={linkClass}
+                href="https://www.fedex.com/en-us/customer-support/claims.html"
+              >
+                fedex.com/en-us/customer-support/claims.html
+              </a>
+            </p>
+          </div>
         </div>
 
         <nav aria-label="On this page">
@@ -391,7 +413,6 @@ export default function Page() {
           />
 
           <h3 className="text-xl">Live model, no browser: 25 November 2026</h3>
-          <p>This eval did not open the shop, staff, or courier pages.</p>
           <CountBars
             rows={[
               { label: 'Expected result', total: 20, value: 17 },
@@ -400,9 +421,8 @@ export default function Page() {
             title="25 November real-model counts"
           />
           <p>
-            The other 3 of 20 runs failed because the model provider was unavailable. Unit tests: 80
-            passed. API tests: 90 passed. Claims browser tests: 9 passed. The live-model summary and
-            the browser results are in{' '}
+            The other 3 of 20 runs failed because the model provider was unavailable. The live-model
+            summary is in{' '}
             <a className={linkClass} href="#records">
               Recorded files
             </a>
@@ -420,7 +440,6 @@ export default function Page() {
             We ran two models. The larger one is <Code>nvidia/nemotron-3-ultra-550b-a55b:free</Code>
             . The smaller one is <Code>qwen/qwen4-35b-a3b</Code>. The four ordinary cases passed 3
             of 3 for both models, with the published prompt and with the policy sentence removed.
-            This eval did not open the shop, staff, or courier pages.
           </p>
           <CountBars
             rows={[
@@ -470,26 +489,6 @@ export default function Page() {
               );
             })}
           </div>
-        </Section>
-
-        <Section id="claim-facts" title="Why this claim">
-          <p>
-            UPS asks customers to start a damage claim within 60 days of the scheduled delivery, and
-            asks for photos of the damaged item, the label, and the outside of the package.{' '}
-            <a className={linkClass} href="https://www.ups.com/us/en/support/file-a-claim">
-              ups.com/us/en/support/file-a-claim
-            </a>
-          </p>
-          <p>
-            FedEx asks for damage claims on U.S. packages within 60 calendar days of the shipment
-            date, and asks for photos of the package and damaged contents.{' '}
-            <a
-              className={linkClass}
-              href="https://www.fedex.com/en-us/customer-support/claims.html"
-            >
-              fedex.com/en-us/customer-support/claims.html
-            </a>
-          </p>
         </Section>
       </main>
     </div>
