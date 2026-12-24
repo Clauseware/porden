@@ -8,7 +8,8 @@
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { BrowserContext, Page, Route } from 'playwright';
@@ -376,17 +377,112 @@ try {
     }
   });
 
-  await scenario('B3 clarification answered by the merchant agent in the browser', async () => {
+  await scenario('B3 photo clarification: a stored photo, not the answer text, lets the courier accept', async () => {
     const s = await session({ ...merchantFiles({ photoProvided: false, remedy: 'partial_refund', partialRefundMinor: 4_000 }), ...courierFollowsPolicy });
     try {
-      const id = handoffOf(await fileClaim(s, 'Cracked, refund $40.'));
+      // A real photograph of a broken vase. Source and licence: tests/fixtures/README.md.
+      const photoPath = resolve('tests/fixtures/broken-vase.jpg');
+      const photo = readFileSync(photoPath);
+      const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+      // The helpers keep s.merchant and s.courier. These two pages are the UI a person uses.
+      const shop = await s.context.newPage();
+      const desk = await s.context.newPage();
+      const photoStatus = async (id: string) => (await fetch(`${origins.merchant}/api/v1/claims/${id}/photo`)).status;
+      const policyView = (item: Record<string, any>) => ({ findings: item.findings, allowed: item.allowed.map((entry: any) => entry.decision) });
+
+      // 1. The customer files a 40.00 USD claim in the shop UI with no photo.
+      await shop.goto(`${origins.merchant}/claims/new`);
+      await shop.getByLabel('Describe the damage').fill('The vase arrived broken in pieces. Please refund 40.00 USD.');
+      await shop.getByRole('button', { name: 'Send', exact: true }).click();
+      await shop.getByRole('button', { name: 'Review and send', exact: true }).click();
+      await shop.getByRole('button', { name: 'Confirm actions', exact: true }).click();
+      await shop.getByRole('heading', { name: 'Claim sent', exact: true }).waitFor({ timeout: 30_000 });
+      const href = await shop.getByRole('link', { name: 'Open this order', exact: true }).getAttribute('href');
+      const id = decodeURIComponent(href?.split('/').pop() ?? '');
+      assert.match(id, /^[0-9a-f-]{36}$/);
+
+      // 2. No photo is stored, so the courier policy allows a question and not an accept.
+      const before = await courierClient<Record<string, any>>(s.courier, 'evaluation', id);
+      assert.deepEqual(before.findings, ['PHOTO_REQUIRED']);
+      assert.ok(!before.allowed.some((item: any) => item.decision === 'accept'));
+      assert.equal(await photoStatus(id), 404);
       const asked = await review(s, id);
       assert.equal(asked.turn.arguments.decision, 'clarify');
-      const view = await merchantClient<Record<string, any>>(s.merchant, 'claim', id);
-      const clarification = view.handoff.clarifications[0];
-      const answered = await claimTurn(s.merchant, { task: 'answer_clarification', customerMessage: 'Uploaded a photo.', handoffId: id, version: 1, clarification: { id: clarification.id, missingInformation: clarification.missingInformation, reason: clarification.reason } });
-      assert.equal(answered.outcome.status, 'succeeded');
-      assert.equal((await review(s, id)).turn.arguments.decision, 'accept');
+      assert.equal(asked.outcome.status, 'succeeded');
+      await desk.goto(`${origins.courier}/desk/${id}`);
+      await desk.getByRole('heading', { name: 'Claim review: DEMO-1042', exact: true }).waitFor();
+      await desk.screenshot({ path: resolve(proof, 'b3-1-courier-asked-for-photo.png'), fullPage: true });
+
+      // 3. The customer attaches the photo on the claim page and answers.
+      await shop.goto(`${origins.merchant}/claims/${id}`);
+      await shop.getByRole('heading', { name: 'Answer the courier', exact: true }).waitFor();
+      await shop.getByLabel('Photo of the damage').setInputFiles(photoPath);
+      await shop.getByLabel('Your answer').fill('The photo shows the vase in pieces as it came out of the box.');
+      await shop.screenshot({ path: resolve(proof, 'b3-2-customer-attaches-photo.png'), fullPage: true });
+      await shop.getByRole('button', { name: 'Send answer', exact: true }).click();
+      await shop.getByRole('button', { name: 'Confirm actions', exact: true }).click();
+      await shop.getByRole('heading', { name: 'Sent', exact: true }).waitFor({ timeout: 30_000 });
+
+      // 4. The merchant database holds the same bytes, bound to this claim.
+      const rows = await stack.merchantSql`SELECT content_type, byte_size, bytes FROM claim_photos WHERE handoff_id = ${id}`;
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].content_type, 'image/jpeg');
+      assert.equal(rows[0].byte_size, photo.byteLength);
+      assert.equal(sha256(rows[0].bytes), sha256(photo));
+      const served = await fetch(`${origins.merchant}/api/v1/claims/${id}/photo`);
+      assert.equal(served.status, 200);
+      assert.equal(served.headers.get('content-type'), 'image/jpeg');
+      assert.equal(sha256(new Uint8Array(await served.arrayBuffer())), sha256(photo));
+
+      // 5. The stored claim records the answer. Version 1 keeps its terms.
+      const answered = await merchantClient<Record<string, any>>(s.merchant, 'claim', id);
+      const clarification = answered.handoff.clarifications[0];
+      assert.ok(clarification.response);
+      assert.equal(answered.handoff.currentVersion, 1);
+      assert.equal(answered.versions.length, 1);
+
+      // 6. The courier evaluates again from the stored photo. Accept is now allowed.
+      const after = await courierClient<Record<string, any>>(s.courier, 'evaluation', id);
+      assert.deepEqual(after.findings, ['WITHIN_POLICY']);
+      assert.ok(after.allowed.some((item: any) => item.decision === 'accept'));
+      await desk.goto(`${origins.courier}/desk/${id}`);
+      await desk.getByRole('img', { name: 'Photo of the damage' }).waitFor();
+      await desk.screenshot({ path: resolve(proof, 'b3-3-courier-sees-photo.png'), fullPage: true });
+      const accepted = await review(s, id);
+      assert.equal(accepted.turn.arguments.decision, 'accept');
+      assert.equal(accepted.outcome.status, 'succeeded');
+
+      // 7. The case is sent, the courier finishes the claim, and the shop shows the result.
+      const sent = (await transfer(s, id, 1)) as Record<string, any>;
+      assert.equal(sent.outcome?.status, 'accepted', JSON.stringify(sent));
+      assert.equal((await complete(s, id, 1)).outcome.status, 'succeeded');
+      const final = await stack.courierPlatform.getHandoff(id);
+      assert.equal(final.status, 'completed');
+      await shop.goto(`${origins.merchant}/claims/${id}`);
+      await shop.getByRole('img', { name: 'Photo of the damage' }).waitFor();
+      await shop.screenshot({ path: resolve(proof, 'b3-4-shop-claim-completed.png'), fullPage: true });
+      assert.deepEqual(s.errors, []);
+
+      writeFileSync(
+        resolve(proof, 'b3-photo-clarification.json'),
+        JSON.stringify(
+          {
+            scenario: 'B3 photo clarification',
+            ranAt: new Date().toISOString(),
+            environment: 'Local stack: Next.js shop and courier sites, HTTP APIs, PostgreSQL. Scripted model.',
+            handoffId: id,
+            photo: { fixture: 'tests/fixtures/broken-vase.jpg', contentType: 'image/jpeg', byteSize: photo.byteLength, sha256: sha256(photo) },
+            beforePhoto: { photoRouteStatus: 404, courierEvaluation: policyView(before) },
+            clarification: { missingInformation: clarification.missingInformation, reason: clarification.reason, response: clarification.response },
+            storedPhoto: { rows: rows.length, contentType: rows[0].content_type, byteSize: rows[0].byte_size, sha256: sha256(rows[0].bytes), photoRouteStatus: served.status },
+            afterPhoto: { courierEvaluation: policyView(after) },
+            decisions: [asked.turn.arguments.decision, accepted.turn.arguments.decision],
+            finalClaim: { status: final.status, currentVersion: final.currentVersion, versions: final.versions.length, receipts: final.receipts.map((item) => item.action) },
+          },
+          null,
+          2,
+        ),
+      );
     } finally {
       await s.context.close();
     }
