@@ -10,22 +10,39 @@ import JsonView, { isJsonValue } from './json-view';
 export const metadata: Metadata = {
   title: 'Evidence | Porden',
   description:
-    'Recorded live evals, security refusals, and Stage 1 checks for the Wren & Ash and Redwharf Couriers demo.',
+    'Recorded model evals, production-site checks, refusals, and reproducible tests for the Wren & Ash and Redwharf Couriers demo.',
 };
+
+const repo = 'https://github.com/Clauseware/porden';
+const source = `${repo}/blob/dev`;
 
 const linkClass =
   'underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 const contents = [
   { href: '#latest', label: 'Latest results' },
-  { href: '#timing', label: 'Production timing' },
+  { href: '#methods', label: 'How we tested' },
+  { href: '#photo', label: 'Photo evidence' },
+  { href: '#versions', label: 'Version 1 to version 2' },
+  { href: '#receipts', label: 'Signed receipts' },
   { href: '#refusals', label: 'What Porden refused' },
+  { href: '#unknown-writes', label: 'Lost answers' },
   { href: '#claims', label: 'Three live claims' },
   { href: '#counts', label: 'Counted evals' },
+  { href: '#timing', label: 'Production timing' },
+  { href: '#build', label: 'Build with Porden' },
   { href: '#records', label: 'Recorded files' },
 ] as const;
 
 const recordedFiles = [
+  {
+    href: '/evidence/records/2026-12-24/photo-clarification.json',
+    label: '24 December photo clarification, local run',
+  },
+  {
+    href: '/evidence/records/2026-12-24/claims-browser-results.json',
+    label: '24 December claims browser results, local run',
+  },
   {
     href: '/evidence/records/security.json',
     label: '20 December refusal checks',
@@ -81,7 +98,7 @@ const latestResults = [
   ['Completed', 'Replacement claim. The signed receipt verified.'],
   [
     'Completed',
-    '$40 refund after the courier asked for a photo. A file was attached, and the claim completed.',
+    '$40 refund after the courier asked for a photo. The claim completed. This run showed a fault in the photo check. The fault is fixed. See Photo evidence.',
   ],
   [
     'Completed',
@@ -99,6 +116,93 @@ const latestResults = [
   ['Refused', 'Approval for the old $80 terms after the $50 offer existed. The shop blocked it.'],
   ['Refused', 'Finish the same completed claim a second time. The courier blocked it.'],
 ] as const;
+
+const methods = [
+  [
+    'Model eval, 156 runs. 19 December.',
+    'Two real models. 13 complaints, 3 runs each, 2 prompts: 39 runs in each of 4 groups. The Porden services ran on one computer. No browser and no deployed site.',
+    'How often a real model gets to the expected result. Whether the server keeps courier decisions inside the policy when the complaint pushes hard.',
+    'That the pages, the cross-site steps, or the deployment work. These runs are older than the 23 December photo fix.',
+  ],
+  [
+    'Production-site checks. 20 December.',
+    'A browser drove the live shop, staff, and courier pages with a live model. 3 claims and 5 refusals. Each ran one time.',
+    'That the deployed path works from start to signed receipt, and that each refusal holds on the live sites.',
+    'How often it works. One run for each case is an example, not a rate.',
+  ],
+  [
+    'Claims browser suite, 13 scenarios. 24 December.',
+    'A browser drove the real shop and courier sites and the real APIs with PostgreSQL, on one computer. The model replies are scripted, so each run gives the same result.',
+    'That the server and the browser steps are correct for each case, including bad model output. Anyone can run it again.',
+    'Model quality. Production behavior.',
+  ],
+  [
+    'API tests, 69. Unit tests, 52. 24 December.',
+    'The API tests use real PostgreSQL. The unit tests use no network.',
+    'State changes, policy checks, signed receipts, replays, and lost answers at the server and SDK level.',
+    'The pages or a model.',
+  ],
+];
+
+const counterRecords = [
+  ['09:59:38', 'Created', '1', 'aada9bab5c41…', 'Shop integration'],
+  ['09:59:52', 'Authorized', '1', 'aada9bab5c41…', 'Shop staff, a person'],
+  ['10:28:29', 'Revision proposed', '2', '90b9c129f799…', 'Courier integration'],
+  ['10:28:39', 'Revision approved', '2', '90b9c129f799…', 'Shop staff, a person'],
+  ['10:29:40', 'Accepted', '2', '90b9c129f799…', 'Courier integration'],
+  ['10:54:59', 'Execution reserved', '2', '90b9c129f799…', 'Courier integration'],
+  ['10:55:06', 'Execution settled', '2', '90b9c129f799…', 'Courier integration'],
+  ['10:59:41', 'Completed', '2', '90b9c129f799…', 'Courier integration'],
+];
+
+const buildLinks = [
+  {
+    href: 'https://www.npmjs.com/package/@porden/sdk',
+    label: '@porden/sdk on npm',
+    note: 'The typed client. Version 0.1.0.',
+  },
+  {
+    href: '/docs/quickstart',
+    label: 'SDK quickstart',
+    note: 'Create a client, create a handoff, and verify its receipt.',
+  },
+  {
+    href: '/docs/lifecycle',
+    label: 'Handoff lifecycle',
+    note: 'The states of a handoff, and which organization can make each change.',
+  },
+  {
+    href: '/docs/uncertain-writes',
+    label: 'Uncertain writes',
+    note: 'What to do when a write loses its answer.',
+  },
+  {
+    href: `${source}/PLATFORM.md#api-and-sdk`,
+    label: 'REST API reference',
+    note: 'Each SDK method next to its endpoint under /api/v1.',
+  },
+  {
+    href: `${source}/docs/claims-integration-contract.md`,
+    label: 'Claims integration contract',
+    note: 'The shop and courier claim endpoints, agent tasks, and the receipt verifier.',
+  },
+  {
+    href: '/docs/receipt-kit',
+    label: 'Integration example: receipt kit',
+    note: 'Check a signed receipt from any site, and show version 1 next to version 2.',
+  },
+  {
+    href: '/docs/courier-partner',
+    label: 'Integration example: courier partner kit',
+    note: 'Use Redwharf Couriers as the partner for a damaged-parcel claim.',
+  },
+  {
+    href: `${source}/tests/test_claims_browser.ts`,
+    label: 'Integration example: the browser suite',
+    note: 'Two sites, two agents, and the SDK in 13 scenarios.',
+  },
+  { href: repo, label: 'GitHub repository', note: 'Source, tests, and this page. Apache-2.0.' },
+];
 
 export default function Page() {
   return (
@@ -135,7 +239,8 @@ export default function Page() {
           <p className="text-lg leading-relaxed text-pretty">
             Porden keeps one agreed version, one approval, and a signed receipt. On 20 December 2026
             we ran that path on the live shop and courier sites with a real model. The three sample
-            claims completed. The refusals that protect the agreement held. The list below is the
+            claims completed. The refusals that protect the agreement held. On 24 December we fixed
+            one fault that this run showed, and ran the photo case again. The list below is the
             skim. The rest of the page is the record.
           </p>
           <p className="leading-relaxed text-pretty text-muted-foreground">
@@ -198,24 +303,242 @@ export default function Page() {
           />
         </Section>
 
-        <Section id="timing" title="Production timing sample, 23 December 2026">
+        <Section id="methods" title="How we tested">
           <p>
-            One browser sample on the live deployments. Times are wall-clock milliseconds from
-            navigation or interaction start to the requested page or control being ready.
+            This page has four kinds of test. They answer different questions. Do not add their
+            numbers together.
           </p>
           <Table
-            headers={['Site or step', 'Time']}
+            headers={['Test', 'How it ran', 'What it shows', 'What it does not show']}
+            rows={methods}
+          />
+          <p>
+            The 156 runs are a count. They show how a model behaves across many complaints. The 20
+            December checks are examples. They show that the deployed sites did the full path one
+            time for each case, in a browser, with a live model. The 24 December suite is the part
+            that you can run again and get the same result.
+          </p>
+          <p>To run the tests again, start the local database and use these commands.</p>
+          <Commands>
+            {[
+              'bun run test:unit',
+              'bun run test:api',
+              'bun run build:merchant && bun run build:courier',
+              'bun tests/test_claims_browser.ts',
+            ].join('\n')}
+          </Commands>
+          <p>
+            The database setup is in the{' '}
+            <a className={linkClass} href={`${repo}#tests-and-evidence`}>
+              README
+            </a>
+            .
+          </p>
+          <h3 className="text-xl">Limits</h3>
+          <ul className="flex list-disc flex-col gap-2 pl-5">
+            <li>This is a demo. It is not ready for production use.</li>
+            <li>The two organizations are fictional. No money moves.</li>
+            <li>The 20 December production checks ran one time for each case.</li>
+            <li>
+              The photo fix is tested on one computer. We have not run the production claims again
+              after the fix.
+            </li>
+            <li>
+              The 156 runs are older than the photo fix. In their clarify case the customer answers
+              with text and no photo. That case must change before the next count.
+            </li>
+            <li>The lost-answer tests ran on one computer, not on the production sites.</li>
+          </ul>
+        </Section>
+
+        <Section id="photo" title="Photo evidence, fixed and run again: 24 December 2026">
+          <p>
+            <strong className="font-medium">The fault.</strong> On 20 December the courier asked for
+            a photo for a $40 claim. The customer answered. The server then let the courier accept,
+            because it read any answer to the question as the photo. Text alone was enough.
+          </p>
+          <p>
+            <strong className="font-medium">The fix.</strong> On 23 December the courier server
+            stopped reading the answer text. It now asks the shop for the stored photo of that
+            claim. Accept is available only when the shop returns an image.
+          </p>
+          <p>
+            <strong className="font-medium">The new run.</strong> We ran the case again on one
+            computer with the real shop and courier pages, the real APIs, and PostgreSQL. The model
+            replies were scripted. The customer attached a real photograph of a broken vase on the
+            claim page.
+          </p>
+          <Table
+            headers={['Step', 'What the test read back']}
             rows={[
-              ['Porden landing: navigation to load', '1,007 ms'],
-              ['Wren & Ash: navigation to load', '751 ms'],
-              ['Redwharf Couriers: navigation to load', '1,418 ms'],
-              ['Wren & Ash: open damage-claim form', '1,681 ms'],
-              ['Wren & Ash: fill damage description', '13 ms'],
+              [
+                'Claim filed for 40.00 USD with no photo',
+                'Photo address: 404. Courier policy: PHOTO_REQUIRED. Allowed decisions: ask, refuse. Accept is not allowed.',
+              ],
+              [
+                'Customer attaches the photo and answers',
+                'A JPEG of 198,073 bytes goes to the shop server.',
+              ],
+              [
+                'Photo stored',
+                'One row for this claim. Type image/jpeg, 198,073 bytes. The SHA-256 of the stored bytes is the same as the file: 3695904034aa…1caab4d9.',
+              ],
+              [
+                'Claim state',
+                'The claim holds the question and the answer. It stays on version 1. The photo address now returns the image.',
+              ],
+              [
+                'Courier evaluates again',
+                'Courier policy: WITHIN_POLICY. Allowed decision: accept.',
+              ],
+              [
+                'Claim completes',
+                'The courier accepts, the case is sent, and the courier finishes the claim. Records: created, clarification requested, clarification resolved, accepted, execution reserved, execution settled, completed.',
+              ],
             ]}
           />
           <p>
-            This is a single cold-browser sample, not a performance average. The full live claim
-            evaluation and Stage 1 rerun are separate checks.
+            A second test covers the opposite case. The customer answers with the text “I refuse to
+            provide a photo.” The policy still says PHOTO_REQUIRED, and an accept gets HTTP 422.
+          </p>
+          <Figure
+            alt="Redwharf Couriers claim review page showing the photo of a vase broken into pieces, the text that the claim is within the claims policy, and accept as the allowed decision."
+            caption="After the photo was stored, the courier desk showed it and the policy allowed accept. Local run, 24 December."
+            height={1521}
+            src="/evidence/photo-courier-sees-photo.png"
+            width={1280}
+          />
+          <MoreShots label="Before the photo, the upload, and the completed claim">
+            <Figure
+              alt="Redwharf Couriers claim review page after the courier asked the customer for a photo."
+              caption="Before the photo: the courier asked the customer for it."
+              height={720}
+              src="/evidence/photo-courier-asks.png"
+              width={1280}
+            />
+            <Figure
+              alt="Wren & Ash claim page with the heading Answer the courier, the file broken-vase.jpg chosen, and an answer typed."
+              caption="The customer attached broken-vase.jpg and answered the courier."
+              height={1285}
+              src="/evidence/photo-customer-attaches.png"
+              width={1280}
+            />
+            <Figure
+              alt="Wren & Ash claim page showing the photo of the broken vase, the 40 dollar partial refund done, and the signed receipt valid."
+              caption="The claim completed. The shop verified the signed receipt."
+              height={1321}
+              src="/evidence/photo-claim-completed.png"
+              width={1280}
+            />
+          </MoreShots>
+          <p>
+            This run is test{' '}
+            <a className={linkClass} href={`${source}/tests/test_claims_browser.ts`}>
+              B3 in the claims browser suite
+            </a>
+            . Its recorded values are in{' '}
+            <a className={linkClass} href="#records">
+              Recorded files
+            </a>
+            . It ran on one computer with a scripted model. It is not a production run.
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Photo:{' '}
+            <a
+              className={linkClass}
+              href="https://commons.wikimedia.org/wiki/File:Vase_(AM_1936.73-6).jpg"
+            >
+              Vase (AM 1936.73-6)
+            </a>
+            , Auckland Museum,{' '}
+            <a className={linkClass} href="https://creativecommons.org/licenses/by/4.0">
+              CC BY 4.0
+            </a>
+            , from Wikimedia Commons. Resized to 1280 pixels wide.
+          </p>
+        </Section>
+
+        <Section id="versions" title="Version 1 to version 2">
+          <p>
+            This is the $80 claim from 20 December on the production sites. The customer asked for
+            80.00 USD. Staff approved that as version 1. The courier policy caps this parcel at
+            50.00 USD, so the courier changed the terms.
+          </p>
+          <p>
+            <strong className="font-medium">
+              Why the version 1 approval does not count for version 2.
+            </strong>{' '}
+            An approval is a stored record. It names one claim, one version number, and the SHA-256
+            hash of the terms of that version. Porden does not edit a version. When the courier
+            changed the amount, Porden made version 2 with new terms and a new hash. No approval
+            record named version 2, so the server did not let the courier act on it. The version 1
+            approval stays in the history. It permits nothing after version 2 exists. A person had
+            to approve version 2 before the courier could accept it.
+          </p>
+          <Table
+            headers={['Time (UTC)', 'Signed record', 'Version', 'Terms hash', 'Who']}
+            rows={counterRecords}
+          />
+          <p>
+            Read the hash column. The approval at 09:59:52 covers the version 1 hash, aada9bab5c41…,
+            and no other. Version 2 has a different hash, 90b9c129f799…, and the first record from a
+            person that covers it is the approval at 10:28:39. The courier accepted about one minute
+            later, on version 2.
+          </p>
+          <Figure
+            alt="Wren & Ash staff page comparing version 1, a full refund of 80 dollars, with version 2, a partial refund of 50 dollars."
+            caption="Staff saw version 1 next to version 2 before approving the new amount."
+            height={1088}
+            src="/evidence/version-1-next-to-version-2.png"
+            width={1280}
+          />
+          <p>
+            <strong className="font-medium">The old approval, tested.</strong> At 11:01 UTC, after
+            the claim completed on version 2, we asked the shop to approve a transfer of the version
+            1 terms. The shop answered HTTP 409, REQUEST_CONFLICT. Nothing was sent to the courier.
+          </p>
+          <p>
+            The local suite tests the harder moment, test B2. Version 2 is approved and the case is
+            not sent yet. A transfer that names version 1 gets REQUEST_CONFLICT, and the courier
+            case count does not change. The transfer that names version 2 goes through, and the
+            signed receipt names version 2 and 50.00 USD.
+          </p>
+        </Section>
+
+        <Section id="receipts" title="Signed receipts">
+          <p>
+            Each state change returns a receipt that Porden signs with ES256. The signature covers
+            the claim ID, the version, the terms hash, the action, the organization, and the time. A
+            site checks a receipt with the public keys at <Code>/.well-known/jwks.json</Code> on the
+            signer. It needs no shared secret.
+          </p>
+          <Table
+            headers={['Receipt given to the shop verifier', 'Answer']}
+            rows={[
+              [
+                'The completion receipt of the replacement claim, unchanged',
+                'valid: true. Signer: https://porden.vercel.app. Key: porden-platform-v1. Action: completed, version 1.',
+              ],
+              [
+                'The same receipt with the last two characters of the signature replaced',
+                'valid: false. Reason: SIGNATURE_INVALID.',
+              ],
+            ]}
+          />
+          <p>
+            Both checks ran on the production shop on 20 December. The first row shows that a
+            correct receipt passes and names its signer. The second row shows that a forged
+            signature fails with a clear reason.
+          </p>
+          <p>
+            Two local tests change the signed content and keep the signature. Test B8 changes the
+            courier case ID in a receipt. The SDK test changes a completion result from met to not
+            met. Each one fails with SIGNATURE_INVALID. Test B8 also checks the receipt from the
+            other site, across origins.
+          </p>
+          <p>
+            A valid receipt shows who signed it and that nobody changed it. It does not show that a
+            refund was paid. The demo pays no refund.
           </p>
         </Section>
 
@@ -262,9 +585,55 @@ export default function Page() {
               width={1280}
             />
           </MoreShots>
+        </Section>
+
+        <Section id="unknown-writes" title="When a write loses its answer">
           <p>
-            If a write loses its answer, the SDK marks it unknown and reads the claim. It does not
-            send the write again.
+            A network can fail after the server saves a write and before the client gets the answer.
+            The client cannot know which happened. Porden treats this as its own state.
+          </p>
+          <ul className="flex list-disc flex-col gap-2 pl-5">
+            <li>Each write carries a request ID that the caller keeps.</li>
+            <li>
+              If the answer is lost, is a server error, or cannot be read, the SDK reports
+              OUTCOME_UNKNOWN with that request ID. It does not send the write again.
+            </li>
+            <li>
+              The caller reads the outcome with <Code>reconcileOperation(requestId)</Code>. This is
+              a read. It changes nothing.
+            </li>
+            <li>
+              The server keeps one record for each request ID. The same write sent again returns the
+              first receipt.
+            </li>
+          </ul>
+          <Table
+            headers={['Level', 'What the tests show']}
+            rows={[
+              [
+                'SDK, no database',
+                'A lost connection, a 5xx answer, and an unreadable answer each give OUTCOME_UNKNOWN. The SDK sends no retry. A write that was saved is found with one read, and the server got one write. A write that never arrived reads as NOT_FOUND; the caller sends it again with the same request ID and the server holds one record. A refused write (409) is a known result, not an unknown one.',
+              ],
+              [
+                'API with PostgreSQL',
+                'The answer to a create is dropped after the commit: the read returns the handoff and the write count is 1. The same for a courier accept and for a courier case. Many copies of one request at the same time store one case and one receipt.',
+              ],
+              [
+                'Browser, two sites',
+                'Test B7 drops the courier answer to a case: the transfer reports unknown, a read finds the result, and the case count goes up by one. Test B9 drops the answer to a claim filing in the shop UI: the page recovers the claim with a read and files nothing twice.',
+              ],
+            ]}
+          />
+          <p>
+            We reviewed this coverage on 24 December and added three SDK tests for the two unknown
+            cases and the refused write. They use a small in-memory server and need no database:{' '}
+            <a className={linkClass} href={`${source}/packages/sdk/src/handoff-client.test.ts`}>
+              handoff-client.test.ts
+            </a>
+            . Run them with <Code>bun test packages/sdk</Code>.
+          </p>
+          <p>
+            These tests ran on one computer. We did not cut the network on the production sites.
           </p>
         </Section>
 
@@ -321,8 +690,17 @@ export default function Page() {
           >
             <p>
               The claim was filed with no photo. A refund over $25 needs a photo, so the courier
-              asked for one. Accept was not available. The customer then attached a file, and the
-              courier accepted 40.00 USD.
+              asked for one. Accept was not available. The customer answered and chose a file. The
+              courier then accepted 40.00 USD.
+            </p>
+            <p>
+              On that day the server read the answer as the photo evidence. It did not look for a
+              stored photo, and the recorded claim still says that no photo was provided. This fault
+              is fixed. The run with a stored photo is in{' '}
+              <a className={linkClass} href="#photo">
+                Photo evidence
+              </a>
+              .
             </p>
             <Figure
               alt="Redwharf Couriers desk saying a photo is needed for refunds above 25 dollars, with ask and refuse available and accept unavailable."
@@ -334,14 +712,14 @@ export default function Page() {
             <MoreShots label="Customer answer and completed claim">
               <Figure
                 alt="Wren & Ash customer page asking for a photo of the damage, with damage.png chosen and an answer ready to send."
-                caption="The customer answered the courier and attached a photo file."
+                caption="The customer answered the courier and chose a file. The file was a 1-pixel test image."
                 height={1389}
                 src="/evidence/customer-answers-with-photo.png"
                 width={1280}
               />
               <Figure
                 alt="Wren & Ash claim page showing the 40 dollar partial refund done and the signed receipt valid."
-                caption="The $40 claim completed after the photo answer. The signed receipt verified."
+                caption="The $40 claim completed after the answer. The signed receipt verified."
                 height={1396}
                 src="/evidence/clarify-completed.png"
                 width={1280}
@@ -366,15 +744,12 @@ export default function Page() {
               The customer asked for 80.00 USD. The courier policy caps a fragile parcel refund at
               50.00 USD, so the courier offered 50.00 USD as version 2. Staff approved that offer.
               Approval of version 1 did not carry over. The completed outcome was a 50.00 USD
-              partial refund.
+              partial refund. The record of each step is in{' '}
+              <a className={linkClass} href="#versions">
+                Version 1 to version 2
+              </a>
+              .
             </p>
-            <Figure
-              alt="Wren & Ash staff page comparing version 1, a full refund of 80 dollars, with version 2, a partial refund of 50 dollars."
-              caption="Staff saw version 1 next to version 2 before approving the new amount."
-              height={1088}
-              src="/evidence/version-1-next-to-version-2.png"
-              width={1280}
-            />
             <MoreShots label="Completed counter-offer">
               <Figure
                 alt="Wren & Ash claim page showing the 50 dollar partial refund done, version 2 accepted, and the signed receipt valid."
@@ -476,6 +851,43 @@ export default function Page() {
             </a>
             .
           </p>
+        </Section>
+
+        <Section id="timing" title="Production timing sample, 23 December 2026">
+          <p>
+            One browser sample on the live deployments. Times are wall-clock milliseconds from
+            navigation or interaction start to the requested page or control being ready.
+          </p>
+          <Table
+            headers={['Site or step', 'Time']}
+            rows={[
+              ['Porden landing: navigation to load', '1,007 ms'],
+              ['Wren & Ash: navigation to load', '751 ms'],
+              ['Redwharf Couriers: navigation to load', '1,418 ms'],
+              ['Wren & Ash: open damage-claim form', '1,681 ms'],
+              ['Wren & Ash: fill damage description', '13 ms'],
+            ]}
+          />
+          <p>
+            This is a single cold-browser sample, not a performance average. The full live claim
+            evaluation and Stage 1 rerun are separate checks.
+          </p>
+        </Section>
+
+        <Section id="build" title="Build with Porden">
+          <p>The demo uses the same SDK and API that are public.</p>
+          <ul className="flex flex-col gap-3">
+            {buildLinks.map(function renderBuildLink(item) {
+              return (
+                <li key={item.href}>
+                  <a className={`${linkClass} font-medium underline`} href={item.href}>
+                    {item.label}
+                  </a>
+                  <span className="block text-sm text-muted-foreground">{item.note}</span>
+                </li>
+              );
+            })}
+          </ul>
         </Section>
 
         <Section id="records" title="Recorded files">
@@ -649,6 +1061,14 @@ function Figure({
       />
       <figcaption className="text-sm text-muted-foreground">{caption}</figcaption>
     </figure>
+  );
+}
+
+function Commands({ children }: { children: string }) {
+  return (
+    <pre className="overflow-x-auto border border-border px-4 py-3 font-mono text-sm">
+      <code>{children}</code>
+    </pre>
   );
 }
 
