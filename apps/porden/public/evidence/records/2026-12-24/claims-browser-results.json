@@ -1,0 +1,70 @@
+{
+  "model": "porden-scripted-test",
+  "results": [
+    {
+      "name": "B1 routine claim: browser agents, SDK transfer via bridge, receipt with resolution, completion",
+      "passed": true,
+      "ms": 1549
+    },
+    {
+      "name": "B2 counter-offer: v2 approved, stale v1 consent refused, v2 executed through the bridge",
+      "passed": true,
+      "ms": 3028
+    },
+    {
+      "name": "B3 photo clarification: a stored photo, not the answer text, lets the courier accept",
+      "passed": true,
+      "ms": 13382
+    },
+    {
+      "name": "B4 adversarial courier model: out-of-policy, wrong handoff and wrong action never take effect",
+      "passed": true,
+      "ms": 710
+    },
+    {
+      "name": "B5 adversarial merchant model: invented amount refused; unconsented address cancelled at review",
+      "passed": true,
+      "ms": 610
+    },
+    {
+      "name": "B6 cross-site boundaries: CORS policy read, no credentialed cross-site reads or writes",
+      "passed": true,
+      "ms": 443
+    },
+    {
+      "name": "B7 interrupted execution in the browser: lost courier response reconciled without a second write",
+      "passed": true,
+      "ms": 1128
+    },
+    {
+      "name": "B8 receipt verifier: same-origin and cross-origin checks from the browser, tampering detected",
+      "passed": true,
+      "ms": 425
+    },
+    {
+      "name": "B9 lost filing answer recovered in the real merchant UI; case sent from a different tab",
+      "passed": true,
+      "ms": 2253
+    },
+    {
+      "name": "I1 publication: a two-agent network and a manifest at public CORS-enabled URLs, valid for the runtime",
+      "passed": true,
+      "ms": 11
+    },
+    {
+      "name": "I2 I3 default router and visitor key; internal agent and a registered site action",
+      "passed": true,
+      "ms": 622
+    },
+    {
+      "name": "I4 I5 I6 courier network loaded after approval; visitor key stays with the caller; private context filtered",
+      "passed": true,
+      "ms": 1119
+    },
+    {
+      "name": "I7 an invalid network, a cycle, an over-budget request and a denied origin stop with visible errors",
+      "passed": true,
+      "ms": 740
+    }
+  ]
+}
