@@ -5,13 +5,15 @@ import type { ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Logo } from '@/components/brand/logo';
+import { pageMetadata } from '@/lib/site';
 import JsonView, { isJsonValue } from './json-view';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Evidence | Porden',
   description:
-    'Recorded model evals, production-site checks, refusals, and reproducible tests for the Wren & Ash and Redwharf Couriers demo.',
-};
+    'Recorded model evals, production-site checks, refusals, and tests you can run again for the Wren & Ash and Redwharf Couriers demo.',
+  path: '/evidence',
+});
 
 const repo = 'https://github.com/Clauseware/porden';
 const source = `${repo}/blob/dev`;
