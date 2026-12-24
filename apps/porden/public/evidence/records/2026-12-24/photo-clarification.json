@@ -1,0 +1,52 @@
+{
+  "scenario": "B3 photo clarification",
+  "ranAt": "2026-12-24T08:06:35.293Z",
+  "environment": "Local stack: Next.js shop and courier sites, HTTP APIs, PostgreSQL. Scripted model.",
+  "handoffId": "47620ec1-c058-4b4f-9257-78ac01851be3",
+  "photo": {
+    "fixture": "tests/fixtures/broken-vase.jpg",
+    "contentType": "image/jpeg",
+    "byteSize": 198073,
+    "sha256": "3695904034aac6397cda83d07d98ae4371823e8cea92019b3dc1841f1caab4d9"
+  },
+  "beforePhoto": {
+    "photoRouteStatus": 404,
+    "courierEvaluation": {
+      "findings": ["PHOTO_REQUIRED"],
+      "allowed": ["clarify", "reject"]
+    }
+  },
+  "clarification": {
+    "missingInformation": ["photo_of_damage: a clear photo of the damaged parcel and its contents"],
+    "reason": "Per the courier claims policy.",
+    "response": "Customer uploaded a photo of the damage."
+  },
+  "storedPhoto": {
+    "rows": 1,
+    "contentType": "image/jpeg",
+    "byteSize": 198073,
+    "sha256": "3695904034aac6397cda83d07d98ae4371823e8cea92019b3dc1841f1caab4d9",
+    "photoRouteStatus": 200
+  },
+  "afterPhoto": {
+    "courierEvaluation": {
+      "findings": ["WITHIN_POLICY"],
+      "allowed": ["accept"]
+    }
+  },
+  "decisions": ["clarify", "accept"],
+  "finalClaim": {
+    "status": "completed",
+    "currentVersion": 1,
+    "versions": 1,
+    "receipts": [
+      "created",
+      "clarification_requested",
+      "clarification_resolved",
+      "accepted",
+      "execution_reserved",
+      "execution_settled",
+      "completed"
+    ]
+  }
+}
