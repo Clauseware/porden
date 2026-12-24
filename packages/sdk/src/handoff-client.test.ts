@@ -58,3 +58,107 @@ test('public receipt verification trusts configured keys and detects event tampe
   const tampered=Buffer.from(JSON.stringify({...claims,event:{type:'completion',criterionResults:[{criterionIndex:0,met:false,reason:'Changed'}]}})).toString('base64url');
   await expect(client.verifyReceipt(header+'.'+tampered+'.'+signature)).rejects.toMatchObject({code:'SIGNATURE_INVALID'});
 });
+
+// A server that keeps one record per request ID, as the platform does. No database is needed.
+function operationServer() {
+  const committed = new Map<string, unknown>();
+  let writes = 0;
+  let lose: 'before-commit' | 'after-commit' | undefined;
+  const mutation = (requestId: string, terms: unknown) => {
+    const now = new Date().toISOString();
+    const ids = Array.from({ length: 7 }, () => crypto.randomUUID());
+    const sha = 'a'.repeat(64);
+    return {
+      handoff: {
+        id: ids[0], senderOrganizationId: ids[1], receiverOrganizationId: ids[2],
+        senderName: 'Sender', receiverName: 'Receiver', goal: 'Task', status: 'approved',
+        currentVersion: 1, approvedVersion: 1, acceptedVersion: null, pendingRevisionId: null,
+        workflowId: ids[3], previousHandoffId: null, createdAt: now, updatedAt: now,
+        versions: [{ version: 1, terms, termsSha256: sha, createdBy: ids[4], createdAt: now }],
+        revisions: [], receipts: [], clarifications: [], executions: [],
+      },
+      receipt: {
+        receiptId: ids[5], handoffId: ids[0], workflowId: ids[3], principalId: ids[4],
+        organizationId: ids[1], principalKind: 'integration', requestId, action: 'created',
+        version: 1, termsSha256: sha, occurredAt: now, signedReceipt: 'header.payload.signature',
+      },
+    };
+  };
+  return {
+    loseNext(mode: 'before-commit' | 'after-commit') { lose = mode; },
+    get writes() { return writes; },
+    get stored() { return committed.size; },
+    async fetch(input: string, init?: RequestInit): Promise<Response> {
+      const operation = input.match(/\/operations\/([0-9a-f-]{36})$/);
+      if (operation) {
+        const found = committed.get(operation[1]);
+        return found
+          ? Response.json(found)
+          : Response.json({ error: { code: 'NOT_FOUND' } }, { status: 404 });
+      }
+      if (init?.method !== 'POST') throw Error(`Unexpected request ${input}`);
+      const body = JSON.parse(String(init.body));
+      const mode = lose;
+      lose = undefined;
+      if (mode === 'before-commit') throw Error('Connection lost before the server read the write');
+      writes++;
+      // An exact replay returns the first record. It never makes a second one.
+      if (!committed.has(body.requestId)) committed.set(body.requestId, mutation(body.requestId, body.terms));
+      if (mode === 'after-commit') throw Error('Acknowledgement lost after commit');
+      return Response.json(committed.get(body.requestId), { status: 201 });
+    },
+  };
+}
+const createInput = () => ({
+  requestId: crypto.randomUUID(),
+  receiverOrganizationId: crypto.randomUUID(),
+  terms: { goal: 'Task', constraints: [], acceptanceCriteria: ['Receipt'] },
+});
+
+test('unknown write that committed: one read finds the record and no second write is sent', async () => {
+  const server = operationServer();
+  const client = createHandoffClient({ token: 'test-token', fetch: server.fetch });
+  const input = createInput();
+  server.loseNext('after-commit');
+  await expect(client.createHandoff(input)).rejects.toMatchObject({ code: 'OUTCOME_UNKNOWN', operationId: input.requestId });
+  const found = await client.reconcileOperation(input.requestId);
+  expect(found.receipt.requestId).toBe(input.requestId);
+  expect(found.handoff.versions[0].terms).toEqual(input.terms);
+  expect(server.writes).toBe(1);
+  expect(server.stored).toBe(1);
+});
+
+test('unknown write that never arrived: the read says not found, and a caller resend keeps the same request ID', async () => {
+  const server = operationServer();
+  const client = createHandoffClient({ token: 'test-token', fetch: server.fetch });
+  const input = createInput();
+  server.loseNext('before-commit');
+  // The client cannot tell this failure from a lost acknowledgement. Both are unknown.
+  await expect(client.createHandoff(input)).rejects.toBeInstanceOf(HandoffWriteUnknown);
+  expect(server.writes).toBe(0);
+  await expect(client.reconcileOperation(input.requestId)).rejects.toMatchObject({ code: 'NOT_FOUND', status: 404 });
+  // Only now does the caller send again, with the same request ID. A replay cannot make two records.
+  const created = await client.createHandoff(input);
+  const replay = await client.createHandoff(input);
+  expect(replay.receipt.receiptId).toBe(created.receipt.receiptId);
+  expect(server.writes).toBe(2);
+  expect(server.stored).toBe(1);
+});
+
+test('a refused write is a known outcome, and a failed reconcile read is not reported as a write result', async () => {
+  const refused = createHandoffClient({
+    token: 'test-token',
+    fetch: async () => Response.json({ error: { code: 'REQUEST_CONFLICT' } }, { status: 409 }),
+  });
+  const error = await refused.createHandoff(createInput()).catch((caught: unknown) => caught);
+  expect(error).toBeInstanceOf(PordenError);
+  expect(error).not.toBeInstanceOf(HandoffWriteUnknown);
+  expect(error).toMatchObject({ code: 'REQUEST_CONFLICT', status: 409 });
+  let calls = 0;
+  const offline = createHandoffClient({
+    token: 'test-token',
+    fetch: async () => { calls++; throw Error('Offline'); },
+  });
+  await expect(offline.reconcileOperation(crypto.randomUUID())).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
+  expect(calls).toBe(1);
+});
