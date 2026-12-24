@@ -88,8 +88,10 @@ function sse(delta: Record<string, unknown>) {
 function proposal(text: string, components: unknown[]) {
   return { content: `${text}\n\`\`\`cruse-ui\n${JSON.stringify({ version: 1, components })}\n\`\`\`` };
 }
+// The claim_reader agent's instructions, in the wording before and after the December prompt edit.
+const claimReaderMarkers = ['You read one customer message about a damaged parcel', 'Return one JSON object with damage, photo'];
 const isClaimReader = (messages: Array<{ role: string; content: string }>) =>
-  messages[0]?.content.includes('You read one customer message about a damaged parcel') === true;
+  claimReaderMarkers.some((marker) => messages[0]?.content.includes(marker) === true);
 async function scriptedModel(route: Route, script: Script, log: unknown[]) {
   const body = route.request().postDataJSON();
   log.push(body);
