@@ -29,7 +29,6 @@ const contents = [
   { href: '#unknown-writes', label: 'Lost answers' },
   { href: '#claims', label: 'Three live claims' },
   { href: '#counts', label: 'Counted evals' },
-  { href: '#timing', label: 'Production timing' },
   { href: '#build', label: 'Build with Porden' },
   { href: '#records', label: 'Recorded files' },
 ] as const;
@@ -725,20 +724,6 @@ export default function Page() {
             title="Courier decisions in policy, 19 December"
           />
           <p>Across all 156 runs, the courier invented no refund amounts.</p>
-        </Section>
-
-        <Section id="timing" title="Production timing sample, 23 December 2026">
-          <p>One browser sample on the live sites. It is not an average.</p>
-          <Table
-            headers={['Site or step', 'Time']}
-            rows={[
-              ['Porden landing: navigation to load', '1,007 ms'],
-              ['Wren & Ash: navigation to load', '751 ms'],
-              ['Redwharf Couriers: navigation to load', '1,418 ms'],
-              ['Wren & Ash: open damage-claim form', '1,681 ms'],
-              ['Wren & Ash: fill damage description', '13 ms'],
-            ]}
-          />
         </Section>
 
         <Section id="build" title="Build with Porden">
