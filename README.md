@@ -239,7 +239,7 @@ The browser suite covers routine claims, clarification, counter-offers, stale-ve
 bun tests/test_claims_browser.ts
 ```
 
-Recorded results and screenshots are shown on [the evidence page](https://porden.vercel.app/evidence). The evidence includes live production runs from December 2026 and a single cold-browser timing sample; it is not a performance average.
+Recorded results and screenshots are shown on [the evidence page](https://porden.vercel.app/evidence). The evidence includes live production runs from December 2026.
 
 ## Limitations
 
