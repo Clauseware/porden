@@ -126,6 +126,8 @@ async function scriptedModel(route: Route, script: Script, log: unknown[]) {
   } else if (tools.includes('courier') && !children.length) {
     // Existing SDK transfer: the merchant agent delegates the approved envelope to the courier.
     delta = call('courier', user);
+  } else if (children.length && script.relay) {
+    delta = script.relay(input, ref) as Record<string, unknown>;
   } else if (children.length) {
     const child = children[0].content;
     delta = proposal('Review the courier proposal.', !child.startsWith('{') ? [] : JSON.parse(child).presentation?.components ?? []);
@@ -770,6 +772,53 @@ try {
       await page.getByText(`It said: “${spent}”`, { exact: false }).waitFor();
       assert.equal(await stack.caseCount(), before);
       await page.screenshot({ path: resolve(proof, 'b10-assistant-said-no.png'), fullPage: true });
+    } finally {
+      await t.context.close();
+    }
+  });
+
+  await scenario('B12 agent text: a broken copy of the courier proposal still sends the case, and replies show as Markdown', async () => {
+    // Seen with the live free model: the shop agent relays the proposal without the code fence.
+    const s = await session({
+      ...merchantFiles({ photoProvided: true, remedy: 'partial_refund', partialRefundMinor: 3_000 }),
+      ...courierFollowsPolicy,
+      relay: () => ({ content: 'Here is the action for your review: Please review this action.' }),
+    });
+    try {
+      const before = await stack.caseCount();
+      const id = handoffOf(await fileClaim(s, 'Chipped rim, photo attached, $30 back please.'));
+      assert.equal((await review(s, id)).outcome.status, 'succeeded');
+      const page = await s.context.newPage();
+      await page.goto(`${origins.merchant}/claims/${id}`);
+      await page.getByRole('button', { name: 'Share and send', exact: true }).click();
+      const opened = page.waitForEvent('popup');
+      await page.getByRole('button', { name: 'Open action site', exact: true }).click({ timeout: 30_000 });
+      await (await opened).getByRole('button', { name: 'Confirm actions', exact: true }).click();
+      await page.getByText('You sent the case.', { exact: false }).first().waitFor({ timeout: 30_000 });
+      assert.equal(await stack.caseCount(), before + 1);
+    } finally {
+      await s.context.close();
+    }
+
+    const reply = '## Your order\n\nThe **vase** costs:\n\n- 80.00 USD\n- one parcel\n\n![x](https://tracker.example/p.png) [Pay here](https://phish.example) <img src=x onerror=alert(1)>';
+    const t = await session({ transfer: () => ({ content: reply }) });
+    try {
+      const page = await t.context.newPage();
+      const outside: string[] = [];
+      page.on('request', (request) => {
+        if (/tracker|phish/.test(request.url())) outside.push(request.url());
+      });
+      await page.goto(origins.merchant);
+      await page.getByLabel('Ask the shop').fill('What did I order?');
+      await page.getByRole('button', { name: 'Send', exact: true }).click();
+      const answer = page.locator('.agent-text');
+      await answer.waitFor({ timeout: 30_000 });
+      assert.deepEqual(await answer.locator('strong').allInnerTexts(), ['Your order', 'vase']);
+      assert.deepEqual(await answer.locator('li').allInnerTexts(), ['80.00 USD', 'one parcel']);
+      assert.equal(await answer.locator('a, img, h2').count(), 0);
+      assert.ok(!(await answer.innerText()).includes('**'));
+      assert.deepEqual(outside, []);
+      await page.screenshot({ path: resolve(proof, 'b12-markdown-reply.png'), fullPage: true });
     } finally {
       await t.context.close();
     }
