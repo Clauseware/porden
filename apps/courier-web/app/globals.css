@@ -124,6 +124,7 @@ label {
   margin: 16px 0 6px;
 }
 input,
+select,
 textarea {
   width: 100%;
   font: inherit;
@@ -304,6 +305,7 @@ dd {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
+select:focus-visible,
 textarea:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;

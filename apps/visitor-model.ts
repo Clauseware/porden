@@ -2,6 +2,9 @@
 // It must only ever be sent to the chosen router, never to this site or the peer site.
 export type VisitorModel = { key: string; router: string; model: string };
 
+/** Sent on `window` when the key in this tab changes, so every panel shows the current one. */
+export const VISITOR_MODEL_CHANGED = 'porden:visitor-model';
+
 const load = (file: string): Promise<unknown> =>
   import(/* webpackIgnore: true */ /* @vite-ignore */ `/runtime/${file}`);
 
@@ -22,15 +25,15 @@ async function tabStorage() {
 
 export function routerProblem(router: string): string | null {
   if (!URL.canParse(router))
-    return 'Enter the router’s full base URL, for example https://openrouter.ai/api/v1.';
+    return 'Enter the full API address, for example https://api.example.com/v1.';
   const url = new URL(router);
   const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
   if (url.protocol !== 'https:' && !(loopback && url.protocol === 'http:'))
-    return 'The router must use https.';
+    return 'The API address must use https.';
   if (url.username || url.password || url.search || url.hash)
-    return 'The router URL must not contain credentials or parameters.';
+    return 'The API address must not contain credentials or parameters.';
   if (url.origin === location.origin)
-    return 'Do not send your key to this site. Enter the router of your model provider.';
+    return 'Do not send your key to this site. Enter the API address of your model provider.';
   return null;
 }
 
@@ -51,9 +54,11 @@ export async function saveVisitorModel(setup: VisitorModel) {
   write(setup);
   // The runtime drops a setup it could not store completely, so read it back.
   if ((await readVisitorModel()) === null) throw new Error('STORAGE_UNAVAILABLE');
+  window.dispatchEvent(new Event(VISITOR_MODEL_CHANGED));
 }
 
 export async function clearVisitorModel() {
   const { write } = await tabStorage();
   write(null);
+  window.dispatchEvent(new Event(VISITOR_MODEL_CHANGED));
 }
