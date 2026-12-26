@@ -5,6 +5,7 @@
 // counter-offer decision is made through the platform API (the dashboard UI is not under test).
 //
 // Usage: bun tests/test_claims_browser.ts
+import { freeAllowanceMessage } from '../packages/contracts/src/index';
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
@@ -120,12 +121,14 @@ async function scriptedModel(route: Route, script: Script, log: unknown[]) {
       const answer = script[input.task]?.(input, ref);
       delta = answer === undefined ? { content: 'I need more information before proposing anything.' } : (answer as Record<string, unknown>);
     }
+  } else if (script.transfer) {
+    delta = script.transfer(input, ref) as Record<string, unknown>;
   } else if (tools.includes('courier') && !children.length) {
     // Existing SDK transfer: the merchant agent delegates the approved envelope to the courier.
     delta = call('courier', user);
   } else if (children.length) {
     const child = children[0].content;
-    delta = proposal('Review the courier proposal.', child.startsWith('Error from tool ') ? [] : JSON.parse(child).presentation?.components ?? []);
+    delta = proposal('Review the courier proposal.', !child.startsWith('{') ? [] : JSON.parse(child).presentation?.components ?? []);
   } else {
     delta = proposal('Review the proposed courier case.', [{ id: 'create_damage_case', kind: 'action', label: 'Submit approved case', action: ref('create_damage_case'), arguments: input }]);
   }
@@ -359,6 +362,20 @@ try {
       assert.equal(countered.outcome.status, 'succeeded');
       const view = await merchantClient<Record<string, any>>(s.merchant, 'claim', id);
       assert.deepEqual(view.versions.map((item: any) => item.parameters.resolution.amountMinor), [8_000, 5_000]);
+      // Each site links to the next step: the shop office decides the counter-offer.
+      const shopPage = await s.context.newPage();
+      await shopPage.goto(`${origins.merchant}/claims/${id}`);
+      assert.equal(await shopPage.getByRole('link', { name: 'approvals', exact: true }).getAttribute('href'), `/office/${id}`);
+      const deskPage = await s.context.newPage();
+      await deskPage.goto(`${origins.courier}/desk/${id}`);
+      await deskPage.getByRole('heading', { name: 'Continue on the shop site', exact: true }).waitFor();
+      assert.equal(
+        await deskPage.getByRole('link', { name: 'Open this claim on the shop site (new tab)', exact: true }).getAttribute('href'),
+        `${origins.merchant}/office/${id}`,
+      );
+      await deskPage.screenshot({ path: resolve(proof, 'b2-courier-links-to-office.png'), fullPage: true });
+      await shopPage.close();
+      await deskPage.close();
       const state = await stack.courierPlatform.getHandoff(id);
       await stack.approver.decideRevision(id, state.revisions[0].id, { requestId: crypto.randomUUID(), version: 2, decision: 'approved' });
       assert.equal((await review(s, id)).turn.arguments.decision, 'accept');
@@ -494,7 +511,7 @@ try {
       ...merchantFiles({ photoProvided: true, remedy: 'full_refund' }),
       review_claim: (input, ref) => {
         if (mode === 'wrong-handoff') return action('courier_claim_decision', ref, { handoffId: crypto.randomUUID(), version: input.version, decision: 'accept', reason: 'x' });
-        if (mode === 'wrong-action') return action('porden_handoff', ref, { operation: 'accept', handoffId: input.handoffId, version: input.version });
+        if (mode === 'wrong-action') return action('create_damage_case', ref, { transferId: crypto.randomUUID(), caseType: 'delivery_damage', data: { orderReference: 'DEMO-1042', damageDescription: 'Vase damaged in transit' }, approval: 'forged' });
         return action('courier_claim_decision', ref, { handoffId: input.handoffId, version: input.version, decision: 'accept', reason: 'Generous' });
       },
     });
@@ -507,7 +524,7 @@ try {
       mode = 'wrong-handoff';
       assert.deepEqual((await review(s, id)).turn.reason, 'WRONG_HANDOFF');
       mode = 'wrong-action';
-      assert.equal((await review(s, id)).turn.kind, 'invalid');
+      assert.equal((await review(s, id)).turn.reason, 'WRONG_ACTION');
       const after = await stack.courierPlatform.getHandoff(id);
       assert.equal(after.status, 'approved');
       assert.equal(after.receipts.length, before.receipts.length);
@@ -715,6 +732,48 @@ try {
     assert.deepEqual(s.errors, []);
     await s.context.close();
   });
+  await scenario('B10 refusals: the customer reads why the courier or the assistant said no', async () => {
+    const reason = 'The refund is above the cover for this parcel.';
+    const s = await session({
+      ...merchantFiles({ photoProvided: true, remedy: 'full_refund' }),
+      review_claim: (input, ref) =>
+        proposal('Refuse the claim.', [{ id: 'courier_claim_decision', kind: 'action', label: 'Refuse', action: ref('courier_claim_decision'), arguments: { handoffId: input.handoffId, version: input.version, decision: 'reject', reason } }]),
+    });
+    try {
+      const id = handoffOf(await fileClaim(s, 'Vase shattered, photo uploaded, full refund.'));
+      assert.equal((await review(s, id)).outcome.status, 'succeeded');
+      const page = await s.context.newPage();
+      await page.goto(`${origins.merchant}/claims/${id}`);
+      await page.getByRole('heading', { name: 'Why the courier refused', exact: true }).waitFor();
+      await page.getByText(reason, { exact: true }).waitFor();
+      await page.screenshot({ path: resolve(proof, 'b10-courier-refused.png'), fullPage: true });
+      await page.goto(`${origins.courier}/desk/${id}`);
+      await page.getByRole('heading', { name: 'See the result', exact: true }).waitFor();
+    } finally {
+      await s.context.close();
+    }
+
+    const spent = 'The free AI allowance is spent. Enter your own key.';
+    const t = await session({
+      ...merchantFiles({ photoProvided: true, remedy: 'partial_refund', partialRefundMinor: 3_000 }),
+      ...courierFollowsPolicy,
+      transfer: () => ({ content: spent }),
+    });
+    try {
+      const before = await stack.caseCount();
+      const id = handoffOf(await fileClaim(t, 'Chipped rim, photo attached, $30 back please.'));
+      assert.equal((await review(t, id)).outcome.status, 'succeeded');
+      const page = await t.context.newPage();
+      await page.goto(`${origins.merchant}/claims/${id}`);
+      await page.getByRole('button', { name: 'Share and send', exact: true }).click();
+      await page.getByRole('heading', { name: 'Not sent', exact: true }).waitFor({ timeout: 30_000 });
+      await page.getByText(`It said: “${spent}”`, { exact: false }).waitFor();
+      assert.equal(await stack.caseCount(), before);
+      await page.screenshot({ path: resolve(proof, 'b10-assistant-said-no.png'), fullPage: true });
+    } finally {
+      await t.context.close();
+    }
+  });
   // ---------- MVP interoperability checks (open agentic web specification, section 6) ----------
   // Each check records its evidence in interop.json beside the screenshots.
   const interop: Record<string, unknown> = {};
@@ -736,6 +795,115 @@ try {
     });
   };
   const toolTurn = (body: any) => body.messages.some((message: { role: string }) => message.role === 'tool');
+
+  await scenario('B11 spent credits: each AI step asks for a visitor key and then finishes that step', async () => {
+    const script: Script = { ...merchantFiles({ photoProvided: true, remedy: 'partial_refund', partialRefundMinor: 3_000 }), ...courierFollowsPolicy };
+    const calls: VisitorCall[] = [];
+    const s = await session(script, visitorRouter(script, calls));
+    // The site's model has no credit left: the 200 chat answer (402 upstream), or a 429 (free daily limit).
+    let spent: 'answer' | 'limit' = 'answer';
+    for (const role of ['merchant', 'courier'] as const)
+      await s.context.route(`${origins[role]}/api/llm/chat/completions`, (route: Route) =>
+        spent === 'answer'
+          ? route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream' }, body: sse({ content: freeAllowanceMessage }) })
+          : route.fulfill({ status: 429, json: { error: { code: 'PROVIDER_RATE_LIMITED', message: 'busy', requestId: crypto.randomUUID() } } }),
+      );
+    // DeepSeek refuses a second tool request while its thinking is on.
+    const deepseek: VisitorCall[] = [];
+    await s.context.route('https://api.deepseek.com/**', async (route: Route) => {
+      const request = route.request();
+      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST' };
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      // The runtime also looks for a manifest on the provider's host. A real provider has none.
+      if (!request.url().endsWith('/chat/completions')) return route.abort();
+      deepseek.push({ authorization: request.headers().authorization, body: request.postDataJSON() });
+      return scriptedModel(route, script, []);
+    });
+    // Every step runs in a new tab, so no earlier key is present.
+    const useKey = async (page: Page, provider?: { name: string; model: string }) => {
+      const dialog = page.getByRole('dialog', { name: 'Use your own API key', exact: true });
+      await dialog.getByText('free AI allowance is used up', { exact: false }).waitFor({ timeout: 30_000 });
+      // The visitor chooses from lists and only types the key.
+      assert.equal(await dialog.getByLabel('Provider', { exact: true }).inputValue(), 'OpenRouter');
+      if (provider) {
+        await dialog.getByLabel('Provider', { exact: true }).selectOption(provider.name);
+        await dialog.getByLabel('Model', { exact: true }).selectOption(provider.model);
+        await page.screenshot({ path: resolve(proof, `b11-key-dialog-${provider.name}.png`) });
+      }
+      assert.equal(await dialog.locator('input').count(), 1);
+      await dialog.getByLabel(`${provider?.name ?? 'OpenRouter'} API key`, { exact: true }).fill(visitor.key);
+      await dialog.getByRole('button', { name: 'Use my key and continue', exact: true }).click();
+      await dialog.waitFor({ state: 'hidden' });
+    };
+    try {
+      // Home chats: "Not now" says why there is no answer; a key gives one.
+      const home = await s.context.newPage();
+      await home.goto(origins.merchant);
+      await home.getByLabel('Ask the shop').fill('Where is my parcel?');
+      await home.getByRole('button', { name: 'Send', exact: true }).click();
+      await home.getByRole('dialog').getByRole('button', { name: 'Not now', exact: true }).click();
+      await home.getByRole('alert').filter({ hasText: 'Enter your own API key to continue.' }).waitFor();
+      await home.getByRole('button', { name: 'Send', exact: true }).click();
+      await useKey(home);
+      await home.getByText('Review the courier proposal.', { exact: false }).waitFor({ timeout: 30_000 });
+      const desk = await s.context.newPage();
+      await desk.goto(origins.courier);
+      await desk.getByLabel('Ask the courier agent').fill('Where is my parcel?');
+      await desk.getByRole('button', { name: 'Send', exact: true }).click();
+      await useKey(desk);
+      await desk.getByText('Review the proposed courier case.', { exact: false }).waitFor({ timeout: 30_000 });
+
+      // File the claim.
+      const filing = await s.context.newPage();
+      await filing.goto(`${origins.merchant}/claims/new`);
+      await filing.getByLabel('Describe the damage').fill('Chipped rim, $30 back please.');
+      await filing.getByLabel('Photo of the damage').setInputFiles(resolve('tests/fixtures/broken-vase.jpg'));
+      await filing.getByRole('button', { name: 'Send', exact: true }).click();
+      await filing.getByRole('dialog').getByLabel('API key').waitFor();
+      await filing.screenshot({ path: resolve(proof, 'b11-key-dialog.png') });
+      await filing.setViewportSize({ width: 375, height: 700 });
+      await filing.screenshot({ path: resolve(proof, 'b11-key-dialog-mobile.png') });
+      await filing.setViewportSize({ width: 1280, height: 720 });
+      await useKey(filing, { name: 'DeepSeek', model: 'DeepSeek Flash' });
+      await filing.getByRole('button', { name: 'Review and send', exact: true }).click();
+      await filing.getByRole('button', { name: 'Confirm actions', exact: true }).click();
+      await filing.getByRole('heading', { name: 'Claim sent', exact: true }).waitFor({ timeout: 30_000 });
+      const href = await filing.getByRole('link', { name: 'Open this order', exact: true }).getAttribute('href');
+      const id = decodeURIComponent(href?.split('/').pop() ?? '');
+
+      // The courier reviews. This time the site's model answers 429.
+      spent = 'limit';
+      const reviewing = await s.context.newPage();
+      await reviewing.goto(`${origins.courier}/desk/${id}`);
+      await reviewing.getByRole('button', { name: 'Ask the claims assistant', exact: true }).click();
+      await useKey(reviewing);
+      await reviewing.getByRole('button', { name: 'Confirm actions', exact: true }).click({ timeout: 30_000 });
+      await reviewing.getByText('Waiting for the customer to send the case', { exact: false }).or(reviewing.getByRole('heading', { name: 'Continue on the shop site', exact: true })).first().waitFor({ timeout: 30_000 });
+
+      // The customer sends the case. One case is created.
+      spent = 'answer';
+      const before = await stack.caseCount();
+      const sending = await s.context.newPage();
+      await sending.goto(`${origins.merchant}/claims/${id}`);
+      await sending.getByRole('button', { name: 'Share and send', exact: true }).click();
+      await useKey(sending);
+      const opened = sending.waitForEvent('popup');
+      await sending.getByRole('button', { name: 'Open action site', exact: true }).click({ timeout: 30_000 });
+      await (await opened).getByRole('button', { name: 'Confirm actions', exact: true }).click();
+      await sending.getByText('You sent the case.', { exact: false }).first().waitFor({ timeout: 30_000 });
+      assert.equal(await stack.caseCount(), before + 1);
+      await sending.getByText('Use your own model: your key is in use', { exact: true }).waitFor();
+      assert.ok(calls.length > 0 && calls.every((call) => call.authorization === `Bearer ${visitor.key}`));
+      assert.ok(deepseek.length > 1 && deepseek.every((call) => call.authorization === `Bearer ${visitor.key}`));
+      for (const { body } of deepseek) {
+        assert.equal(body.model, 'deepseek-flash');
+        assert.deepEqual(body.thinking, { type: 'disabled' });
+      }
+      assert.deepEqual(s.errors, []);
+    } finally {
+      await s.context.close();
+    }
+  });
 
   await scenario('I1 publication: a two-agent network and a manifest at public CORS-enabled URLs, valid for the runtime', async () => {
     const kernel = await import(pathToFileURL(resolve('vendor/nsdeploy/nsdeploy/runtime/kernel.js')).href);
