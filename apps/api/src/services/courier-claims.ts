@@ -176,7 +176,9 @@ export function courierClaims(config: Config, fetcher: Fetcher) {
       if (input.decision === 'accept' && allowed)
         return client.acceptHandoff(handoffId, command).catch(authorizationFailure);
       if (input.decision === 'reject' && allowed)
-        return client.rejectHandoff(handoffId, command).catch(authorizationFailure);
+        return client
+          .rejectHandoff(handoffId, { ...command, reason: input.reason })
+          .catch(authorizationFailure);
       if (
         input.decision === 'clarify' &&
         allowed?.decision === 'clarify' &&

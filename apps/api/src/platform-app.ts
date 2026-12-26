@@ -12,6 +12,7 @@ import {
   RevisionParams,
   HandoffQuery,
   VersionCommand,
+  RejectHandoff,
   ProposeRevision,
   RevisionDecision,
   FinishHandoff,
@@ -166,7 +167,7 @@ export function createPlatformApp(
   app.post('/api/v1/handoffs/:id/accept', params(HandoffParams), json(VersionCommand), async (c) =>
     c.json(await db.accept(c.get('principal'), c.req.valid('param').id, c.req.valid('json'))),
   );
-  app.post('/api/v1/handoffs/:id/reject', params(HandoffParams), json(VersionCommand), async (c) =>
+  app.post('/api/v1/handoffs/:id/reject', params(HandoffParams), json(RejectHandoff), async (c) =>
     c.json(await db.accept(c.get('principal'), c.req.valid('param').id, c.req.valid('json'), true)),
   );
   app.post('/api/v1/handoffs/:id/cancel', params(HandoffParams), json(VersionCommand), async (c) =>

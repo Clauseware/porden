@@ -368,6 +368,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
   const sent = caseSent(handoff);
   const canSend = canSendCase(handoff);
   const closed = CLOSED.includes(handoff.status);
+  const refusalReason = handoff.receipts.find((item) => item.action === 'rejected')?.note;
   const accepted = view.versions.find((item) => item.version === handoff.acceptedVersion);
   const pending = handoff.revisions.find((item) => item.id === handoff.pendingRevisionId);
   const offered =
@@ -463,6 +464,13 @@ export default function Status({ handoffId }: { handoffId: string }) {
           </button>
         </div>
       ))}
+
+      {handoff.status === 'rejected' && refusalReason && (
+        <div className="claims-step">
+          <h2>Why the courier refused</h2>
+          <p>{refusalReason}</p>
+        </div>
+      )}
 
       {handoff.status === 'awaiting_approval' && (
         <div className="claims-step">

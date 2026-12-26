@@ -13,6 +13,7 @@ import type {
 import {
   CreateHandoff,
   VersionCommand,
+  RejectHandoff,
   ProposeRevision,
   RevisionDecision,
   FinishHandoff,
@@ -296,12 +297,7 @@ export function handoffService(client: SQL, signing: ReturnType<typeof signer>) 
         };
       });
     },
-    accept(
-      principal: Principal,
-      id: string,
-      input: z.infer<typeof VersionCommand>,
-      reject = false,
-    ) {
+    accept(principal: Principal, id: string, input: z.infer<typeof RejectHandoff>, reject = false) {
       return mutate(
         principal,
         input.requestId,
@@ -319,6 +315,7 @@ export function handoffService(client: SQL, signing: ReturnType<typeof signer>) 
               acceptedVersion: reject ? null : input.version,
             }),
             version: input.version,
+            note: input.reason,
           };
         },
       );

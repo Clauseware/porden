@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   CreateHandoff,
   VersionCommand,
+  RejectHandoff,
   ProposeRevision,
   RevisionDecision,
   FinishHandoff,
@@ -163,8 +164,8 @@ export function createHandoffClient(options: HandoffClientOptions = {}) {
       command(`/handoffs/${id(value)}/approve`, VersionCommand, withId(body)),
     acceptHandoff: (value: string, body: Command<z.infer<typeof VersionCommand>>) =>
       command(`/handoffs/${id(value)}/accept`, VersionCommand, withId(body)),
-    rejectHandoff: (value: string, body: Command<z.infer<typeof VersionCommand>>) =>
-      command(`/handoffs/${id(value)}/reject`, VersionCommand, withId(body)),
+    rejectHandoff: (value: string, body: Command<z.infer<typeof RejectHandoff>>) =>
+      command(`/handoffs/${id(value)}/reject`, RejectHandoff, withId(body)),
     cancelHandoff: (value: string, body: Command<z.infer<typeof VersionCommand>>) =>
       command(`/handoffs/${id(value)}/cancel`, VersionCommand, withId(body)),
     proposeRevision: (value: string, body: Command<z.infer<typeof ProposeRevision>>) =>
