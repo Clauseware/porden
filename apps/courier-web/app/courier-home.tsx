@@ -8,6 +8,7 @@ import {
   requireModelAnswer,
 } from '@porden/sdk/delivery';
 import type { ReceivedCase } from '@porden/contracts';
+import { AgentText } from '../../agent-text';
 import { agentFailureText } from '../../claims-agent';
 import { withVisitorKey } from '../../key-dialog';
 import { loadAgent } from './claims/agent';
@@ -100,7 +101,7 @@ export default function CourierHome({ receiptId }: { receiptId?: string }) {
             <div role="status">
               {ask.state === 'answer' && (
                 <>
-                  {ask.text && <p>{ask.text}</p>}
+                  {ask.text && <AgentText text={ask.text} />}
                   {ask.proposed && (
                     <p className="hint">
                       The agent suggested an action. Staff decide claims on the claims desk.

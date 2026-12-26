@@ -4,6 +4,7 @@ import type { OrderFacts } from '@porden/contracts/delivery-claims';
 import { requireModelAnswer } from '@porden/sdk/delivery';
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
+import { AgentText } from '../../agent-text';
 import { agentFailureText } from '../../claims-agent';
 import { createMerchantClaimsClient } from '../../claims-client';
 import ClaimsSession from '../../claims-session';
@@ -138,7 +139,7 @@ export default function Storefront() {
               {ask.state === 'working' ? 'Sending…' : 'Send'}
             </button>
             <div role="status">
-              {ask.state === 'answer' && <p>{ask.text}</p>}
+              {ask.state === 'answer' && <AgentText text={ask.text} />}
               {ask.state === 'error' && (
                 <p className="notice danger" role="alert">
                   {ask.text}
