@@ -1,8 +1,15 @@
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { createPordenClient, getErrorMessage, PordenError } from '@porden/sdk/delivery';
+import {
+  createPordenClient,
+  getErrorMessage,
+  PordenError,
+  requireModelAnswer,
+} from '@porden/sdk/delivery';
 import type { ReceivedCase } from '@porden/contracts';
+import { agentFailureText } from '../../claims-agent';
+import { withVisitorKey } from '../../key-dialog';
 import { loadAgent } from './claims/agent';
 
 type Session = { state: 'starting' } | { state: 'ready' } | { state: 'error'; message: string };
@@ -10,7 +17,7 @@ type Ask =
   | { state: 'idle' }
   | { state: 'working' }
   | { state: 'answer'; text: string; proposed: boolean }
-  | { state: 'error' };
+  | { state: 'error'; text: string };
 export default function CourierHome({ receiptId }: { receiptId?: string }) {
   const [session, setSession] = useState<Session>({ state: 'starting' });
   const [receipt, setReceipt] = useState<ReceivedCase | null>(null);
@@ -22,14 +29,21 @@ export default function CourierHome({ receiptId }: { receiptId?: string }) {
     if (typeof question !== 'string' || !question.trim()) return;
     setAsk({ state: 'working' });
     try {
-      const agent = await loadAgent();
-      const result = await agent.engine.runTurn(question.trim());
+      const { agent, result } = await withVisitorKey(
+        async () => {
+          const loaded = await loadAgent();
+          const answered = await loaded.engine.runTurn(question.trim());
+          requireModelAnswer(answered.text);
+          return { agent: loaded, result: answered };
+        },
+        (reason) => setAsk({ state: 'answer', text: reason, proposed: false }),
+      );
       const proposed = (result.presentation?.components ?? []).some(
         (component) => agent.actionBindings(component).length > 0,
       );
       setAsk({ state: 'answer', text: result.text, proposed });
-    } catch {
-      setAsk({ state: 'error' });
+    } catch (error) {
+      setAsk({ state: 'error', text: agentFailureText(error) });
     }
   }
 
@@ -97,7 +111,7 @@ export default function CourierHome({ receiptId }: { receiptId?: string }) {
             </div>
             {ask.state === 'error' && (
               <p className="notice danger" role="alert">
-                This page could not reach the agent. Try again.
+                {ask.text}
               </p>
             )}
           </form>

@@ -14,6 +14,7 @@ import {
 } from '../../../../claims-agent';
 import { createMerchantClaimsClient } from '../../../../claims-client';
 import ClaimsSession from '../../../../claims-session';
+import { withVisitorKey } from '../../../../key-dialog';
 import ModelAccess from '../../../../model-access';
 import { loadAgent } from '../agent';
 import {
@@ -223,8 +224,13 @@ export default function Status({ handoffId }: { handoffId: string }) {
   async function runAgent(task: ClaimTask) {
     setAct({ state: 'working', text: 'The assistant is preparing a reply…' });
     try {
-      const agent = await loadAgent();
-      const turn = await proposeClaimAction(agent.engine, agent.actionBindings, task);
+      const { agent, turn } = await withVisitorKey(async () => {
+        const loaded = await loadAgent();
+        return {
+          agent: loaded,
+          turn: await proposeClaimAction(loaded.engine, loaded.actionBindings, task),
+        };
+      });
       if (turn.kind === 'none') {
         setAct({
           state: 'result',

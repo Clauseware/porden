@@ -18,6 +18,7 @@ import {
 } from '../../../../claims-agent';
 import { createCourierClaimsClient } from '../../../../claims-client';
 import ClaimsSession from '../../../../claims-session';
+import { withVisitorKey } from '../../../../key-dialog';
 import ModelAccess from '../../../../model-access';
 import { loadAgent } from '../agent';
 import {
@@ -180,8 +181,13 @@ export default function Review({ handoffId }: { handoffId: string }) {
     let turn: Awaited<ReturnType<typeof proposeClaimAction>>;
     let agent: Awaited<ReturnType<typeof loadAgent>>;
     try {
-      agent = await loadAgent();
-      turn = await proposeClaimAction(agent.engine, agent.actionBindings, task);
+      ({ agent, turn } = await withVisitorKey(async () => {
+        const loaded = await loadAgent();
+        return {
+          agent: loaded,
+          turn: await proposeClaimAction(loaded.engine, loaded.actionBindings, task),
+        };
+      }));
     } catch (error) {
       setAction({
         state: 'result',
