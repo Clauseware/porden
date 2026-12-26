@@ -427,7 +427,7 @@ export default function FileClaim() {
       <div aria-live="polite" className="claims-live">
         {phase.state === 'working' && (
           <p role="status">
-            {phase.text} {elapsed}s so far. The free model can take up to a minute. Keep this tab
+            {phase.text} {elapsed}s so far. The free model can take a few minutes. Keep this tab
             open.
           </p>
         )}
