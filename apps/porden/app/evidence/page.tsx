@@ -37,6 +37,10 @@ const contents = [
 
 const recordedFiles = [
   {
+    href: '/evidence/records/2026-12-26/claims-browser-results.json',
+    label: '26 December claims browser results, local run',
+  },
+  {
     href: '/evidence/records/2026-12-24/photo-clarification.json',
     label: '24 December photo clarification, local run',
   },
@@ -119,7 +123,7 @@ const methods = [
     'How often it works.',
   ],
   [
-    'Claims browser suite, 13 scenarios. 24 December.',
+    'Claims browser suite, 15 scenarios. 26 December.',
     'A browser drove the real shop and courier sites and the real APIs with PostgreSQL, on one computer. The model replies are scripted, so each run gives the same result.',
     'That the server and the browser steps are correct for each case, including bad model output.',
     'Model quality. Production behavior.',
@@ -187,7 +191,7 @@ const buildLinks = [
   {
     href: `${source}/tests/test_claims_browser.ts`,
     label: 'Integration example: the browser suite',
-    note: 'Two sites, two agents, and the SDK in 13 scenarios.',
+    note: 'Two sites, two agents, and the SDK in 15 scenarios.',
   },
   { href: repo, label: 'GitHub repository', note: 'Source, tests, and this page. Apache-2.0.' },
 ];
@@ -419,6 +423,21 @@ export default function Page() {
             caption="The courier desk after the photo was stored."
             height={1521}
             src="/evidence/photo-courier-sees-photo.png"
+            width={1280}
+          />
+          <p>
+            <strong className="font-medium">The sample photo, 26 December.</strong> The shop now has
+            a sample photo, so a visitor with no photo can get to version 2. We ran this path one
+            time in a browser on one computer, with the real model{' '}
+            <Code>nvidia/nemotron-3.5-super-vl:free</Code>. The customer asked for $80 and attached
+            the sample photo. The courier offered $50 as version 2. The run stopped there, before
+            the staff decision.
+          </p>
+          <Figure
+            alt="Wren & Ash claim page showing the sample photo of a broken vase, the text that shop staff must decide version 2, and a counter-offer of 50 dollars."
+            caption="The claim at version 2, with the sample photo. Photo: Auckland Museum, CC BY 4.0."
+            height={1684}
+            src="/evidence/sample-photo-version-2.png"
             width={1280}
           />
           <MoreShots label="Before the photo, the upload, and the completed claim">
