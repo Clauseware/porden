@@ -800,7 +800,10 @@ try {
       await s.context.close();
     }
 
-    const reply = '## Your order\n\nThe **vase** costs:\n\n- 80.00 USD\n- one parcel\n\n![x](https://tracker.example/p.png) [Pay here](https://phish.example) <img src=x onerror=alert(1)>';
+    const reply = '## Your order\n\nThe **vase** costs:\n\n- 80.00 USD\n- one parcel\n\n![x](https://tracker.example/p.png) [Pay here](https://phish.example) <img src=x onerror=alert(1)>'
+      + `\n\n[Your claims](/claims) [The courier](${origins.courier}/desk)`
+      // Addresses that only look like the two sites, and a script link.
+      + ` [Copy](${origins.merchant}.phish.example/) [Login](${origins.courier}@phish.example/) [Other](//phish.example/) [Run](javascript:alert(1))`;
     const t = await session({ transfer: () => ({ content: reply }) });
     try {
       const page = await t.context.newPage();
@@ -815,7 +818,14 @@ try {
       await answer.waitFor({ timeout: 30_000 });
       assert.deepEqual(await answer.locator('strong').allInnerTexts(), ['Your order', 'vase']);
       assert.deepEqual(await answer.locator('li').allInnerTexts(), ['80.00 USD', 'one parcel']);
-      assert.equal(await answer.locator('a, img, h2').count(), 0);
+      assert.equal(await answer.locator('img, h2').count(), 0);
+      // Only the shop and courier links can be clicked; every other link is plain text.
+      await answer.getByRole('link', { name: 'The courier', exact: true }).waitFor();
+      assert.deepEqual(
+        await answer.locator('a').evaluateAll((links) => links.map((link) => (link instanceof HTMLAnchorElement ? link.href : ''))),
+        [`${origins.merchant}/claims`, `${origins.courier}/desk`],
+      );
+      for (const text of ['Pay here', 'Copy', 'Login', 'Other', 'Run']) assert.ok((await answer.innerText()).includes(text));
       assert.ok(!(await answer.innerText()).includes('**'));
       assert.deepEqual(outside, []);
       await page.screenshot({ path: resolve(proof, 'b12-markdown-reply.png'), fullPage: true });
