@@ -9,6 +9,7 @@ import {
   ClaimConsentResponse,
   ClaimEvaluation,
   ClaimInbox,
+  ClaimInboxItem,
   ClaimPhotoCreated,
   ClaimPhotoUpload,
   ClaimPolicy,
@@ -116,6 +117,7 @@ export function createCourierClaimsClient() {
         if (value !== undefined) params.set(key, String(value));
       return call(ClaimInbox, `/api/v1/claims?${params}`);
     },
+    claim: (handoffId: string) => call(ClaimInboxItem, `/api/v1/claims/${id(handoffId)}`),
     evaluation: (handoffId: string) =>
       call(ClaimEvaluation, `/api/v1/claims/${id(handoffId)}/evaluation`),
     decide: (handoffId: string, body: CourierClaimDecision) =>

@@ -3,9 +3,10 @@
 import type {
   AllowedDecision,
   ClaimEvaluation,
-  ClaimInbox,
+  ClaimInboxItem,
   ClaimStage,
 } from '@porden/contracts/delivery-claims';
+import { PordenError } from '@porden/sdk';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import ClaimPhoto from '../../../../claim-photo';
@@ -25,7 +26,6 @@ import {
   when,
 } from '../copy';
 
-type Item = ClaimInbox['items'][number];
 type Evaluation =
   | { state: 'none' }
   | { state: 'ready'; value: ClaimEvaluation }
@@ -36,7 +36,7 @@ type Load =
   | { state: 'signed_out' }
   | { state: 'error'; message: string }
   | { state: 'missing' }
-  | { state: 'ready'; item: Item; evaluation: Evaluation; merchantOrigin: string };
+  | { state: 'ready'; item: ClaimInboxItem; evaluation: Evaluation; merchantOrigin: string };
 
 // What the last action did. `unknown` keeps every write disabled until the outcome is read back.
 type Action =
@@ -45,7 +45,6 @@ type Action =
   | { state: 'result'; tone: 'ok' | 'info' | 'refused' | 'error'; title: string; text: string }
   | { state: 'unknown'; operationId?: string; checking: boolean; text: string };
 
-const PAGE_LIMIT = 50;
 const REFRESH_MS = 5_000;
 // While the next move belongs to the merchant, the page keeps itself current.
 const WAITING: readonly ClaimStage[] = [
@@ -72,22 +71,14 @@ export default function Review({ handoffId }: { handoffId: string }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const resultRef = useRef<HTMLHeadingElement>(null);
 
-  // The courier API has no single-claim read, so the claim is found in the inbox and then
-  // evaluated for the current version.
   useEffect(() => {
     let active = true;
     const run = async () => {
       try {
-        let found: Item | undefined;
-        for (let page = 1; !found; page += 1) {
-          const inbox = await client.inbox({ page, limit: PAGE_LIMIT });
-          found = inbox.items.find((item) => item.handoff.id === handoffId);
-          if (page * inbox.limit >= inbox.totalReceived) break;
-        }
-        if (!found) {
-          if (active) setLoad({ state: 'missing' });
-          return;
-        }
+        const [found, merchantOrigin] = await Promise.all([
+          client.claim(handoffId),
+          client.peerOrigin(),
+        ]);
         let evaluation: Evaluation = { state: 'none' };
         if (found.stage === 'review') {
           evaluation = await client
@@ -95,7 +86,6 @@ export default function Review({ handoffId }: { handoffId: string }) {
             .then((value): Evaluation => ({ state: 'ready', value }))
             .catch((): Evaluation => ({ state: 'error' }));
         }
-        const merchantOrigin = await client.peerOrigin();
         if (!active) return;
         setStale(false);
         setLoad({ state: 'ready', item: found, evaluation, merchantOrigin });
@@ -105,6 +95,7 @@ export default function Review({ handoffId }: { handoffId: string }) {
         setStale(true);
         setLoad((previous) => {
           if (previous.state === 'ready') return previous;
+          if (error instanceof PordenError && error.status === 404) return { state: 'missing' };
           return isSignedOut(error)
             ? { state: 'signed_out' }
             : { state: 'error', message: failureText(error) };

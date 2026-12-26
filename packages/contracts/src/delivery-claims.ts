@@ -128,6 +128,7 @@ export const ClaimInboxItem = z.strictObject({
   handoff: HandoffSummary, stage: ClaimStage, current: ClaimParameters,
   openClarifications: z.number().int().min(0),
 });
+export type ClaimInboxItem = z.infer<typeof ClaimInboxItem>;
 export const ClaimInboxQuery = z.strictObject({
   status: HandoffStatus.optional(),
   page: z.coerce.number().int().min(1).max(100000).default(1),

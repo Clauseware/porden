@@ -249,6 +249,9 @@ export function createApp(
     app.get('/api/v1/claims', async (c) =>
       c.json(await courierClaims(config, fetcher).inbox(ClaimInboxQuery.parse(c.req.query()))),
     );
+    app.get('/api/v1/claims/:id', async (c) =>
+      c.json(await courierClaims(config, fetcher).read(z.uuid().parse(c.req.param('id')))),
+    );
     app.post('/api/v1/claims/:id/executions/recover', async (c) =>
       c.json(
         await recoverDeliveryExecutions(config, db, fetcher, z.uuid().parse(c.req.param('id'))),

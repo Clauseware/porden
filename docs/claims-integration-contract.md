@@ -85,6 +85,7 @@ Consent storage and the stale-filing sweep:
 
 | Method | Path | Body → Response |
 |---|---|---|
+| GET | `/api/v1/claims/:handoffId` | → `ClaimInboxItem`: one received claim, in the same shape as an inbox row. 404 if the handoff is not a claim. |
 | GET | `/api/v1/claims/:handoffId/evaluation` | → `ClaimEvaluation` for the current version |
 | POST | `/api/v1/claims/:handoffId/decisions` | `CourierClaimDecision` → `HandoffMutation`. Normally submitted by the `courier_claim_decision` action. |
 | GET | `/api/v1/claims/operations/:requestId` | → `HandoffMutation` (read-only reconciliation) |
