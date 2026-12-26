@@ -55,7 +55,7 @@ The hosted action card is not guaranteed to render on every run. In a recent man
 
 ### The short path
 
-1. Open Wren & Ash and choose the full-refund sample on `/claims/new`.
+1. Open Wren & Ash, choose the full-refund sample on `/claims/new`, then choose "Use a sample photo".
 2. Review the claim and the fields that will be shared, then confirm it.
 3. Open the claim on the courier site. The courier policy can accept, ask for information or return a counter-offer.
 4. For the counter-offer path, review the new version in the shop approval screen and approve or refuse the exact terms.
