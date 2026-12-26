@@ -477,7 +477,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
           <h2>Counter-offer: {resolutionText(offered.resolution)}</h2>
           <p>
             Shop staff decide this exact version on the{' '}
-            <Link href={`/staff/${encodeURIComponent(handoffId)}`}>approvals</Link> page. This page
+            <Link href={`/office/${encodeURIComponent(handoffId)}`}>approvals</Link> page. This page
             updates when they decide.
           </p>
         </div>
