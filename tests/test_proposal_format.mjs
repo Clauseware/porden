@@ -39,3 +39,26 @@ test('agent prompt examples use the exact official CRUSE fence and envelope', as
     assert.deepEqual(registry.prepare(result.presentation.components[0])[0].args,args);
   }
 });
+
+test('the published agents can carry an approved case from the shop to the courier', async () => {
+  const read = async (site) => JSON.parse(await readFile(`apps/api/public/${site}.network.json`,'utf8')).tools[0];
+  const shop = await read('merchant'), courier = await read('courier');
+  assert.ok(shop.tools.includes('courier'),'the shop agent needs the courier tool to send a case');
+  assert.match(shop.instructions,/transferId, caseType, data and approval/);
+  assert.match(courier.instructions,/create_damage_case/);
+
+  const { registerActions } = await import('../apps/api/public/actions.js');
+  const originalFetch = globalThis.fetch;
+  const registered = {merchant:[],courier:[]};
+  try {
+    for (const role of ['merchant','courier']) {
+      globalThis.fetch = async (path) => Response.json(path === '/action-policy.json'
+        ? {role,callerOrigins:['https://shop.example']} : {actionSchema:{type:'object'}});
+      await registerActions({register:(action) => registered[role].push(action)});
+    }
+  } finally { globalThis.fetch = originalFetch; }
+  const shared = registered.courier.filter((action) => action.callerOrigins);
+  assert.deepEqual(shared.map((action) => action.name),['create_damage_case']);
+  assert.deepEqual(shared[0].callerOrigins,['https://shop.example']);
+  assert.ok(!registered.merchant.some((action) => action.name === 'create_damage_case'));
+});
