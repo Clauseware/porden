@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Barlow, Barlow_Condensed } from 'next/font/google';
 import '../../redwharf.css';
+import KeyDialog from '../../key-dialog';
 import '../../claims.css';
 import './globals.css';
 
@@ -21,6 +22,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     <html lang="en" className={`${sans.variable} ${display.variable}`}>
       <body>
         <main>{children}</main>
+        <KeyDialog />
       </body>
     </html>
   );

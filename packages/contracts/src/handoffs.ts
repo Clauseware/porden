@@ -56,6 +56,8 @@ export const CreateHandoff = RequestKey.extend({
   workflowId: z.uuid().optional(), previousHandoffId: z.uuid().optional(),
 });
 export const VersionCommand = RequestKey.extend({version: z.number().int().positive()});
+/** The optional reason is recorded in the signed receipt, so the sender can read why. */
+export const RejectHandoff = VersionCommand.extend({reason: z.string().trim().min(1).max(2000).optional()});
 export const ProposeRevision = VersionCommand.extend({terms: TaskTerms, reason: z.string().trim().min(1).max(2000)});
 export const RevisionDecision = VersionCommand.extend({decision: z.enum(['approved', 'rejected'])});
 export const CriterionResult = z.strictObject({

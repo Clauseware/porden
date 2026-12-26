@@ -30,9 +30,12 @@ export function deliveryPlatform(config: Config, fetcher: Fetcher) {
       // Production listing of received handoffs has taken about 9 seconds.
       fetcher(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(20_000) }),
   });
+  // This object lives for one request, so its identity check needs one session read, not one per handoff.
+  let session: ReturnType<typeof client.session> | undefined;
   const handoff = async (governance: Pick<z.infer<typeof DeliveryGovernance>, 'handoffId'>) => {
-    const [session, state] = await Promise.all([
-      client.session(),
+    session ??= client.session();
+    const [{ principal }, state] = await Promise.all([
+      session,
       client.getHandoff(governance.handoffId),
     ]);
     const sender =
@@ -40,8 +43,8 @@ export function deliveryPlatform(config: Config, fetcher: Fetcher) {
     const receiver =
       config.role === 'courier' ? integration.organizationId : integration.peerOrganizationId;
     if (
-      session.principal.kind !== 'integration' ||
-      session.principal.organizationId !== integration.organizationId ||
+      principal.kind !== 'integration' ||
+      principal.organizationId !== integration.organizationId ||
       state.senderOrganizationId !== sender ||
       state.receiverOrganizationId !== receiver
     )

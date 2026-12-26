@@ -6,9 +6,15 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import ClaimPhoto from '../../../../claim-photo';
 import { photoUploadBody } from '../../../../claim-photo-file';
-import { proposeClaimAction, submitClaimProposal, type ClaimTask } from '../../../../claims-agent';
+import {
+  agentFailureText,
+  proposeClaimAction,
+  submitClaimProposal,
+  type ClaimTask,
+} from '../../../../claims-agent';
 import { createMerchantClaimsClient } from '../../../../claims-client';
 import ClaimsSession from '../../../../claims-session';
+import { withVisitorKey } from '../../../../key-dialog';
 import ModelAccess from '../../../../model-access';
 import { loadAgent } from '../agent';
 import {
@@ -218,8 +224,13 @@ export default function Status({ handoffId }: { handoffId: string }) {
   async function runAgent(task: ClaimTask) {
     setAct({ state: 'working', text: 'The assistant is preparing a reply…' });
     try {
-      const agent = await loadAgent();
-      const turn = await proposeClaimAction(agent.engine, agent.actionBindings, task);
+      const { agent, turn } = await withVisitorKey(async () => {
+        const loaded = await loadAgent();
+        return {
+          agent: loaded,
+          turn: await proposeClaimAction(loaded.engine, loaded.actionBindings, task),
+        };
+      });
       if (turn.kind === 'none') {
         setAct({
           state: 'result',
@@ -273,12 +284,12 @@ export default function Status({ handoffId }: { handoffId: string }) {
           text: 'The outcome is not known. Reload the claim to see what the server recorded. Nothing is sent again automatically.',
         });
       }
-    } catch {
+    } catch (error) {
       setAct({
         state: 'result',
         tone: 'error',
         title: 'Not sent',
-        text: 'This page could not reach the assistant. Nothing was sent. Your answer is still in the box. Try again.',
+        text: `${agentFailureText(error)} Nothing was sent. Your answer is still in the box.`,
       });
     }
   }
@@ -368,6 +379,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
   const sent = caseSent(handoff);
   const canSend = canSendCase(handoff);
   const closed = CLOSED.includes(handoff.status);
+  const refusalReason = handoff.receipts.find((item) => item.action === 'rejected')?.note;
   const accepted = view.versions.find((item) => item.version === handoff.acceptedVersion);
   const pending = handoff.revisions.find((item) => item.id === handoff.pendingRevisionId);
   const offered =
@@ -464,12 +476,19 @@ export default function Status({ handoffId }: { handoffId: string }) {
         </div>
       ))}
 
+      {handoff.status === 'rejected' && refusalReason && (
+        <div className="claims-step">
+          <h2>Why the courier refused</h2>
+          <p>{refusalReason}</p>
+        </div>
+      )}
+
       {handoff.status === 'awaiting_approval' && (
         <div className="claims-step">
           <h2>Counter-offer: {resolutionText(offered.resolution)}</h2>
           <p>
             Shop staff decide this exact version on the{' '}
-            <Link href={`/staff/${encodeURIComponent(handoffId)}`}>approvals</Link> page. This page
+            <Link href={`/office/${encodeURIComponent(handoffId)}`}>approvals</Link> page. This page
             updates when they decide.
           </p>
         </div>

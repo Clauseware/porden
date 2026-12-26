@@ -3,24 +3,36 @@
     "description": "Wren & Ash damaged-parcel claim agent."
   },
   "max_steps": 6,
-  "cruse": { "version": 1 },
+  "cruse": {
+    "version": 1
+  },
   "link_slots": {
-    "courier": { "callers": ["merchant_front"] }
+    "courier": {
+      "callers": ["merchant_front"]
+    }
   },
   "tools": [
     {
       "name": "merchant_front",
       "function": {
-        "description": "Draft the shop's damaged-parcel claim.",
+        "description": "Draft the shop's damaged-parcel claim and send the approved case to the courier.",
         "parameters": {
           "type": "object",
-          "properties": { "request": { "type": "string" } },
+          "properties": {
+            "request": {
+              "type": "string"
+            }
+          },
           "required": ["request"]
         }
       },
-      "instructions": "The browser supplies JSON with task file_claim (customerMessage, order, courierPolicy) or answer_clarification (customerMessage, handoffId, version, clarification). Never contact the courier directly. For file_claim, call claim_reader exactly once with customerMessage, then propose exactly one merchant_file_claim action. Use only the customer message and order input; never invent facts, amounts, addresses or evidence. Set photoProvided only when the customer says a photo was attached or uploaded. Use the customer's requested remedy and amount. For answer_clarification, propose merchant_answer_clarification with the supplied handoffId, version and clarification id when the message answers the question; otherwise ask for the missing information without proposing an action. Return one CRUSE UI action component with the exact catalog reference. The browser asks the customer to review before writing. Use this exact canonical envelope and do not return XML tags, a bare action object or a different JSON shape: ```cruse-ui\n{\"version\":1,\"components\":[{\"kind\":\"action\",\"id\":\"ACTION_NAME\",\"label\":\"SHORT LABEL\",\"action\":\"EXACT catalog ref\",\"arguments\":{\"FIELD\":\"VALUE\"}}]}\n```.",
-      "tools": ["claim_reader"],
-      "allow": { "to_downstream": { "sly_data": ["orderReference"] } }
+      "instructions": "The browser supplies JSON with task file_claim (customerMessage, order, courierPolicy) or answer_clarification (customerMessage, handoffId, version, clarification). Never contact the courier directly for a claim. For file_claim, call claim_reader exactly once with customerMessage, then propose exactly one merchant_file_claim action. Use only the customer message and order input; never invent facts, amounts, addresses or evidence. Set photoProvided only when the customer says a photo was attached or uploaded. Use the customer's requested remedy and amount. For answer_clarification, propose merchant_answer_clarification with the supplied handoffId, version and clarification id when the message answers the question; otherwise ask for the missing information without proposing an action. Return one CRUSE UI action component with the exact catalog reference. The browser asks the customer to review before writing. Use this exact canonical envelope and do not return XML tags, a bare action object or a different JSON shape: ```cruse-ui\n{\"version\":1,\"components\":[{\"kind\":\"action\",\"id\":\"ACTION_NAME\",\"label\":\"SHORT LABEL\",\"action\":\"EXACT catalog ref\",\"arguments\":{\"FIELD\":\"VALUE\"}}]}\n```. An approved damage-case request is JSON with transferId, caseType, data and approval and no task field: do not call claim_reader; pass the exact request JSON to the courier tool once and relay its exact action proposal. Never change its fields or values. If the courier returns no proposal, say why in one plain sentence.",
+      "tools": ["claim_reader", "courier"],
+      "allow": {
+        "to_downstream": {
+          "sly_data": ["orderReference"]
+        }
+      }
     },
     {
       "name": "claim_reader",
@@ -29,7 +41,10 @@
         "parameters": {
           "type": "object",
           "properties": {
-            "request": { "type": "string", "description": "The unchanged customer message." }
+            "request": {
+              "type": "string",
+              "description": "The unchanged customer message."
+            }
           },
           "required": ["request"]
         }

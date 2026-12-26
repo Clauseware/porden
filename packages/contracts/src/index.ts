@@ -97,6 +97,9 @@ export type PordenEvent = {type: EventName; transferId: string};
 export const Session = z.strictObject({customerId: z.literal('demo-user'), csrf: z.string().min(1)});
 // Local exports win over `export *`, so in this workspace `errorMessages` is the handoff catalog plus
 // the delivery demo's codes and wording. The published package exports only the handoff catalog.
+/** The model route answers with this text (HTTP 200) when the free allowance is spent. Pages match it to ask for a visitor key. */
+export const freeAllowanceMessage =
+  'This demo’s free AI allowance is spent. Enter your own provider key in “Use your own model” to continue.';
 export const errorMessages: Record<string,string> = {
   ...handoffErrorMessages,
   INVALID_RESPONSE:'The service returned an invalid response. Check the transfer before trying again.',
@@ -111,7 +114,7 @@ export const errorMessages: Record<string,string> = {
   MODEL_NOT_ALLOWED:'This site only runs its configured AI model. Reload the page and try again.',
   PROVIDER_CONNECTION_FAILED:'The server could not connect to the AI provider. Contact the demo operator.',
   PROVIDER_AUTHENTICATION_FAILED:'The AI provider rejected the server credentials. Contact the demo operator.',
-  PROVIDER_CREDITS_EXHAUSTED:'The AI provider account needs attention. Contact the demo operator.',
+  PROVIDER_CREDITS_EXHAUSTED:'This site’s free AI allowance is used up. Enter your own API key to continue.',
   PROVIDER_MODEL_UNAVAILABLE:'The configured AI model is unavailable. Contact the demo operator.',
   PROVIDER_REQUEST_REJECTED:'The AI provider rejected this request. Contact the demo operator.',
   PROVIDER_RATE_LIMITED:'The AI provider is busy. Try again later; do not resubmit an uncertain transfer.',

@@ -1,10 +1,13 @@
 'use client';
 
 import type { OrderFacts } from '@porden/contracts/delivery-claims';
+import { requireModelAnswer } from '@porden/sdk/delivery';
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
+import { agentFailureText } from '../../claims-agent';
 import { createMerchantClaimsClient } from '../../claims-client';
 import ClaimsSession from '../../claims-session';
+import { withVisitorKey } from '../../key-dialog';
 import { loadAgent } from './claims/agent';
 import { failureText, isSignedOut, moneyText } from './claims/copy';
 
@@ -18,7 +21,7 @@ type Ask =
   | { state: 'idle' }
   | { state: 'working' }
   | { state: 'answer'; text: string }
-  | { state: 'error' };
+  | { state: 'error'; text: string };
 
 export default function Storefront() {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
@@ -31,11 +34,18 @@ export default function Storefront() {
     if (typeof question !== 'string' || !question.trim()) return;
     setAsk({ state: 'working' });
     try {
-      const agent = await loadAgent();
-      const result = await agent.engine.runTurn(question.trim());
-      setAsk({ state: 'answer', text: result.text });
-    } catch {
-      setAsk({ state: 'error' });
+      const text = await withVisitorKey(
+        async () => {
+          const agent = await loadAgent();
+          const result = await agent.engine.runTurn(question.trim());
+          requireModelAnswer(result.text);
+          return result.text;
+        },
+        (reason) => setAsk({ state: 'answer', text: reason }),
+      );
+      setAsk({ state: 'answer', text });
+    } catch (error) {
+      setAsk({ state: 'error', text: agentFailureText(error) });
     }
   }
 
@@ -131,7 +141,7 @@ export default function Storefront() {
               {ask.state === 'answer' && <p>{ask.text}</p>}
               {ask.state === 'error' && (
                 <p className="notice danger" role="alert">
-                  The shop could not answer. Try again.
+                  {ask.text}
                 </p>
               )}
             </div>

@@ -1,3 +1,4 @@
+import { freeAllowanceMessage } from '@porden/contracts';
 import { ApiError } from '../application/errors';
 import { logger, reportError } from '../observability/logger';
 import type { Config } from '../config';
@@ -37,8 +38,6 @@ const maxFallbackWaitMs = 60_000;
 // Every provider must answer with headers within this time of the request, waits included. It stays
 // under the API server's 120 s idle timeout and Vercel's 120 s limit for a proxied request.
 const firstByteBudgetMs = 110_000;
-const freeAllowanceMessage =
-  'This demo’s free AI allowance is spent. Enter your own provider key in “Use your own model” to continue.';
 
 function freeAllowanceResponse(body: Record<string, unknown>, model: string) {
   const content = JSON.stringify({

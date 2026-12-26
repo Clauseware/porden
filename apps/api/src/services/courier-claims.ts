@@ -2,6 +2,7 @@ import type { HandoffDetail } from '@porden/contracts';
 import type {
   ClaimEvaluation,
   ClaimInbox,
+  ClaimInboxItem,
   ClaimInboxQuery,
   ClaimStage,
   CourierClaimDecision,
@@ -33,6 +34,23 @@ export function claimStage(state: HandoffDetail): ClaimStage {
       ? 'ready_to_complete'
       : 'waiting_for_execution';
   return 'review';
+}
+
+function inboxItem(state: HandoffDetail, current: ClaimInboxItem['current']): ClaimInboxItem {
+  const {
+    versions: _versions,
+    revisions: _revisions,
+    receipts: _receipts,
+    clarifications,
+    executions: _executions,
+    ...handoff
+  } = state;
+  return {
+    handoff,
+    stage: claimStage(state),
+    current,
+    openClarifications: clarifications.filter((item) => item.response === undefined).length,
+  };
 }
 
 function currentClaim(state: HandoffDetail) {
@@ -86,12 +104,15 @@ export function courierClaims(config: Config, fetcher: Fetcher) {
           ...(query.status ? { status: query.status } : {}),
         })
         .catch(authorizationFailure);
+      // Handoffs from other senders, or that do not follow the claim profile, are not claims for
+      // this desk; one malformed handoff must not hide the rest of the inbox.
+      const states = await Promise.all(
+        page.items
+          .filter((item) => item.senderOrganizationId === config.platform?.peerOrganizationId)
+          .map((item) => load(item.id)),
+      );
       const items: ClaimInbox['items'] = [];
-      for (const summary of page.items) {
-        // Handoffs from other senders, or that do not follow the claim profile, are not claims for
-        // this desk; one malformed handoff must not hide the rest of the inbox.
-        if (summary.senderOrganizationId !== config.platform?.peerOrganizationId) continue;
-        const state = await load(summary.id);
+      for (const state of states) {
         const terms = state.versions.find((item) => item.version === state.currentVersion)?.terms;
         let claim: ReturnType<typeof readClaimTerms>;
         try {
@@ -101,13 +122,7 @@ export function courierClaims(config: Config, fetcher: Fetcher) {
           throw error;
         }
         if (!claim) continue;
-        items.push({
-          handoff: summary,
-          stage: claimStage(state),
-          current: claim.parameters,
-          openClarifications: state.clarifications.filter((item) => item.response === undefined)
-            .length,
-        });
+        items.push(inboxItem(state, claim.parameters));
       }
       return {
         items,
@@ -116,6 +131,16 @@ export function courierClaims(config: Config, fetcher: Fetcher) {
         scanned: page.items.length,
         totalReceived: page.total,
       };
+    },
+    /** One received claim, in the same shape as an inbox row. */
+    async read(handoffId: string): Promise<ClaimInboxItem> {
+      const state = await load(handoffId).catch((cause: unknown) => {
+        // The desk says "not found" for a claim it cannot see; 403 there means an ended session.
+        if (cause instanceof ApiError && cause.code === 'UNAUTHORIZED_ACTION')
+          throw new ApiError('NOT_FOUND', 404, undefined, { cause });
+        throw cause;
+      });
+      return inboxItem(state, currentClaim(state).parameters);
     },
     async evaluate(handoffId: string) {
       return evaluation(await load(handoffId));
@@ -151,7 +176,9 @@ export function courierClaims(config: Config, fetcher: Fetcher) {
       if (input.decision === 'accept' && allowed)
         return client.acceptHandoff(handoffId, command).catch(authorizationFailure);
       if (input.decision === 'reject' && allowed)
-        return client.rejectHandoff(handoffId, command).catch(authorizationFailure);
+        return client
+          .rejectHandoff(handoffId, { ...command, reason: input.reason })
+          .catch(authorizationFailure);
       if (
         input.decision === 'clarify' &&
         allowed?.decision === 'clarify' &&

@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { freeAllowanceMessage } from '@porden/contracts';
 import { proposeClaimAction, type ClaimTask } from './claims-agent';
 
 const task: ClaimTask = {
@@ -83,5 +84,12 @@ test('claim proposal turns observed malformed CRUSE text into a safe fallback', 
     kind: 'none',
     reason: 'INVALID_OUTPUT',
     text: 'The assistant returned an invalid action format. Nothing was sent. Try again.',
+  });
+});
+
+test('a spent free allowance is an error, not a reply from the assistant', async () => {
+  const spent = engine({ turnId: 'turn', text: freeAllowanceMessage });
+  await expect(proposeClaimAction(spent, () => [], task)).rejects.toMatchObject({
+    code: 'PROVIDER_CREDITS_EXHAUSTED',
   });
 });

@@ -4,9 +4,16 @@ import { ClaimView, type ClaimPolicy, type OrderFacts } from '@porden/contracts/
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { photoUploadBody } from '../../../../claim-photo-file';
-import { proposeClaimAction, submitClaimProposal, type ClaimTurn } from '../../../../claims-agent';
+import {
+  agentFailureText,
+  proposeClaimAction,
+  submitClaimProposal,
+  type ClaimTask,
+  type ClaimTurn,
+} from '../../../../claims-agent';
 import { createMerchantClaimsClient } from '../../../../claims-client';
 import ClaimsSession from '../../../../claims-session';
+import { withVisitorKey } from '../../../../key-dialog';
 import ModelAccess from '../../../../model-access';
 import { loadAgent, type Agent } from '../agent';
 import { deriveClaim } from './claim-args';
@@ -123,8 +130,7 @@ export default function FileClaim() {
       text: 'The shop assistant on this site is drafting a claim from your message.',
     });
     try {
-      const agent = await loadAgent();
-      const turn = await proposeClaimAction(agent.engine, agent.actionBindings, {
+      const task: ClaimTask = {
         task: 'file_claim',
         customerMessage: [
           ...messages.filter((entry) => entry.role === 'customer').map((entry) => entry.text),
@@ -132,6 +138,13 @@ export default function FileClaim() {
         ].join('\n'),
         order: facts.order,
         courierPolicy: facts.policy,
+      };
+      const { agent, turn } = await withVisitorKey(async () => {
+        const loaded = await loadAgent();
+        return {
+          agent: loaded,
+          turn: await proposeClaimAction(loaded.engine, loaded.actionBindings, task),
+        };
       });
       if (turn.kind === 'none') {
         setMessages((previous) => [
@@ -185,12 +198,12 @@ export default function FileClaim() {
         state: 'proposed',
         proposal: { turn: filed, agent, approvedFields: derived.approvedFields },
       });
-    } catch {
+    } catch (error) {
       setPhase({
         state: 'result',
         tone: 'error',
         title: 'Not sent',
-        text: 'This page could not reach the assistant. Nothing was sent. Your message is still in the box. Try again.',
+        text: `${agentFailureText(error)} Nothing was sent. Your message is still in the box.`,
       });
     }
   }

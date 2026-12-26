@@ -2,9 +2,10 @@
 
 import type { PordenEvent, TransferOutcome, VerifiedReceipt } from '@porden/contracts';
 import type { ClaimConsent } from '@porden/contracts/delivery-claims';
-import { createPordenClient, getErrorMessage } from '@porden/sdk/delivery';
+import { AgentRefusal, createPordenClient, getErrorMessage } from '@porden/sdk/delivery';
 import { useEffect, useRef, useState } from 'react';
 import { createMerchantClaimsClient } from '../../../../claims-client';
+import { withVisitorKey } from '../../../../key-dialog';
 import { readVisitorModel } from '../../../../visitor-model';
 import { ALL_FIELDS, failureText, FIELD_LABEL, type ClaimField } from '../copy';
 
@@ -124,7 +125,10 @@ export function SendCase(props: {
       setState({
         state: 'unknown',
         transferId: outcome.transferId,
-        text: 'The outcome is not known. Check the courier receipt before you send this case again. Nothing is sent again automatically.',
+        text:
+          outcome.reasonCode === 'RECEIVER_DECLINED'
+            ? 'The request was declined in the courier window, so the courier did not start the case. Check the courier receipt to confirm before you send it again.'
+            : 'The outcome is not known. Check the courier receipt before you send this case again. Nothing is sent again automatically.',
       });
     }
   }
@@ -155,7 +159,7 @@ export function SendCase(props: {
       state: 'result',
       tone: 'error',
       title: 'Not sent',
-      text: 'The assistant did not prepare the transfer in time, so this page stopped the transfer. Nothing was sent to the courier. Try again.',
+      text: 'The assistant did not prepare the transfer in time, so this page stopped the transfer. Nothing was sent to the courier. Try again, or enter your own key in “Use your own model”.',
     });
   }
 
@@ -192,37 +196,52 @@ export function SendCase(props: {
       }
     };
     try {
-      const config = await createPordenClient().getConfig();
-      const visitorModel = (await readVisitorModel()) ?? undefined;
-      const client = createPordenClient({ model: config.openrouterModel, visitorModel, onEvent });
-      const draft = await client.createDraft({
-        recipientOrigin: config.recipientOrigin,
-        caseType: 'delivery_damage',
-        data: consent.data,
-        governance: { handoffId, version },
-      });
-      draftId.current = draft.id;
-      try {
-        sessionStorage.setItem(draftKey(handoffId, version), draft.id);
-      } catch {
-        // Storage is blocked: the outcome can still be read from the claim itself.
-      }
-      // The transfer goes ahead only if it carries exactly what this page showed, to the courier
-      // this page named. Anything else is declined before consent is recorded.
       let matches = true;
-      const outcome = await client.transfer({
-        transferId: draft.id,
-        approvedFields: consent.approvedFields,
-        confirm: (requested) => {
-          matches =
-            requested.recipientOrigin === props.courierOrigin &&
-            ALL_FIELDS.every(
-              (field) =>
-                requested.data[field] ===
-                (shared.includes(field) ? consent.data[field] : undefined),
-            );
-          return Promise.resolve(live() && matches);
-        },
+      // A transfer that throws was not submitted, so it is safe to run again with the visitor's key.
+      const outcome = await withVisitorKey(async () => {
+        try {
+          const config = await createPordenClient().getConfig();
+          const visitorModel = (await readVisitorModel()) ?? undefined;
+          const client = createPordenClient({
+            model: config.openrouterModel,
+            visitorModel,
+            onEvent,
+          });
+          const draft = await client.createDraft({
+            recipientOrigin: config.recipientOrigin,
+            caseType: 'delivery_damage',
+            data: consent.data,
+            governance: { handoffId, version },
+          });
+          draftId.current = draft.id;
+          try {
+            sessionStorage.setItem(draftKey(handoffId, version), draft.id);
+          } catch {
+            // Storage is blocked: the outcome can still be read from the claim itself.
+          }
+          // The transfer goes ahead only if it carries exactly what this page showed, to the courier
+          // this page named. Anything else is declined before consent is recorded.
+          matches = true;
+          return await client.transfer({
+            transferId: draft.id,
+            approvedFields: consent.approvedFields,
+            confirm: (requested) => {
+              matches =
+                requested.recipientOrigin === props.courierOrigin &&
+                ALL_FIELDS.every(
+                  (field) =>
+                    requested.data[field] ===
+                    (shared.includes(field) ? consent.data[field] : undefined),
+                );
+              return Promise.resolve(live() && matches);
+            },
+          });
+        } catch (error) {
+          // This page already stopped an abandoned run, so it must not ask for a key.
+          if (!live()) throw new Error('RUN_ABANDONED', { cause: error });
+          stopWatching();
+          throw error;
+        }
       });
       if (!live()) return;
       stopWatching();
@@ -241,7 +260,10 @@ export function SendCase(props: {
         state: 'result',
         tone: 'error',
         title: 'Not sent',
-        text: `${getErrorMessage(error)} Your claim is unchanged.`,
+        text:
+          error instanceof AgentRefusal && error.agentMessage
+            ? `The assistant did not send the case. It said: “${error.agentMessage}” Your claim is unchanged.`
+            : `${getErrorMessage(error)} Your claim is unchanged.`,
       });
     }
   }

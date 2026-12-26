@@ -29,7 +29,38 @@ export async function registerActions(actions) {
   };
   const policy = await fetch('/action-policy.json');
   if (!policy.ok) throw Error('Porden action discovery unavailable');
-  const { role } = await policy.json();
+  const { callerOrigins, role } = await policy.json();
+
+  // "Share and send" on the merchant claim page runs this action in the courier's own window. It is
+  // the only action that another site may call; the courier server checks the signed approval.
+  if (role === 'courier') {
+    const caseTypes = await fetch('/api/v1/case-types');
+    if (!caseTypes.ok) throw Error('Courier case discovery unavailable');
+    const { actionSchema } = await caseTypes.json();
+    actions.register({
+      name: 'create_damage_case',
+      description: 'Create the delivery damage case that the customer approved.',
+      effect: 'write',
+      availability: 'bridge',
+      callerOrigins,
+      inputSchema: actionSchema,
+      async execute(args, context) {
+        const csrf = await siteSession(context.signal);
+        const response = await fetch('/api/v1/cases', {
+          method: 'POST',
+          credentials: 'include',
+          signal: context.signal,
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+          body: JSON.stringify({ ...args, requestId: context.requestId }),
+        });
+        if (!response.ok)
+          throw Error(
+            `Courier write returned HTTP ${response.status}; check status before trying again`,
+          );
+        return response.json();
+      },
+    });
+  }
 
   // Claim actions stay on their own site; the server enforces consent, pricing and policy.
   const siteWrite = async (path, body, signal) => {

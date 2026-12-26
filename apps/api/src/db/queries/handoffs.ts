@@ -1,5 +1,6 @@
 import { and, or, eq, asc, desc, count, inArray } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/bun-sql';
+import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import type { Principal, HandoffDetail } from '@porden/contracts';
 import { HandoffQuery } from '@porden/contracts';
@@ -226,14 +227,41 @@ export function handoffQueries(db: Database) {
           : undefined,
       );
       const [{ total }] = await connection.select({ total: count() }).from(handoffs).where(filter);
+      const sender = alias(organizations, 'sender');
+      const receiver = alias(organizations, 'receiver');
+      // One query for the page: a read per handoff is slow when the database is far away.
       const rows = await connection
-        .select({ id: handoffs.id })
+        .select({
+          row: handoffs,
+          terms: handoffVersions.terms,
+          senderName: sender.name,
+          receiverName: receiver.name,
+        })
         .from(handoffs)
+        .innerJoin(
+          handoffVersions,
+          and(
+            eq(handoffVersions.handoffId, handoffs.id),
+            eq(handoffVersions.version, handoffs.currentVersion),
+          ),
+        )
+        .innerJoin(sender, eq(sender.id, handoffs.senderOrganizationId))
+        .innerJoin(receiver, eq(receiver.id, handoffs.receiverOrganizationId))
         .where(filter)
         .orderBy(asc(handoffs.createdAt), asc(handoffs.id))
         .limit(input.limit)
         .offset((input.page - 1) * input.limit);
-      return { total, ids: rows.map((row) => row.id) };
+      return {
+        total,
+        items: rows.map(({ row, terms, senderName, receiverName }) => ({
+          ...row,
+          createdAt: row.createdAt.toISOString(),
+          updatedAt: row.updatedAt.toISOString(),
+          goal: terms.goal,
+          senderName,
+          receiverName,
+        })),
+      };
     },
   };
 }

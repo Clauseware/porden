@@ -13,6 +13,7 @@ import type {
 import {
   CreateHandoff,
   VersionCommand,
+  RejectHandoff,
   ProposeRevision,
   RevisionDecision,
   FinishHandoff,
@@ -229,19 +230,7 @@ export function handoffService(client: SQL, signing: ReturnType<typeof signer>) 
     async list(principal: Principal, input: z.infer<typeof HandoffQuery>) {
       return db.transaction(
         async (tx) => {
-          const { total, ids } = await queries.list(tx, principal, input);
-          const items = [];
-          for (const id of ids) {
-            const {
-              versions: _versions,
-              revisions: _revisions,
-              receipts: _receipts,
-              clarifications: _clarifications,
-              executions: _executions,
-              ...summary
-            } = await detail(tx, principal, id);
-            items.push(summary);
-          }
+          const { total, items } = await queries.list(tx, principal, input);
           return { items, page: input.page, limit: input.limit, total };
         },
         { isolationLevel: 'repeatable read', accessMode: 'read only' },
@@ -308,12 +297,7 @@ export function handoffService(client: SQL, signing: ReturnType<typeof signer>) 
         };
       });
     },
-    accept(
-      principal: Principal,
-      id: string,
-      input: z.infer<typeof VersionCommand>,
-      reject = false,
-    ) {
+    accept(principal: Principal, id: string, input: z.infer<typeof RejectHandoff>, reject = false) {
       return mutate(
         principal,
         input.requestId,
@@ -331,6 +315,7 @@ export function handoffService(client: SQL, signing: ReturnType<typeof signer>) 
               acceptedVersion: reject ? null : input.version,
             }),
             version: input.version,
+            note: input.reason,
           };
         },
       );

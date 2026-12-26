@@ -4,6 +4,7 @@ import {
   ClaimConsentResponse,
   ClaimEvaluation,
   ClaimInbox,
+  ClaimInboxItem,
   ClaimPhotoCreated,
   ClaimView,
   ExecutionRecovery,
@@ -311,6 +312,36 @@ integration(
     const after = await courierPlatform.getHandoff(claim.handoff.id);
     expect(after.versions).toHaveLength(before.versions.length);
     expect(after.receipts).toHaveLength(before.receipts.length);
+  },
+);
+
+integration(
+  'a refusal keeps the courier’s reason, and one claim reads like its inbox row',
+  async () => {
+    const claim = await fileClaim(full);
+    const id = claim.handoff.id;
+    const read = async () =>
+      ClaimInboxItem.parse(await json(await site('courier', 'GET', `/api/v1/claims/${id}`)));
+    const row = async () => {
+      for (let page = 1; ; page += 1) {
+        const inbox = ClaimInbox.parse(
+          await json(await site('courier', 'GET', `/api/v1/claims?page=${page}&limit=50`)),
+        );
+        const found = inbox.items.find((item) => item.handoff.id === id);
+        if (found || page * inbox.limit >= inbox.totalReceived) return found;
+      }
+    };
+    expect((await read()).stage).toBe('review');
+    expect(await row()).toEqual(await read());
+    const reason = 'The refund is above the cover for this parcel.';
+    await json(await decide(id, 1, { decision: 'reject', reason }));
+    const seen = ClaimView.parse(await json(await site('merchant', 'GET', `/api/v1/claims/${id}`)));
+    expect(seen.handoff.status).toBe('rejected');
+    expect(seen.handoff.receipts.find((item) => item.action === 'rejected')?.note).toBe(reason);
+    expect((await read()).stage).toBe('closed');
+    expect(await row()).toEqual(await read());
+    const missing = await site('courier', 'GET', `/api/v1/claims/${crypto.randomUUID()}`);
+    expect(missing.status).toBe(404);
   },
 );
 

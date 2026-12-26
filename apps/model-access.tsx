@@ -1,67 +1,59 @@
 'use client';
 
-import { PublicConfig } from '@porden/contracts';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import {
   clearVisitorModel,
   readVisitorModel,
   routerProblem,
   saveVisitorModel,
+  VISITOR_MODEL_CHANGED,
   type VisitorModel,
 } from './visitor-model';
+import { modelProviders } from './model-providers';
 
 type Note = { tone: 'ok' | 'error'; text: string };
 
-const modelPresets = [
-  { label: 'OpenRouter', router: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini' },
-  { label: 'OpenAI', router: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
-] as const;
+const OTHER = 'other';
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-async function publishedRouter() {
-  const response = await fetch('/agent-manifest.json');
-  if (!response.ok) return '';
-  const manifest: unknown = await response.json();
-  if (!isObject(manifest) || !isObject(manifest.llm_router)) return '';
-  const router = manifest.llm_router.byok_router;
-  return typeof router === 'string' ? router : '';
-}
-
-async function siteModel() {
-  const response = await fetch('/api/config');
-  if (!response.ok) return '';
-  const config = PublicConfig.safeParse(await response.json());
-  return config.success ? config.data.openrouterModel : '';
-}
-
-export default function ModelAccess() {
+/** Provider, model and key. Only "Other provider" needs typing. Saving keeps them in this tab only. */
+export function KeyForm({
+  submitLabel,
+  onSaved,
+  children,
+}: {
+  submitLabel: string;
+  onSaved: () => void;
+  children?: ReactNode;
+}) {
   const id = useId();
-  const [active, setActive] = useState<VisitorModel | null>(null);
   const [ready, setReady] = useState(false);
-  const [router, setRouter] = useState('');
-  const [model, setModel] = useState('');
+  const [router, setRouter] = useState<string>(modelProviders[0].router);
+  const [model, setModel] = useState<string>(modelProviders[0].models[0].id);
+  const [other, setOther] = useState(false);
   const [key, setKey] = useState('');
-  const [note, setNote] = useState<Note | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
     let current = true;
-    Promise.all([readVisitorModel(), publishedRouter(), siteModel()]).then(
-      ([stored, defaultRouter, defaultModel]) => {
+    readVisitorModel().then(
+      (stored) => {
         if (!current) return;
-        setActive(stored);
-        setRouter(stored?.router ?? defaultRouter);
-        setModel(stored?.model ?? defaultModel);
+        if (stored) {
+          setRouter(stored.router);
+          setModel(stored.model);
+          setOther(
+            !modelProviders.some(
+              (item) =>
+                item.router === stored.router &&
+                item.models.some((entry) => entry.id === stored.model),
+            ),
+          );
+        }
         setReady(true);
       },
       () => {
-        if (!current) return;
-        setNote({
-          tone: 'error',
-          text: 'This page could not load the model settings. Reload the page to try again.',
-        });
+        if (current)
+          setProblem('This page could not load the model settings. Reload the page to try again.');
       },
     );
     return () => {
@@ -75,24 +67,147 @@ export default function ModelAccess() {
       router: router.trim().replace(/\/$/, ''),
       model: model.trim(),
     };
-    const problem = routerProblem(setup.router);
-    if (problem !== null) return setNote({ tone: 'error', text: problem });
-    if (!setup.model) return setNote({ tone: 'error', text: 'Enter the model to use.' });
-    if (!setup.key) return setNote({ tone: 'error', text: 'Enter your API key.' });
+    const invalid = routerProblem(setup.router);
+    if (invalid !== null) return setProblem(invalid);
+    if (!setup.model) return setProblem('Enter the model name.');
+    if (!setup.key) return setProblem('Enter your API key.');
     try {
       await saveVisitorModel(setup);
     } catch {
-      return setNote({
-        tone: 'error',
-        text: 'This tab could not keep your key, so your key is not in use. Check that the browser allows site storage.',
-      });
+      return setProblem(
+        'This tab could not keep your key, so your key is not in use. Check that the browser allows site storage.',
+      );
     }
-    setActive(setup);
     setRouter(setup.router);
     setModel(setup.model);
     setKey('');
-    setNote({ tone: 'ok', text: 'The assistant in this tab now uses your key.' });
+    setProblem(null);
+    onSaved();
   }
+
+  const provider = other ? undefined : modelProviders.find((item) => item.router === router);
+
+  return (
+    <>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
+        <label htmlFor={`${id}-provider`}>Provider</label>
+        <select
+          id={`${id}-provider`}
+          value={provider?.name ?? OTHER}
+          onChange={(event) => {
+            const next = modelProviders.find((item) => item.name === event.target.value);
+            setOther(!next);
+            setRouter(next?.router ?? '');
+            setModel(next?.models[0].id ?? '');
+          }}
+        >
+          {modelProviders.map((item) => (
+            <option key={item.name} value={item.name}>
+              {item.name}
+            </option>
+          ))}
+          <option value={OTHER}>Other provider</option>
+        </select>
+        {provider ? (
+          <>
+            <label htmlFor={`${id}-model`}>Model</label>
+            <select
+              id={`${id}-model`}
+              value={model}
+              onChange={(event) => setModel(event.target.value)}
+            >
+              {provider.models.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </>
+        ) : (
+          <>
+            <label htmlFor={`${id}-router`}>API address</label>
+            <input
+              id={`${id}-router`}
+              inputMode="url"
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={300}
+              placeholder="https://api.example.com/v1"
+              value={router}
+              onChange={(event) => setRouter(event.target.value)}
+            />
+            <label htmlFor={`${id}-model-name`}>Model name</label>
+            <input
+              id={`${id}-model-name`}
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={200}
+              value={model}
+              onChange={(event) => setModel(event.target.value)}
+            />
+            <p className="hint">Use an address that accepts OpenAI-style chat requests.</p>
+          </>
+        )}
+        <label htmlFor={`${id}-key`}>{provider ? `${provider.name} API key` : 'API key'}</label>
+        <input
+          id={`${id}-key`}
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={400}
+          value={key}
+          onChange={(event) => setKey(event.target.value)}
+          aria-describedby={`${id}-hint`}
+        />
+        <p className="hint" id={`${id}-hint`}>
+          Your key stays in this browser tab. Your browser sends it only to{' '}
+          {provider?.name ?? 'the address above'}, never to this site or to the other organization.
+          Close the tab to remove it.
+        </p>
+        <div className="actions">
+          <button type="submit" disabled={!ready}>
+            {submitLabel}
+          </button>
+          {children}
+        </div>
+      </form>
+      {problem && <p role="alert">{problem}</p>}
+    </>
+  );
+}
+
+export default function ModelAccess() {
+  const [active, setActive] = useState<VisitorModel | null>(null);
+  const [note, setNote] = useState<Note | null>(null);
+
+  // The key can also change in the key dialog, so the panel reads it again on each change.
+  useEffect(() => {
+    let current = true;
+    const read = () =>
+      readVisitorModel().then(
+        (stored) => {
+          if (current) setActive(stored);
+        },
+        () => {
+          if (current)
+            setNote({
+              tone: 'error',
+              text: 'This page could not load the model settings. Reload the page to try again.',
+            });
+        },
+      );
+    void read();
+    window.addEventListener(VISITOR_MODEL_CHANGED, read);
+    return () => {
+      current = false;
+      window.removeEventListener(VISITOR_MODEL_CHANGED, read);
+    };
+  }, []);
 
   async function remove() {
     try {
@@ -103,8 +218,6 @@ export default function ModelAccess() {
         text: 'This tab could not remove your key. Close this tab to remove it.',
       });
     }
-    setActive(null);
-    setKey('');
     setNote({
       tone: 'ok',
       text: 'This tab no longer has your key. The assistant uses this site’s model again.',
@@ -119,75 +232,18 @@ export default function ModelAccess() {
           ? `The assistant in this tab uses your key with ${new URL(active.router).host}, model ${active.model}.`
           : 'The assistant uses the model this site pays for. You can use your own key instead.'}
       </p>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          void save();
-        }}
+      <KeyForm
+        submitLabel={active ? 'Replace my key' : 'Use my key'}
+        onSaved={() =>
+          setNote({ tone: 'ok', text: 'The assistant in this tab now uses your key.' })
+        }
       >
-        <label htmlFor={`${id}-preset`}>Provider preset</label>
-        <select
-          id={`${id}-preset`}
-          defaultValue=""
-          onChange={(event) => {
-            const preset = modelPresets.find((item) => item.label === event.target.value);
-            if (!preset) return;
-            setRouter(preset.router);
-            setModel(preset.model);
-          }}
-        >
-          <option value="">Choose a provider</option>
-          {modelPresets.map((preset) => (
-            <option key={preset.label} value={preset.label}>
-              {preset.label}
-            </option>
-          ))}
-        </select>
-        <label htmlFor={`${id}-router`}>Router base URL</label>
-        <input
-          id={`${id}-router`}
-          inputMode="url"
-          autoComplete="off"
-          spellCheck={false}
-          maxLength={300}
-          value={router}
-          onChange={(event) => setRouter(event.target.value)}
-        />
-        <label htmlFor={`${id}-model`}>Model</label>
-        <input
-          id={`${id}-model`}
-          autoComplete="off"
-          spellCheck={false}
-          maxLength={200}
-          value={model}
-          onChange={(event) => setModel(event.target.value)}
-        />
-        <label htmlFor={`${id}-key`}>API key</label>
-        <input
-          id={`${id}-key`}
-          type="password"
-          autoComplete="off"
-          spellCheck={false}
-          maxLength={400}
-          value={key}
-          onChange={(event) => setKey(event.target.value)}
-          aria-describedby={`${id}-hint`}
-        />
-        <p className="hint" id={`${id}-hint`}>
-          Your key stays in this browser tab. Your browser sends it only to the router above, never
-          to this site or to the other organization. Close the tab to remove it.
-        </p>
-        <div className="actions">
-          <button type="submit" disabled={!ready}>
-            {active ? 'Replace my key' : 'Use my key'}
+        {active && (
+          <button type="button" className="secondary" onClick={() => void remove()}>
+            Remove my key
           </button>
-          {active && (
-            <button type="button" className="secondary" onClick={() => void remove()}>
-              Remove my key
-            </button>
-          )}
-        </div>
-      </form>
+        )}
+      </KeyForm>
       {note && <p role={note.tone === 'error' ? 'alert' : 'status'}>{note.text}</p>}
     </details>
   );

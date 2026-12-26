@@ -225,3 +225,18 @@
     text-align: left;
   }
 }
+
+.key-dialog {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 24px;
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.key-dialog::backdrop {
+  background: color-mix(in srgb, var(--text) 55%, transparent);
+}

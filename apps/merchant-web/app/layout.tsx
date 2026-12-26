@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Literata, Schibsted_Grotesk } from 'next/font/google';
 import '../../wren.css';
+import KeyDialog from '../../key-dialog';
 import '../../claims.css';
 import './globals.css';
 
@@ -17,6 +18,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     <html lang="en" className={`${sans.variable} ${display.variable}`}>
       <body>
         <main>{children}</main>
+        <KeyDialog />
       </body>
     </html>
   );
