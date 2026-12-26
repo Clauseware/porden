@@ -27,6 +27,7 @@ import {
   statusLine,
   when,
 } from '../copy';
+import { PhotoField } from '../photo-field';
 import { checkReceipt, History, type Check } from './receipts';
 import { SendCase, type SentCase } from './send-case';
 
@@ -414,16 +415,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
             Attach the photo, then say what it shows.
           </p>
           {item.missingInformation.some((entry) => entry.startsWith('photo_of_damage')) && (
-            <>
-              <label htmlFor="clarify-photo">Photo of the damage</label>
-              <input
-                id="clarify-photo"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                disabled={busy}
-                onChange={(event) => setPhotoFile(event.target.files?.[0])}
-              />
-            </>
+            <PhotoField id="clarify-photo" disabled={busy} onChange={setPhotoFile} />
           )}
           <label htmlFor="answer">Your answer</label>
           <textarea
