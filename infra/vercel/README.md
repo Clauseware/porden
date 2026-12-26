@@ -16,7 +16,7 @@ Browsers only use the three site URLs. Each site forwards API paths to porden-ap
 - The Porden site forwards `/api/v1` and `/.well-known/jwks.json` to the platform API.
 - The merchant and courier sites forward `/porden/v1` to the platform API, and their `/api/*`, `/runtime/*`, `/.well-known/*` and discovery files to their own organization API.
 
-[`apps/api/server.ts`](../../apps/api/server.ts) is the Vercel entry: one function starts all three APIs and routes by path prefix. It mounts the APIs on a Hono app, so the Hono preset uses this file as the entry. [`apps/api/vercel.json`](../../apps/api/vercel.json) selects the Bun runtime and bundles the nsDeploy runtime, the `packages/contracts` and `packages/sdk` sources and the files in `apps/api/public`. [`apps/api/tsconfig.json`](../../apps/api/tsconfig.json) points the build at the Bun types in the root `node_modules`.
+[`apps/api/server.ts`](../../apps/api/server.ts) is the Vercel entry: one function starts all three APIs and routes by path prefix. It mounts the APIs on a Hono app, so the Hono preset uses this file as the entry. [`apps/api/vercel.json`](../../apps/api/vercel.json) selects the Bun runtime, runs the function in Singapore (`sin1`) next to the Neon database, and bundles the nsDeploy runtime, the `packages/contracts` and `packages/sdk` sources and the files in `apps/api/public`. [`apps/api/tsconfig.json`](../../apps/api/tsconfig.json) points the build at the Bun types in the root `node_modules`.
 
 ## Origins
 

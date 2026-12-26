@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "bunVersion": "1.4.x",
+  "regions": ["sin1"],
   "functions": {
     "server.ts": {
       "maxDuration": 300,
