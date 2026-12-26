@@ -5,11 +5,13 @@ export { PordenError } from './error';
 import { Approval, CaseResponse, CreateDraft, Draft, Fields, VerifiedReceipt, canonicalize,
   Session, PublicConfig, ReceivedCase, ErrorResponse, errorMessages, freeAllowanceMessage, type DamageData, type TransferReview, type ActionArguments, type PordenEvent, type TransferOutcome } from '@porden/contracts';
 
+type Presentation = {components: Array<{id: string}>};
 export type Runtime = {
-  trace: {events: Array<{kind: string; phase: string; status?: string; network?: string; peerOrigin?: string}>};
+  trace: {events: Array<{kind: string; phase: string; status?: string; network?: string; peerOrigin?: string; origin?: string; presentation?: Presentation | null}>};
   onConsent?: (info: {kind: string; peerOrigin: string; requestText: string}) => Promise<string>;
   onActionConfirm?: (items: Array<{origin: string; action: string; effect: string; arguments: unknown}>) => Promise<unknown>;
-  runTurn(text: string, options?: {slyData?: Record<string, unknown>}): Promise<{turnId: string; text?: string; presentation?: {components: Array<{id: string}>}}>;
+  runTurn(text: string, options?: {slyData?: Record<string, unknown>}): Promise<{turnId: string; text?: string; presentation?: Presentation | null}>;
+  rememberActionPresentation(result: {turnId: string; presentation: Presentation}): void;
   submitActions(input: {turnId: string; componentId: string; values: unknown}): Promise<Array<{status: string; requestId: string; result: unknown; error?: string}> | null>;
 };
 type RuntimeModule = {Engine: new (options: Record<string, unknown>) => Runtime};
@@ -166,15 +168,20 @@ export function createPordenClient(options: ClientOptions = {}) {
         if (!engine.trace.events.some(event => event.kind === 'remote_call' && event.phase === 'end' && event.status === 'ok' &&
           event.network === 'courier' && event.peerOrigin === new URL(draft.recipientOrigin).host)) throw new AgentRefusal('DELEGATION_FAILED', plainAgentText(result.text));
         emit('recipient_discovered', id);
-        const components = result.presentation?.components.filter(component => actionBindings(component).length) || [];
-        if (components.length !== 1) throw new AgentRefusal('INVALID_PROPOSAL', plainAgentText(result.text));
-        const bindings = actionBindings(components[0]);
-        if (bindings.length !== 1 || bindings[0].action !== `${courierUrl}#create_damage_case`) throw new PordenError('INVALID_PROPOSAL', 502);
-        if (canonicalize(bindings[0].arguments) !== canonicalize(approved)) throw new PordenError('CONSENT_SCOPE_MISMATCH', 403);
+        // Use the proposal the courier's own agent made, which the runtime has validated. The shop's agent only
+        // relays it, and a model often damages its copy of the long signed approval.
+        const proposals = engine.trace.events.filter(event => event.kind === 'presentation_proposal' && event.network === 'courier' &&
+          event.origin === new URL(draft.recipientOrigin).host).flatMap(event => event.presentation?.components || [])
+          .map(component => ({component, bindings: actionBindings(component)})).filter(({bindings}) => bindings.length);
+        if (!proposals.length) throw new AgentRefusal('INVALID_PROPOSAL', plainAgentText(result.text));
+        if (proposals.some(({bindings}) => bindings.length !== 1 || bindings[0].action !== `${courierUrl}#create_damage_case`)) throw new PordenError('INVALID_PROPOSAL', 502);
+        const proposal = proposals.find(({bindings}) => canonicalize(bindings[0].arguments) === canonicalize(approved))?.component;
+        if (!proposal) throw new PordenError('CONSENT_SCOPE_MISMATCH', 403);
+        engine.rememberActionPresentation({turnId: result.turnId, presentation: {components: [proposal]}});
         await request(`/v1/transfers/${id}/submit`, {});
         submitted = true;
         emit('submitted', id);
-        const receipts = await engine.submitActions({turnId: result.turnId, componentId: components[0].id, values: approved});
+        const receipts = await engine.submitActions({turnId: result.turnId, componentId: proposal.id, values: approved});
         if (!receipts) return await mark(id, 'cancelled');
         if (receipts.length !== 1 || receipts[0].status !== 'succeeded') return await mark(id, 'unknown',
           receipts.length === 1 && receipts[0].error === 'User declined; action not started.' ? 'RECEIVER_DECLINED' : 'OUTCOME_UNKNOWN');

@@ -4,6 +4,7 @@ import { ClaimView, type ClaimPolicy, type OrderFacts } from '@porden/contracts/
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { photoUploadBody } from '../../../../claim-photo-file';
+import { AgentText } from '../../../../agent-text';
 import {
   agentFailureText,
   proposeClaimAction,
@@ -368,7 +369,8 @@ export default function FileClaim() {
         <ol className="claims-turns" aria-label="Conversation">
           {messages.map((message, index) => (
             <li key={index}>
-              <strong>{message.role === 'customer' ? 'You' : 'Assistant'}:</strong> {message.text}
+              <strong>{message.role === 'customer' ? 'You' : 'Assistant'}:</strong>{' '}
+              {message.role === 'customer' ? message.text : <AgentText text={message.text} />}
             </li>
           ))}
         </ol>

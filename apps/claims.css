@@ -240,3 +240,19 @@
 .key-dialog::backdrop {
   background: color-mix(in srgb, var(--text) 55%, transparent);
 }
+
+.agent-text > :first-child {
+  margin-top: 0;
+}
+.agent-text > :last-child {
+  margin-bottom: 0;
+}
+.agent-text :is(ul, ol) {
+  padding-left: 22px;
+}
+.agent-text pre {
+  overflow-x: auto;
+}
+.agent-text code {
+  overflow-wrap: anywhere;
+}
