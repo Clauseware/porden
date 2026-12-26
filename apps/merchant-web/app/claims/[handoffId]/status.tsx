@@ -6,7 +6,12 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import ClaimPhoto from '../../../../claim-photo';
 import { photoUploadBody } from '../../../../claim-photo-file';
-import { proposeClaimAction, submitClaimProposal, type ClaimTask } from '../../../../claims-agent';
+import {
+  agentFailureText,
+  proposeClaimAction,
+  submitClaimProposal,
+  type ClaimTask,
+} from '../../../../claims-agent';
 import { createMerchantClaimsClient } from '../../../../claims-client';
 import ClaimsSession from '../../../../claims-session';
 import ModelAccess from '../../../../model-access';
@@ -273,12 +278,12 @@ export default function Status({ handoffId }: { handoffId: string }) {
           text: 'The outcome is not known. Reload the claim to see what the server recorded. Nothing is sent again automatically.',
         });
       }
-    } catch {
+    } catch (error) {
       setAct({
         state: 'result',
         tone: 'error',
         title: 'Not sent',
-        text: 'This page could not reach the assistant. Nothing was sent. Your answer is still in the box. Try again.',
+        text: `${agentFailureText(error)} Nothing was sent. Your answer is still in the box.`,
       });
     }
   }

@@ -4,7 +4,12 @@ import { ClaimView, type ClaimPolicy, type OrderFacts } from '@porden/contracts/
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { photoUploadBody } from '../../../../claim-photo-file';
-import { proposeClaimAction, submitClaimProposal, type ClaimTurn } from '../../../../claims-agent';
+import {
+  agentFailureText,
+  proposeClaimAction,
+  submitClaimProposal,
+  type ClaimTurn,
+} from '../../../../claims-agent';
 import { createMerchantClaimsClient } from '../../../../claims-client';
 import ClaimsSession from '../../../../claims-session';
 import ModelAccess from '../../../../model-access';
@@ -185,12 +190,12 @@ export default function FileClaim() {
         state: 'proposed',
         proposal: { turn: filed, agent, approvedFields: derived.approvedFields },
       });
-    } catch {
+    } catch (error) {
       setPhase({
         state: 'result',
         tone: 'error',
         title: 'Not sent',
-        text: 'This page could not reach the assistant. Nothing was sent. Your message is still in the box. Try again.',
+        text: `${agentFailureText(error)} Nothing was sent. Your message is still in the box.`,
       });
     }
   }

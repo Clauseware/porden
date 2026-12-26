@@ -9,7 +9,7 @@ export type Runtime = {
   trace: {events: Array<{kind: string; phase: string; status?: string; network?: string; peerOrigin?: string}>};
   onConsent?: (info: {kind: string; peerOrigin: string; requestText: string}) => Promise<string>;
   onActionConfirm?: (items: Array<{origin: string; action: string; effect: string; arguments: unknown}>) => Promise<unknown>;
-  runTurn(text: string, options?: {slyData?: Record<string, unknown>}): Promise<{turnId: string; presentation?: {components: Array<{id: string}>}}>;
+  runTurn(text: string, options?: {slyData?: Record<string, unknown>}): Promise<{turnId: string; text?: string; presentation?: {components: Array<{id: string}>}}>;
   submitActions(input: {turnId: string; componentId: string; values: unknown}): Promise<Array<{status: string; requestId: string; result: unknown; error?: string}> | null>;
 };
 type RuntimeModule = {Engine: new (options: Record<string, unknown>) => Runtime};
@@ -21,7 +21,16 @@ export type ClientOptions = {
   visitorModel?: {key: string; router: string; model: string};
   onEvent?: (event: PordenEvent) => void;
 };
-function runtimeError(error: unknown): PordenError {
+/** The agents ended the transfer without a usable proposal. `agentMessage` is what they said, if it is readable. */
+export class AgentRefusal extends PordenError {
+  constructor(code: 'DELEGATION_FAILED' | 'INVALID_PROPOSAL', public agentMessage?: string) {super(code, 502);}
+}
+// Agent text is untrusted. Only a short plain sentence is kept: no action blocks, JSON or signed approvals.
+function plainAgentText(text: string | undefined) {
+  const plain=(text || '').replace(/```[\s\S]*?(?:```|$)/g,'').replace(/\s+/g,' ').trim();
+  return !plain || /[{}<>]|eyJ/.test(plain) ? undefined : plain.slice(0,400);
+}
+export function runtimeError(error: unknown): PordenError {
   if (error instanceof PordenError) return error;
   // The pinned runtime wraps non-2xx inference responses as "LLM HTTP <status>: <body>".
   const match=error instanceof Error ? /^LLM HTTP (\d{3}): (.*)$/s.exec(error.message) : null;
@@ -150,10 +159,10 @@ export function createPordenClient(options: ClientOptions = {}) {
         // forwards only orderReference to the courier network; the consent record stays in this browser.
         const result = await engine.runTurn(JSON.stringify(approved), {slyData: {orderReference: data.orderReference, approvedFields: fields}});
         if (!engine.trace.events.some(event => event.kind === 'remote_call' && event.phase === 'end' && event.status === 'ok' &&
-          event.network === 'courier' && event.peerOrigin === new URL(draft.recipientOrigin).host)) throw new PordenError('DELEGATION_FAILED', 502);
+          event.network === 'courier' && event.peerOrigin === new URL(draft.recipientOrigin).host)) throw new AgentRefusal('DELEGATION_FAILED', plainAgentText(result.text));
         emit('recipient_discovered', id);
         const components = result.presentation?.components.filter(component => actionBindings(component).length) || [];
-        if (components.length !== 1) throw new PordenError('INVALID_PROPOSAL', 502);
+        if (components.length !== 1) throw new AgentRefusal('INVALID_PROPOSAL', plainAgentText(result.text));
         const bindings = actionBindings(components[0]);
         if (bindings.length !== 1 || bindings[0].action !== `${courierUrl}#create_damage_case`) throw new PordenError('INVALID_PROPOSAL', 502);
         if (canonicalize(bindings[0].arguments) !== canonicalize(approved)) throw new PordenError('CONSENT_SCOPE_MISMATCH', 403);

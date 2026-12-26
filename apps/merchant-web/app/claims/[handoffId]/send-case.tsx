@@ -2,7 +2,7 @@
 
 import type { PordenEvent, TransferOutcome, VerifiedReceipt } from '@porden/contracts';
 import type { ClaimConsent } from '@porden/contracts/delivery-claims';
-import { createPordenClient, getErrorMessage } from '@porden/sdk/delivery';
+import { AgentRefusal, createPordenClient, getErrorMessage } from '@porden/sdk/delivery';
 import { useEffect, useRef, useState } from 'react';
 import { createMerchantClaimsClient } from '../../../../claims-client';
 import { readVisitorModel } from '../../../../visitor-model';
@@ -124,7 +124,10 @@ export function SendCase(props: {
       setState({
         state: 'unknown',
         transferId: outcome.transferId,
-        text: 'The outcome is not known. Check the courier receipt before you send this case again. Nothing is sent again automatically.',
+        text:
+          outcome.reasonCode === 'RECEIVER_DECLINED'
+            ? 'The request was declined in the courier window, so the courier did not start the case. Check the courier receipt to confirm before you send it again.'
+            : 'The outcome is not known. Check the courier receipt before you send this case again. Nothing is sent again automatically.',
       });
     }
   }
@@ -241,7 +244,10 @@ export function SendCase(props: {
         state: 'result',
         tone: 'error',
         title: 'Not sent',
-        text: `${getErrorMessage(error)} Your claim is unchanged.`,
+        text:
+          error instanceof AgentRefusal && error.agentMessage
+            ? `The assistant did not send the case. It said: “${error.agentMessage}” Your claim is unchanged.`
+            : `${getErrorMessage(error)} Your claim is unchanged.`,
       });
     }
   }

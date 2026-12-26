@@ -10,7 +10,12 @@ import { PordenError } from '@porden/sdk';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import ClaimPhoto from '../../../../claim-photo';
-import { proposeClaimAction, submitClaimProposal, type ClaimTask } from '../../../../claims-agent';
+import {
+  agentFailureText,
+  proposeClaimAction,
+  submitClaimProposal,
+  type ClaimTask,
+} from '../../../../claims-agent';
 import { createCourierClaimsClient } from '../../../../claims-client';
 import ClaimsSession from '../../../../claims-session';
 import ModelAccess from '../../../../model-access';
@@ -177,12 +182,12 @@ export default function Review({ handoffId }: { handoffId: string }) {
     try {
       agent = await loadAgent();
       turn = await proposeClaimAction(agent.engine, agent.actionBindings, task);
-    } catch {
+    } catch (error) {
       setAction({
         state: 'result',
         tone: 'error',
         title: 'Not sent',
-        text: `This page could not reach the assistant. ${ADAPTER_NOTE} Try again.`,
+        text: `${agentFailureText(error)} ${ADAPTER_NOTE}`,
       });
       return;
     }
