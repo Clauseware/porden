@@ -52,6 +52,14 @@ const WAITING: readonly ClaimStage[] = [
   'waiting_for_merchant_approval',
   'waiting_for_execution',
 ];
+// The next step on the shop site, for each stage where the courier has nothing to do.
+const NEXT_ON_SHOP: Partial<Record<ClaimStage, string>> = {
+  waiting_for_customer: 'The customer answers the question there. This page updates when they do.',
+  waiting_for_merchant_approval:
+    'Shop staff decide the new terms there. This page updates when they do.',
+  waiting_for_execution: 'The customer sends the case from there. This page updates when they do.',
+  closed: 'The customer sees the outcome of this claim on the shop site.',
+};
 const DECISION_ORDER: readonly AllowedDecision['decision'][] = [
   'accept',
   'clarify',
@@ -436,18 +444,13 @@ export default function Review({ handoffId }: { handoffId: string }) {
         </div>
       )}
 
-      {(stage === 'waiting_for_customer' || stage === 'waiting_for_execution') && (
+      {(WAITING.includes(stage) || stage === 'closed') && (
         <div className="claims-step">
-          <h2>Continue on the shop site</h2>
-          <p>
-            {stage === 'waiting_for_customer'
-              ? 'The customer answers the question there.'
-              : 'The customer sends the case from there.'}{' '}
-            This page updates when they do.
-          </p>
+          <h2>{stage === 'closed' ? 'See the result' : 'Continue on the shop site'}</h2>
+          <p>{NEXT_ON_SHOP[stage]}</p>
           <p>
             <a
-              href={`${merchantOrigin}/claims/${encodeURIComponent(handoffId)}`}
+              href={`${merchantOrigin}/${stage === 'waiting_for_merchant_approval' ? 'office' : 'claims'}/${encodeURIComponent(handoffId)}`}
               target="_blank"
               rel="noreferrer"
             >
@@ -455,10 +458,6 @@ export default function Review({ handoffId }: { handoffId: string }) {
             </a>
           </p>
         </div>
-      )}
-
-      {stage === 'waiting_for_merchant_approval' && (
-        <p>Shop staff decide the new terms. This page updates when they do.</p>
       )}
 
       <div aria-live="polite" className="claims-live">
