@@ -3,7 +3,7 @@ import { PordenError } from './error';
 export { getErrorMessage } from './error';
 export { PordenError } from './error';
 import { Approval, CaseResponse, CreateDraft, Draft, Fields, VerifiedReceipt, canonicalize,
-  Session, PublicConfig, ReceivedCase, ErrorResponse, errorMessages, type DamageData, type TransferReview, type ActionArguments, type PordenEvent, type TransferOutcome } from '@porden/contracts';
+  Session, PublicConfig, ReceivedCase, ErrorResponse, errorMessages, freeAllowanceMessage, type DamageData, type TransferReview, type ActionArguments, type PordenEvent, type TransferOutcome } from '@porden/contracts';
 
 export type Runtime = {
   trace: {events: Array<{kind: string; phase: string; status?: string; network?: string; peerOrigin?: string}>};
@@ -42,6 +42,10 @@ export function runtimeError(error: unknown): PordenError {
     return new PordenError('HTTP_ERROR',Number(match[1]),undefined,{cause:error});
   }
   return new PordenError('HANDOFF_FAILED',500,undefined,{cause:error});
+}
+/** The model route answers in chat when the free allowance is spent. That is not an agent answer, so it becomes an error. */
+export function requireModelAnswer(text: string | undefined) {
+  if (text?.includes(freeAllowanceMessage)) throw new PordenError('PROVIDER_CREDITS_EXHAUSTED',402);
 }
 function parseInput<T extends z.ZodType>(schema: T, value: unknown): z.output<T> {
   const result=schema.safeParse(value);
@@ -158,6 +162,7 @@ export function createPordenClient(options: ClientOptions = {}) {
         // Private context (nsDeploy sly_data) never reaches the model. The merchant network's allow rule
         // forwards only orderReference to the courier network; the consent record stays in this browser.
         const result = await engine.runTurn(JSON.stringify(approved), {slyData: {orderReference: data.orderReference, approvedFields: fields}});
+        requireModelAnswer(result.text);
         if (!engine.trace.events.some(event => event.kind === 'remote_call' && event.phase === 'end' && event.status === 'ok' &&
           event.network === 'courier' && event.peerOrigin === new URL(draft.recipientOrigin).host)) throw new AgentRefusal('DELEGATION_FAILED', plainAgentText(result.text));
         emit('recipient_discovered', id);

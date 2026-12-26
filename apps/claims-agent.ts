@@ -1,5 +1,5 @@
 import type { ClaimEvaluation, ClaimPolicy, OrderFacts } from '@porden/contracts/delivery-claims';
-import { getErrorMessage, runtimeError } from '@porden/sdk/delivery';
+import { getErrorMessage, requireModelAnswer, runtimeError } from '@porden/sdk/delivery';
 
 // Runs one damaged-parcel claims turn on an organization's own nsDeploy engine. The page supplies
 // grounded facts (order record, courier policy evaluation); the agent proposes exactly one
@@ -78,6 +78,7 @@ export async function proposeClaimAction(
   // with them, the model repeats the steps of an earlier task.
   engine.resetHistory();
   const result = await engine.runTurn(JSON.stringify(task));
+  requireModelAnswer(result.text);
   const components = (result.presentation?.components ?? []).filter(
     (component) => actionBindings(component).length > 0,
   );
