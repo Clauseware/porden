@@ -18,6 +18,7 @@ import ModelAccess from '../../../../model-access';
 import { loadAgent, type Agent } from '../agent';
 import { deriveClaim } from './claim-args';
 import { type ClaimField, failureText, isSignedOut, moneyText, refusalText } from '../copy';
+import { PhotoField } from '../photo-field';
 import { SharedFields } from '../shared-fields';
 
 type Facts =
@@ -408,14 +409,7 @@ export default function FileClaim() {
               </button>
             ))}
           </div>
-          <label htmlFor="photo">Photo of the damage</label>
-          <input
-            id="photo"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            disabled={working}
-            onChange={(event) => setPhotoFile(event.target.files?.[0])}
-          />
+          <PhotoField id="photo" disabled={working} onChange={setPhotoFile} />
           <p className="hint">
             JPEG, PNG or WebP, up to 1 MB. A refund over 25.00 USD needs a photo.
           </p>
@@ -433,7 +427,7 @@ export default function FileClaim() {
       <div aria-live="polite" className="claims-live">
         {phase.state === 'working' && (
           <p role="status">
-            {phase.text} {elapsed}s so far. The free model can take up to a minute. Keep this tab
+            {phase.text} {elapsed}s so far. The free model can take a few minutes. Keep this tab
             open.
           </p>
         )}

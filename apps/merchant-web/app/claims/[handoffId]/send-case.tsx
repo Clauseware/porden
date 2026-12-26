@@ -36,7 +36,7 @@ const STEPS = [
 ];
 const STEP_HINT = [
   'Recording your consent…',
-  'This can take up to a minute with the current model. Keep this tab open.',
+  'This can take a few minutes with the current model. Keep this tab open.',
   'Waiting for you. Open the courier window when this page asks, and approve the case there. If your browser blocks the window, allow pop-ups for this site.',
   'Verifying the receipt…',
 ];
