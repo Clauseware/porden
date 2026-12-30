@@ -3,7 +3,7 @@
 import type { PordenEvent, TransferOutcome, VerifiedReceipt } from '@porden/contracts';
 import type { ClaimConsent } from '@porden/contracts/delivery-claims';
 import { AgentRefusal, createPordenClient, getErrorMessage } from '@porden/sdk/delivery';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createMerchantClaimsClient } from '../../../../claims-client';
 import { withVisitorKey } from '../../../../key-dialog';
 import { readVisitorModel } from '../../../../visitor-model';
@@ -54,6 +54,7 @@ export function SendCase(props: {
   version: number;
   courierOrigin: string;
   executionReserved: boolean;
+  cancel?: ReactNode;
   onSent: (sent: SentCase) => void;
   onChanged: () => void;
 }) {
@@ -393,10 +394,15 @@ export function SendCase(props: {
           Check courier receipt
         </button>
       )}
-      {!props.executionReserved && state.state !== 'sending' && (
-        <button type="button" disabled={busy || !consent} onClick={() => void send()}>
-          {state.state === 'working' ? 'Working…' : 'Share and send'}
-        </button>
+      {((!props.executionReserved && state.state !== 'sending') || props.cancel) && (
+        <div className="actions">
+          {!props.executionReserved && state.state !== 'sending' && (
+            <button type="button" disabled={busy || !consent} onClick={() => void send()}>
+              {state.state === 'working' ? 'Working…' : 'Share and send'}
+            </button>
+          )}
+          {props.cancel}
+        </div>
       )}
     </div>
   );
