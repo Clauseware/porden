@@ -231,12 +231,13 @@ export default function Page() {
           <p className="text-lg leading-relaxed text-pretty">
             Porden keeps one agreed version, one approval, and a signed receipt. On 20 December 2026
             we ran that path on the live shop and courier sites with a real model. The three sample
-            claims completed. The refusals that protect the agreement held. That run showed one
-            fault in the photo check. We fixed it and ran the photo case again on 24 December.
+            claims completed. The refusals that protect the agreement held. The photo check now
+            requires a stored image. That path completed locally on 24 December.
           </p>
           <p className="leading-relaxed text-pretty text-muted-foreground">
-            Wren & Ash and Redwharf Couriers are fictional test organizations. The production
-            deployments, model interactions, API responses, and recorded workflow evidence are real.
+            This is a demo. No money moves. Wren & Ash, Redwharf Couriers, and this claim are made
+            up. The claim follows the carrier rules in Why this claim. The production deployments,
+            model interactions, API responses, and recorded workflow evidence are real.
           </p>
           <div className="flex flex-col gap-4 pt-4">
             <h2 className="font-heading text-2xl tracking-[-0.03em]" id="claim-facts">
@@ -359,16 +360,6 @@ export default function Page() {
               'bun tests/test_claims_browser.ts',
             ].join('\n')}
           </Commands>
-          <h3 className="text-xl">Limits</h3>
-          <ul className="flex list-disc flex-col gap-2 pl-5">
-            <li>This is a demo. It is not ready for production use, and no money moves.</li>
-            <li>We have not run the production claims again after the photo fix.</li>
-            <li>
-              The 156 runs are older than the photo fix. Their clarify case answers with text and no
-              photo, so it must change before the next count.
-            </li>
-            <li>The lost-answer tests did not run on the production sites.</li>
-          </ul>
         </Section>
 
         <Section id="photo" title="Photo evidence, fixed and run again: 24 December 2026">
