@@ -196,7 +196,11 @@
   padding-left: 18px;
 }
 .claims-cancel {
-  margin-top: 24px;
+  margin-top: 12px;
+}
+.claims-page .actions .claims-cancel {
+  flex-basis: 100%;
+  margin-top: 0;
 }
 .claims-page .actions + .hint,
 .claims-page button + .hint {

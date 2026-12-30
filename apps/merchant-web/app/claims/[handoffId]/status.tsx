@@ -79,6 +79,9 @@ export default function Status({ handoffId }: { handoffId: string }) {
   const [photoFile, setPhotoFile] = useState<File | undefined>();
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [checks, setChecks] = useState<ReadonlyMap<string, Check>>(new Map());
+  const [photoRead, setPhotoRead] = useState<
+    { handoffId: string; tick: number; stored: boolean } | undefined
+  >(undefined);
   const [sentCase, setSentCase] = useState<SentCase | undefined>(undefined);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const resultRef = useRef<HTMLHeadingElement>(null);
@@ -176,6 +179,25 @@ export default function Status({ handoffId }: { handoffId: string }) {
       active = false;
     };
   }, [receiptKey]);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/v1/claims/${encodeURIComponent(handoffId)}/photo`)
+      .then(function readPhoto(response) {
+        if (!active) return;
+        setPhotoRead({
+          handoffId,
+          tick,
+          stored: response.ok && (response.headers.get('content-type') ?? '').startsWith('image/'),
+        });
+      })
+      .catch(function photoUnread() {
+        if (active) setPhotoRead(undefined);
+      });
+    return function stop() {
+      active = false;
+    };
+  }, [handoffId, tick, refresh]);
 
   function reload() {
     setLoad({ state: 'loading' });
@@ -388,6 +410,37 @@ export default function Status({ handoffId }: { handoffId: string }) {
     view.current;
   const courierTurn =
     waitsOnOthers(handoff) && handoff.status !== 'draft' && handoff.status !== 'awaiting_approval';
+  const photoStored =
+    photoRead?.handoffId === handoffId && photoRead.tick === tick ? photoRead.stored : undefined;
+  const cancel =
+    !closed && !sent ? (
+      confirmCancel ? (
+        <div className="claims-cancel">
+          <p>Cancel this claim? The courier will not review it any further.</p>
+          <div className="actions">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void cancelClaim(handoff.currentVersion)}
+            >
+              Confirm cancellation
+            </button>
+            <button type="button" className="secondary" onClick={() => setConfirmCancel(false)}>
+              Keep claim
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="secondary"
+          disabled={busy}
+          onClick={() => setConfirmCancel(true)}
+        >
+          Cancel claim
+        </button>
+      )
+    ) : null;
 
   return (
     <section className="claims-page">
@@ -425,46 +478,49 @@ export default function Status({ handoffId }: { handoffId: string }) {
             value={answer}
             onChange={(event) => setAnswer(event.target.value)}
           />
-          <button
-            type="button"
-            disabled={
-              busy ||
-              answer.trim().length === 0 ||
-              (item.missingInformation.some((entry) => entry.startsWith('photo_of_damage')) &&
-                !photoFile)
-            }
-            onClick={() =>
-              void (async () => {
-                if (photoFile) {
-                  try {
-                    await client.uploadPhoto(await photoUploadBody(photoFile, handoffId));
-                    setPhotoFile(undefined);
-                  } catch {
-                    setAct({
-                      state: 'result',
-                      tone: 'error',
-                      title: 'Not sent',
-                      text: 'The photo could not be saved. Use a JPEG, PNG or WebP under 1 MB. Nothing was sent.',
-                    });
-                    return;
+          <div className="actions">
+            <button
+              type="button"
+              disabled={
+                busy ||
+                answer.trim().length === 0 ||
+                (item.missingInformation.some((entry) => entry.startsWith('photo_of_damage')) &&
+                  !photoFile)
+              }
+              onClick={() =>
+                void (async () => {
+                  if (photoFile) {
+                    try {
+                      await client.uploadPhoto(await photoUploadBody(photoFile, handoffId));
+                      setPhotoFile(undefined);
+                    } catch {
+                      setAct({
+                        state: 'result',
+                        tone: 'error',
+                        title: 'Not sent',
+                        text: 'The photo could not be saved. Use a JPEG, PNG or WebP under 1 MB. Nothing was sent.',
+                      });
+                      return;
+                    }
                   }
-                }
-                await runAgent({
-                  task: 'answer_clarification',
-                  customerMessage: answer.trim(),
-                  handoffId,
-                  version: handoff.currentVersion,
-                  clarification: {
-                    id: item.id,
-                    missingInformation: item.missingInformation,
-                    reason: item.reason,
-                  },
-                });
-              })()
-            }
-          >
-            {act.state === 'working' ? 'Working…' : 'Send answer'}
-          </button>
+                  await runAgent({
+                    task: 'answer_clarification',
+                    customerMessage: answer.trim(),
+                    handoffId,
+                    version: handoff.currentVersion,
+                    clarification: {
+                      id: item.id,
+                      missingInformation: item.missingInformation,
+                      reason: item.reason,
+                    },
+                  });
+                })()
+              }
+            >
+              {act.state === 'working' ? 'Working…' : 'Send answer'}
+            </button>
+            {cancel}
+          </div>
         </div>
       ))}
 
@@ -483,6 +539,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
             <Link href={`/office/${encodeURIComponent(handoffId)}`}>approvals</Link> page. This page
             updates when they decide.
           </p>
+          {cancel}
         </div>
       )}
 
@@ -492,6 +549,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
           version={handoff.acceptedVersion ?? handoff.currentVersion}
           courierOrigin={courierOrigin}
           executionReserved={reserved}
+          cancel={cancel}
           onSent={setSentCase}
           onChanged={reload}
         />
@@ -515,8 +573,15 @@ export default function Status({ handoffId }: { handoffId: string }) {
               Open this claim on the courier site (new tab)
             </a>
           </p>
+          {cancel}
         </div>
       )}
+
+      {cancel &&
+        open.length === 0 &&
+        !canSend &&
+        handoff.status !== 'awaiting_approval' &&
+        !courierTurn && <div className="claims-step">{cancel}</div>}
 
       {handoff.status === 'completed' && (
         <div className="claims-step">
@@ -611,7 +676,12 @@ export default function Status({ handoffId }: { handoffId: string }) {
         </section>
       )}
 
-      <History handoff={handoff} checks={checks} />
+      <History
+        handoff={handoff}
+        versions={view.versions}
+        photoStored={photoStored}
+        checks={checks}
+      />
 
       {view.versions.length > 1 && (
         <section className="claims-section" aria-labelledby="versions-title">
@@ -654,37 +724,6 @@ export default function Status({ handoffId }: { handoffId: string }) {
           </dl>
         </details>
       </div>
-
-      {!closed && !sent && (
-        <div className="claims-cancel">
-          {confirmCancel ? (
-            <>
-              <p>Cancel this claim? The courier will not review it any further.</p>
-              <div className="actions">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void cancelClaim(handoff.currentVersion)}
-                >
-                  Confirm cancellation
-                </button>
-                <button type="button" className="secondary" onClick={() => setConfirmCancel(false)}>
-                  Keep claim
-                </button>
-              </div>
-            </>
-          ) : (
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy}
-              onClick={() => setConfirmCancel(true)}
-            >
-              Cancel claim
-            </button>
-          )}
-        </div>
-      )}
     </section>
   );
 }

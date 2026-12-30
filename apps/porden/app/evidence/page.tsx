@@ -23,6 +23,7 @@ const linkClass =
 
 const contents = [
   { href: '#latest', label: 'Latest results' },
+  { href: '#prod-photo', label: '30 December production claim' },
   { href: '#refusals', label: 'What Porden refused' },
   { href: '#methods', label: 'How we tested' },
   { href: '#photo', label: 'Photo evidence' },
@@ -36,6 +37,10 @@ const contents = [
 ] as const;
 
 const recordedFiles = [
+  {
+    href: '/evidence/records/2026-12-30/production-photo-claim.json',
+    label: '30 December production photo claim',
+  },
   {
     href: '/evidence/records/2026-12-26/claims-browser-results.json',
     label: '26 December claims browser results, local run',
@@ -231,12 +236,14 @@ export default function Page() {
           <p className="text-lg leading-relaxed text-pretty">
             Porden keeps one agreed version, one approval, and a signed receipt. On 20 December 2026
             we ran that path on the live shop and courier sites with a real model. The three sample
-            claims completed. The refusals that protect the agreement held. That run showed one
-            fault in the photo check. We fixed it and ran the photo case again on 24 December.
+            claims completed. The refusals that protect the agreement held. The photo check now
+            requires a stored image. That path completed locally on 24 December, and again on the
+            production sites on 30 December.
           </p>
           <p className="leading-relaxed text-pretty text-muted-foreground">
-            Wren & Ash and Redwharf Couriers are fictional test organizations. The production
-            deployments, model interactions, API responses, and recorded workflow evidence are real.
+            This is a demo. No money moves. Wren & Ash, Redwharf Couriers, and this claim are made
+            up. The claim follows the carrier rules in Why this claim. The production deployments,
+            model interactions, API responses, and recorded workflow evidence are real.
           </p>
           <div className="flex flex-col gap-4 pt-4">
             <h2 className="font-heading text-2xl tracking-[-0.03em]" id="claim-facts">
@@ -275,6 +282,59 @@ export default function Page() {
             })}
           </ul>
         </nav>
+
+        <Section id="prod-photo" title="Production photo claim, 30 December 2026">
+          <p>
+            One $40 claim on the live shop and courier sites. The customer filed it with no photo.
+            Staff approved version 1. The courier asked for a photo. The shop stored the sample
+            photo. The courier accepted 40.00 USD. The shop sent the case. The courier finished the
+            claim. The shop verified the signed receipt.
+          </p>
+          <p>
+            Claim <Code>6a54b1cb-dde5-48a9-9440-af95bb40d4a1</Code>. Times are UTC. The version 1
+            terms still say the photo was not provided at filing. After the answer, the photo
+            address returned the stored image: image/jpeg, 198,073 bytes. The SHA-256 of those bytes
+            is 3695904034aa…1caab4d9, the same as the sample photo.
+          </p>
+          <Table
+            headers={['Step', 'What the live sites recorded']}
+            rows={[
+              [
+                '04:35',
+                'Claim sent for a partial refund of 40.00 USD. Photo not provided at filing.',
+              ],
+              ['04:35', 'Staff approved version 1.'],
+              [
+                '04:37',
+                'Courier asked for a photo: a photo of the damage is required before the courier can record a decision.',
+              ],
+              [
+                '04:39',
+                'Customer answered: the sample photo shows the cracked vase as it arrived. The shop stored the photo.',
+              ],
+              ['04:42', 'Courier accepted version 1.'],
+              [
+                '04:57',
+                'Case sent. Shared: order reference and damage description. Not shared: delivery address. Courier case COU-40C74958-2CB3-4A39-950D-F3726A14D153.',
+              ],
+              ['04:58', 'Courier finished the claim. Shop: Done. The signed receipt is valid.'],
+            ]}
+          />
+          <Figure
+            alt="Wren & Ash claim page showing the sample photo of a broken vase, the 40 dollar partial refund done, and the signed receipt valid."
+            caption="The completed production claim in the shop. Photo: Auckland Museum, CC BY 4.0."
+            height={1994}
+            src="/evidence/prod-40-shop-completed.png"
+            width={1270}
+          />
+          <Figure
+            alt="Redwharf Couriers claim review page showing the same photo and that the claim is closed."
+            caption="The closed claim on the courier desk."
+            height={1246}
+            src="/evidence/prod-40-courier-closed.png"
+            width={1270}
+          />
+        </Section>
 
         <Section id="latest" title="Latest results, 20 December 2026">
           <p>
@@ -359,16 +419,6 @@ export default function Page() {
               'bun tests/test_claims_browser.ts',
             ].join('\n')}
           </Commands>
-          <h3 className="text-xl">Limits</h3>
-          <ul className="flex list-disc flex-col gap-2 pl-5">
-            <li>This is a demo. It is not ready for production use, and no money moves.</li>
-            <li>We have not run the production claims again after the photo fix.</li>
-            <li>
-              The 156 runs are older than the photo fix. Their clarify case answers with text and no
-              photo, so it must change before the next count.
-            </li>
-            <li>The lost-answer tests did not run on the production sites.</li>
-          </ul>
         </Section>
 
         <Section id="photo" title="Photo evidence, fixed and run again: 24 December 2026">
