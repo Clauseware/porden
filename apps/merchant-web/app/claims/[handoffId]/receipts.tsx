@@ -26,10 +26,18 @@ function resolutionLine(parameters: Version['parameters'] | undefined) {
   return `${resolutionText(parameters.resolution)}.`;
 }
 
-function filedTerms(parameters: Version['parameters'] | undefined) {
+function photoLine(filed: boolean, stored: boolean | undefined) {
+  if (stored === true) return 'Photo provided';
+  if (stored === false) return 'Photo not provided';
+  return filed ? 'Photo provided' : 'Photo not provided';
+}
+
+function filedTerms(
+  parameters: Version['parameters'] | undefined,
+  photoStored: boolean | undefined,
+) {
   if (!parameters) return undefined;
-  const photo = parameters.claim.photoProvided ? 'Photo provided' : 'Photo not provided';
-  return `${resolutionText(parameters.resolution)}. ${photo}.`;
+  return `${resolutionText(parameters.resolution)}. ${photoLine(parameters.claim.photoProvided, photoStored)}.`;
 }
 
 function clarificationFor(handoff: Handoff, version: number) {
@@ -51,12 +59,17 @@ function executionFor(handoff: Handoff, version: number) {
 }
 
 // Values come from the saved claim: version terms, the question and answer, and the case result.
-function historyValue(handoff: Handoff, versions: readonly Version[], receipt: Receipt) {
+function historyValue(
+  handoff: Handoff,
+  versions: readonly Version[],
+  receipt: Receipt,
+  photoStored: boolean | undefined,
+) {
   const parameters = versionParameters(versions, receipt.version);
   const event = receipt.event;
   const resolution = resolutionLine(parameters);
 
-  if (receipt.action === 'created') return filedTerms(parameters);
+  if (receipt.action === 'created') return filedTerms(parameters, photoStored);
 
   if (
     receipt.action === 'authorized' ||
@@ -74,8 +87,14 @@ function historyValue(handoff: Handoff, versions: readonly Version[], receipt: R
   }
 
   if (receipt.action === 'clarification_resolved') {
-    if (event?.type === 'clarification_resolved') return event.response;
-    return answeredClarification(handoff, receipt.version)?.response;
+    const answer =
+      event?.type === 'clarification_resolved'
+        ? event.response
+        : answeredClarification(handoff, receipt.version)?.response;
+    if (photoStored && parameters && !parameters.claim.photoProvided) {
+      return answer ? `${answer} Photo stored.` : 'Photo stored.';
+    }
+    return answer;
   }
 
   if (receipt.action === 'execution_reserved') {
@@ -153,9 +172,10 @@ function CheckText({ check }: { check: Check | undefined }) {
 export function History(props: {
   handoff: Handoff;
   versions: ClaimView['versions'];
+  photoStored: boolean | undefined;
   checks: ReadonlyMap<string, Check>;
 }) {
-  const { handoff, versions, checks } = props;
+  const { handoff, versions, photoStored, checks } = props;
   const receipts = [...handoff.receipts].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
   return (
     <section className="claims-section" aria-labelledby="history-title">
@@ -165,7 +185,7 @@ export function History(props: {
       ) : (
         <ol className="claims-rows">
           {receipts.map((receipt) => {
-            const value = historyValue(handoff, versions, receipt);
+            const value = historyValue(handoff, versions, receipt, photoStored);
             return (
               <li key={receipt.receiptId}>
                 <span>

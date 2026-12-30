@@ -79,6 +79,9 @@ export default function Status({ handoffId }: { handoffId: string }) {
   const [photoFile, setPhotoFile] = useState<File | undefined>();
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [checks, setChecks] = useState<ReadonlyMap<string, Check>>(new Map());
+  const [photoRead, setPhotoRead] = useState<
+    { handoffId: string; tick: number; stored: boolean } | undefined
+  >(undefined);
   const [sentCase, setSentCase] = useState<SentCase | undefined>(undefined);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const resultRef = useRef<HTMLHeadingElement>(null);
@@ -176,6 +179,25 @@ export default function Status({ handoffId }: { handoffId: string }) {
       active = false;
     };
   }, [receiptKey]);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/v1/claims/${encodeURIComponent(handoffId)}/photo`)
+      .then(function readPhoto(response) {
+        if (!active) return;
+        setPhotoRead({
+          handoffId,
+          tick,
+          stored: response.ok && (response.headers.get('content-type') ?? '').startsWith('image/'),
+        });
+      })
+      .catch(function photoUnread() {
+        if (active) setPhotoRead(undefined);
+      });
+    return function stop() {
+      active = false;
+    };
+  }, [handoffId, tick, refresh]);
 
   function reload() {
     setLoad({ state: 'loading' });
@@ -388,6 +410,8 @@ export default function Status({ handoffId }: { handoffId: string }) {
     view.current;
   const courierTurn =
     waitsOnOthers(handoff) && handoff.status !== 'draft' && handoff.status !== 'awaiting_approval';
+  const photoStored =
+    photoRead?.handoffId === handoffId && photoRead.tick === tick ? photoRead.stored : undefined;
 
   return (
     <section className="claims-page">
@@ -611,7 +635,12 @@ export default function Status({ handoffId }: { handoffId: string }) {
         </section>
       )}
 
-      <History handoff={handoff} versions={view.versions} checks={checks} />
+      <History
+        handoff={handoff}
+        versions={view.versions}
+        photoStored={photoStored}
+        checks={checks}
+      />
 
       {view.versions.length > 1 && (
         <section className="claims-section" aria-labelledby="versions-title">
