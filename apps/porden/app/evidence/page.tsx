@@ -23,6 +23,7 @@ const linkClass =
 
 const contents = [
   { href: '#latest', label: 'Latest results' },
+  { href: '#prod-photo', label: '30 December production claim' },
   { href: '#refusals', label: 'What Porden refused' },
   { href: '#methods', label: 'How we tested' },
   { href: '#photo', label: 'Photo evidence' },
@@ -36,6 +37,10 @@ const contents = [
 ] as const;
 
 const recordedFiles = [
+  {
+    href: '/evidence/records/2026-12-30/production-photo-claim.json',
+    label: '30 December production photo claim',
+  },
   {
     href: '/evidence/records/2026-12-26/claims-browser-results.json',
     label: '26 December claims browser results, local run',
@@ -232,7 +237,8 @@ export default function Page() {
             Porden keeps one agreed version, one approval, and a signed receipt. On 20 December 2026
             we ran that path on the live shop and courier sites with a real model. The three sample
             claims completed. The refusals that protect the agreement held. The photo check now
-            requires a stored image. That path completed locally on 24 December.
+            requires a stored image. That path completed locally on 24 December, and again on the
+            production sites on 30 December.
           </p>
           <p className="leading-relaxed text-pretty text-muted-foreground">
             This is a demo. No money moves. Wren & Ash, Redwharf Couriers, and this claim are made
@@ -276,6 +282,59 @@ export default function Page() {
             })}
           </ul>
         </nav>
+
+        <Section id="prod-photo" title="Production photo claim, 30 December 2026">
+          <p>
+            One $40 claim on the live shop and courier sites. The customer filed it with no photo.
+            Staff approved version 1. The courier asked for a photo. The shop stored the sample
+            photo. The courier accepted 40.00 USD. The shop sent the case. The courier finished the
+            claim. The shop verified the signed receipt.
+          </p>
+          <p>
+            Claim <Code>6a54b1cb-dde5-48a9-9440-af95bb40d4a1</Code>. Times are UTC. The version 1
+            terms still say the photo was not provided at filing. After the answer, the photo
+            address returned the stored image: image/jpeg, 198,073 bytes. The SHA-256 of those bytes
+            is 3695904034aa…1caab4d9, the same as the sample photo.
+          </p>
+          <Table
+            headers={['Step', 'What the live sites recorded']}
+            rows={[
+              [
+                '04:35',
+                'Claim sent for a partial refund of 40.00 USD. Photo not provided at filing.',
+              ],
+              ['04:35', 'Staff approved version 1.'],
+              [
+                '04:37',
+                'Courier asked for a photo: a photo of the damage is required before the courier can record a decision.',
+              ],
+              [
+                '04:39',
+                'Customer answered: the sample photo shows the cracked vase as it arrived. The shop stored the photo.',
+              ],
+              ['04:42', 'Courier accepted version 1.'],
+              [
+                '04:57',
+                'Case sent. Shared: order reference and damage description. Not shared: delivery address. Courier case COU-40C74958-2CB3-4A39-950D-F3726A14D153.',
+              ],
+              ['04:58', 'Courier finished the claim. Shop: Done. The signed receipt is valid.'],
+            ]}
+          />
+          <Figure
+            alt="Wren & Ash claim page showing the sample photo of a broken vase, the 40 dollar partial refund done, and the signed receipt valid."
+            caption="The completed production claim in the shop. Photo: Auckland Museum, CC BY 4.0."
+            height={1994}
+            src="/evidence/prod-40-shop-completed.png"
+            width={1270}
+          />
+          <Figure
+            alt="Redwharf Couriers claim review page showing the same photo and that the claim is closed."
+            caption="The closed claim on the courier desk."
+            height={1246}
+            src="/evidence/prod-40-courier-closed.png"
+            width={1270}
+          />
+        </Section>
 
         <Section id="latest" title="Latest results, 20 December 2026">
           <p>

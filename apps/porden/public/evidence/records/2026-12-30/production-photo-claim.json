@@ -1,0 +1,45 @@
+{
+  "ranAt": "2026-12-30T04:58:20.424Z",
+  "environment": "Production sites: https://porden-merchant.vercel.app and https://porden-courier.vercel.app",
+  "handoffId": "6a54b1cb-dde5-48a9-9440-af95bb40d4a1",
+  "orderReference": "DEMO-1042",
+  "resolution": {
+    "remedy": "partial_refund",
+    "amountMinor": 4000,
+    "currency": "USD"
+  },
+  "version": 1,
+  "versionPhotoProvided": false,
+  "clarification": {
+    "reason": "The claim is approved, but a photo of the damage is required before the courier can record a decision.",
+    "missingInformation": ["photo_of_damage: a clear photo of the damaged parcel and its contents"],
+    "response": "The sample photo shows the cracked vase as it arrived."
+  },
+  "storedPhoto": {
+    "contentType": "image/jpeg",
+    "byteSize": 198073,
+    "sha256": "3695904034aac6397cda83d07d98ae4371823e8cea92019b3dc1841f1caab4d9",
+    "photoRouteStatus": 200
+  },
+  "sharedFields": ["orderReference", "damageDescription"],
+  "withheldFields": ["deliveryAddress"],
+  "execution": {
+    "status": "completed",
+    "resultReference": "COU-40C74958-2CB3-4A39-950D-F3726A14D153"
+  },
+  "finalClaim": {
+    "status": "completed",
+    "shopStatus": "Done. The signed receipt is valid.",
+    "receiptVerified": true
+  },
+  "receipts": [
+    { "action": "created", "at": "2026-12-30T04:35:12.009Z", "version": 1 },
+    { "action": "authorized", "at": "2026-12-30T04:35:50.225Z", "version": 1 },
+    { "action": "clarification_requested", "at": "2026-12-30T04:37:10.587Z", "version": 1 },
+    { "action": "clarification_resolved", "at": "2026-12-30T04:39:28.379Z", "version": 1 },
+    { "action": "accepted", "at": "2026-12-30T04:42:16.099Z", "version": 1 },
+    { "action": "execution_reserved", "at": "2026-12-30T04:57:51.832Z", "version": 1 },
+    { "action": "execution_settled", "at": "2026-12-30T04:57:52.022Z", "version": 1 },
+    { "action": "completed", "at": "2026-12-30T04:58:07.508Z", "version": 1 }
+  ]
+}
