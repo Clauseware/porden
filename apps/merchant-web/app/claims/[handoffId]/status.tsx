@@ -611,7 +611,7 @@ export default function Status({ handoffId }: { handoffId: string }) {
         </section>
       )}
 
-      <History handoff={handoff} checks={checks} />
+      <History handoff={handoff} versions={view.versions} checks={checks} />
 
       {view.versions.length > 1 && (
         <section className="claims-section" aria-labelledby="versions-title">
