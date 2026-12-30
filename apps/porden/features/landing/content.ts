@@ -123,8 +123,8 @@ export const faqs = [
     a: 'No. The shop and courier are one worked example. The same five steps fit freight quotes, insurance claims and procurement. Porden core does not know the domain.',
   },
   {
-    q: 'Is Porden ready for production?',
-    a: 'Not yet. Porden is a working build for the Open Agentic Web Challenge. The shop and courier sites passed the Stage 1 conformance check on 20 December 2026. Repeated live-model runs in the browser are still limited.',
+    q: 'Is this a demo?',
+    a: 'Yes. This is a demo. No money moves. Wren & Ash, Redwharf Couriers, and the claim are made up. The live shop and courier sites, the model interactions, and the recorded receipts are real. The evidence page records the production runs, including the 30 December photo claim.',
   },
 ];
 
